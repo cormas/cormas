@@ -161,8 +161,8 @@ CMModelAction class >> label: aString icon: aForm if: aConditionBlock do: anActi
 
 { #category : 'accessing' }
 CMModelAction class >> mainFor: anEntry [
-
-	^ self actions: self mainSelectors for: anEntry
+	^ (self actions: self mainSelectors for: anEntry)
+		, ((self subclasses collect: [ :each | each new ]) select: [ :each | each appliesTo: anEntry ])
 ]
 
 { #category : 'order' }
