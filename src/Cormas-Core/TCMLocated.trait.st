@@ -112,14 +112,6 @@ TCMLocated >> coordinates [
 	^ self cell coordinates
 ]
 
-{ #category : 'star control' }
-TCMLocated >> delete [
-"Purpose: gets rid of this object. The collectGarbage is IMMEDIATELY performed  (ie. the receiver of class X is removed from 'theXXXs' collection)"
-
-	self leave.
-	super delete
-]
-
 { #category : 'environment - distance' }
 TCMLocated >> distanceTo: aSpatialEntityOrSituatedEntity [
 	"Purpose: returns the Manhattan distance (in cells) between the cell of the agent and aSpatialEntityOrSituatedEntity

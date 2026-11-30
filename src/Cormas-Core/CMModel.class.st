@@ -400,10 +400,11 @@ This method is equivalent to `@@` but randomizes the order of the returned entit
 { #category : 'referencing entities' }
 CMModel >> addEntityToCollection: anEntity [
 	"adds anEntity to the collection owned by the model"
-	
-	| collection |
-	collection := self entitiesOfClass: anEntity class.
-	collection add: anEntity
+
+	anEntity isDead ifTrue: [
+		self error:
+			anEntity printString , ' is dead and cannot be registered' ].
+	(self populationOf: anEntity class) add: anEntity
 ]
 
 { #category : 'accessing' }
@@ -516,7 +517,7 @@ CMModel >> cellClass: aClass [
 { #category : 'accessing - entities' }
 CMModel >> cells [
 	<api>
-	<returnType: #OrderedCollection description: 'All cells in the model'>
+	<returnType: #Array description: 'All cells in the model'>
 	<doc: 'Answer a collection containing all cells in the spatial grid.'>
 	<example: 'self cells size'>
 	<example: 'self cells do: [ :cell | cell step ]'>
@@ -873,10 +874,14 @@ This method is useful when performing operations on all entities regardless of t
 
 { #category : 'accessing - entities' }
 CMModel >> entitiesOfClass: aClass [
+
 	<api>
-	<argument: #aClass type: #Class description: 'The entity class to retrieve. Must be a subclass of #CMEntity'>
-	<returnType: #OrderedCollection description: 'All entities that are direct instances of the specified class'>
-	<doc: 'Answer a collection containing all entities of the given class registered in this model.
+	<argument: #aClass type: #Class description:
+	'The entity class to retrieve. Must be a subclass of #CMEntity'>
+	<returnType: #Array description:
+	'The living entities that are direct instances of the specified class'>
+	<doc:
+	'Answer the living entities of the given class registered in this model, as a snapshot: entities born or dead afterwards do not change it, so you can kill entities while looping over it.
 
 Use this method to retrieve all instances of the specified class that were created by the model. The answer may contain agents, cells, or any other type of entity depending on the class provided.
 
@@ -884,11 +889,10 @@ Unlike #allEntitiesOfClass:, this method does not include instances of subclasse
 	<example: 'self entitiesOfClass: Farmer'>
 	<example: 'self entitiesOfClass: Plot'>
 	<example: '(self entitiesOfClass: Farmer) size'>
-	<seeAlso: #(allEntitiesOfClass: @@ entities agents cells)>
-
-	^ entities
-		at: aClass
-		ifAbsentPut: [ OrderedCollection new ]
+	<seeAlso: #( allEntitiesOfClass: #'@@' entities agents cells )>
+	^ (self populationOf: aClass)
+		  removeAllSuchThat: [ :each | each isDead ];
+		  asArray
 ]
 
 { #category : 'utilities - space metrics' }
@@ -1296,6 +1300,13 @@ CMModel >> pickRandomUnoccupiedCell [
 	^ self pickRandomCellConstrainedBy: [ :aCell | aCell hasNoOccupants ]
 ]
 
+{ #category : 'private - entities' }
+CMModel >> populationOf: aClass [
+	"The stored population of aClass. It may still hold entities that died since it was last compacted, so only registration, reset and entitiesOfClass: use it"
+
+	^ entities at: aClass ifAbsentPut: [ OrderedCollection new ]
+]
+
 { #category : 'printing' }
 CMModel >> printOn: aStream [
 	" Private - See superimplementor's comment "
@@ -1320,61 +1331,20 @@ CMModel >> release [
 
 { #category : 'init-release entities' }
 CMModel >> releaseAggregateType: aggregateClass [
-"Delete the instances of aggregateClass, and clean up their components"
-	(self entitiesOfClass: aggregateClass) do: [ :agg | agg release ].
-	self resetEntities: aggregateClass
-]
+	"Kill the instances of aggregateClass. Their components survive"
 
-{ #category : 'referencing entities' }
-CMModel >> removeDeadEntities [
-	"removes all the dead or destroyed intances"
-	
-	self removeDestroyedEntities
-]
-
-{ #category : 'referencing entities' }
-CMModel >> removeDestroyedEntities [
-	"removes all the dead or destroyed intances"
-	
-	self class allEntityClasses do: [:aClass | self removeDestroyedEntities: aClass]
-]
-
-{ #category : 'referencing entities' }
-CMModel >> removeDestroyedEntities: aClass [
-	"removes all the dead or destroyed intances of type: aClass"
-
-	| theEntities destroyedEntities |
-	theEntities := self entitiesOfClass: aClass.
-	theEntities ifNotNil: [
-			destroyedEntities := theEntities select: [ :a | a isDead ].
-			destroyedEntities do: [ :a |
-					a isSituated ifTrue: [ a leave ].
-					theEntities remove: a.
-					a removedFromModel ] ]
-]
-
-{ #category : 'referencing entities' }
-CMModel >> removeEntity: anEntity [
-	"removes the dead or destroyed Entity"
-
-	anEntity isSituated ifTrue: [ anEntity leave ].
-	(self entitiesOfClass: anEntity class)
-		remove: anEntity
-		ifAbsent: [ ^ self ].
-	anEntity removedFromModel
+	(self entitiesOfClass: aggregateClass) do: [ :each | each die ]
 ]
 
 { #category : 'init-release entities' }
 CMModel >> resetEntities: aClass [
-	"Initialize the Entity classes of the model and creates the new collector (OrderedCollection)"
+	"Drop the entities of aClass left by the previous run, without killing them, and start their ids again"
 
-	| entities remaining |
-	entities := self entitiesOfClass: aClass.
-	entities reverseDo: [ :anEntity | anEntity delete ].
+	| dropped |
+	dropped := self entitiesOfClass: aClass.
+	(self populationOf: aClass) removeAll.
 	entityIds removeKey: aClass ifAbsent: [ ].
-	remaining := entities copy.
-	entities removeAll.
-	remaining do: [ :anEntity | anEntity removedFromModel ]
+	dropped do: [ :each | each removedFromModel ]
 ]
 
 { #category : 'accessing - entities' }

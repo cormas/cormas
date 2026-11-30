@@ -31,7 +31,8 @@ Class {
 	#instVars : [
 		'id',
 		'context',
-		'cormasModel'
+		'cormasModel',
+		'isDead'
 	],
 	#classInstVars : [
 		'instanceSideParameters'
@@ -247,17 +248,19 @@ CMEntity >> currentTimeStep [
 ]
 
 { #category : 'controlling' }
-CMEntity >> delete [
-	"Purpose: indicates that the instance has to be removed"
-	
-	self isDead: true
-]
+CMEntity >> die [
 
-{ #category : 'initialize-release' }
-CMEntity >> destroyed [
-	"Answer if the entity is destroyed or not"
-	
-	self subclassResponsibility
+	<api>
+	<doc:
+	'End this entity, inside or outside a model step. The model forgets it at once: it leaves the grid, its own links die, and the populations answered by the model no longer contain it. A dying container, such as an aggregate or a network, releases what it contains, which survives.
+
+The entity itself stays readable: its id, class and last attribute values do not change, and isDead answers true.'>
+	<example: 'sheep die'>
+	<example: 'road die'>
+	<seeAlso: #( isDead removedFromModel leave )>
+	isDead ifTrue: [ ^ self ].
+	self removedFromModel.
+	isDead := true
 ]
 
 { #category : 'accessing' }
@@ -277,6 +280,7 @@ CMEntity >> id: aNumber [
 CMEntity >> initialize [
 
 	super initialize.
+	isDead := false.
 	self initializeEntityId.
 	self initializeInstanceSideParameters
 ]
@@ -302,10 +306,16 @@ CMEntity >> instanceSideParameters [
 	^ self class instanceSideParameters
 ]
 
-{ #category : 'initialize-release' }
-CMEntity >> isDead: aBoolean [
-	
-	aBoolean ifTrue: [self release]
+{ #category : 'testing' }
+CMEntity >> isDead [
+
+	<api>
+	<returnType: #Boolean description: 'Whether the entity has died'>
+	<doc:
+	'Answer whether this entity has died. Ask it before using a reference kept across steps: the model forgets a dead entity, but your own variables and collections keep it until you change them.'>
+	<example: 'prey isDead ifFalse: [ self eat: prey ]'>
+	<seeAlso: #( die )>
+	^ isDead
 ]
 
 { #category : 'testing' }
@@ -392,7 +402,9 @@ CMEntity >> printOn: aStream [
 
 { #category : 'initialize-release' }
 CMEntity >> removedFromModel [
-	"The model has just stopped holding me. Every way of removing an entity sends me this once"
+	"Hook sent once when I die, or when the model drops me on a reset, before I am marked dead. Release here what the platform or the model links to me; subclasses that override it must send super"
+
+	
 ]
 
 { #category : 'accessing' }

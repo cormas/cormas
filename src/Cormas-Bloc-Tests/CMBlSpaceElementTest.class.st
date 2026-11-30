@@ -359,6 +359,27 @@ CMBlSpaceElementTest >> testLinkCreatedLastIsOnTop [
 ]
 
 { #category : 'tests - links' }
+CMBlSpaceElementTest >> testLinkDisappearsWhenItsAggregateEndDies [
+
+	| aggregate element |
+	self gridWithNeighbourhood: 4.
+	aggregate := model
+		             createAggregate: CMMockAggregate
+		             from: { (model cellAt: 2 at: 2) }.
+	self
+		roadFrom: aggregate
+		to: (model cellAt: 2 at: 3)
+		color: Color blue.
+	element := CMBlSpaceElement for: model.
+	self assert: (self hexColorIn: element at: 52 @ 48) equals: '0000FF'.
+
+	aggregate die.
+	element update.
+
+	self assert: (self hexColorIn: element at: 52 @ 48) equals: '000000'
+]
+
+{ #category : 'tests - links' }
 CMBlSpaceElementTest >> testLinkIsDrawnOnTopOfAggregates [
 
 	| element |
@@ -417,28 +438,6 @@ CMBlSpaceElementTest >> testLinkOfAnyClassIsDrawn [
 	self assert: (self hexColorIn: element at: 52 @ 48) equals: '0000FF'.
 	self deny: (self hexColorIn: element at: 64 @ 80) equals: 'FFFFFF'.
 	self assert: (self hexColorIn: element at: 64 @ 90) equals: 'FFFFFF'
-]
-
-{ #category : 'tests - links' }
-CMBlSpaceElementTest >> testLinkToADeadAggregateIsDrawnUntilItIsRemoved [
-
-	| aggregate element |
-	self gridWithNeighbourhood: 4.
-	aggregate := model
-		             createAggregate: CMMockAggregate
-		             from: { (model cellAt: 2 at: 2) }.
-	self
-		roadFrom: aggregate
-		to: (model cellAt: 2 at: 3)
-		color: Color blue.
-	aggregate isDead: true.
-
-	element := CMBlSpaceElement for: model.
-	self assert: (self hexColorIn: element at: 52 @ 48) equals: '0000FF'.
-
-	model removeDestroyedEntities.
-	element update.
-	self assert: (self hexColorIn: element at: 52 @ 48) equals: '000000'
 ]
 
 { #category : 'tests' }
@@ -784,14 +783,14 @@ CMBlSpaceElementTest >> testUpdateRemovesDeadAgent [
 	cow := self newCowOn: (model cellAt: 2 at: 3).
 	element := CMBlSpaceElement for: model.
 
-	cow delete.
+	cow die.
 	element update.
 
 	self assert: (self hexColorIn: element at: 80 @ 48) equals: '000000'
 ]
 
 { #category : 'tests - links' }
-CMBlSpaceElementTest >> testUpdateRemovesDeletedLink [
+CMBlSpaceElementTest >> testUpdateRemovesDeadLink [
 
 	| road element |
 	self gridWithNeighbourhood: 4.
@@ -801,7 +800,7 @@ CMBlSpaceElementTest >> testUpdateRemovesDeletedLink [
 		        color: Color blue.
 	element := CMBlSpaceElement for: model.
 
-	road delete.
+	road die.
 	element update.
 
 	self assert: (self hexColorIn: element at: 52 @ 48) equals: '000000'

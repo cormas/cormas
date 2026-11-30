@@ -6,9 +6,6 @@ Class {
 	#superclass : 'CMEntity',
 	#traits : 'TCMLocated + TCMLinkable',
 	#classTraits : 'TCMLocated classTrait + TCMLinkable classTrait',
-	#instVars : [
-		'isDead'
-	],
 	#category : 'Cormas-Core-Entities',
 	#package : 'Cormas-Core',
 	#tag : 'Entities'
@@ -32,45 +29,12 @@ CMAgent >> cormasModel [
 	^ cormasModel
 ]
 
-{ #category : 'controlling' }
-CMAgent >> delete [
-"Purpose: gets rid of this object. The collectGarbage is IMMEDIATELY performed  (ie. the receiver of class X is removed from 'theXXXs' collection)"
+{ #category : 'initialize-release' }
+CMAgent >> removedFromModel [
 
-	self die.
-	cormasModel removeEntity: self.
-]
-
-{ #category : 'controlling' }
-CMAgent >> die [
-
-	isDead := true.
-	cormasModel removeDestroyedEntities.
-]
-
-{ #category : 'initialization' }
-CMAgent >> initialize [
-
-	super initialize.
-	isDead := false.
-]
-
-{ #category : 'accessing' }
-CMAgent >> isAlive [
-
-	^ isDead not
-]
-
-{ #category : 'accessing' }
-CMAgent >> isDead [
-
-	^ isDead
-]
-
-{ #category : 'accessing' }
-CMAgent >> isDead: aBoolean [
-"Set the dead variable to True or False and delete the figures"
-	isDead := aBoolean.
-	(aBoolean and:[self isSituated]) ifTrue:[self leave].
+	super removedFromModel.
+	self leave.
+	self killLinks
 ]
 
 { #category : 'control' }

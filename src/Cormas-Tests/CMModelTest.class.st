@@ -189,17 +189,6 @@ CMModelTest >> testCreatingAThousandAgentsTakesLessThanATenthOfASecond [
 		< 100 milliSeconds
 ]
 
-{ #category : 'tests - removing entities' }
-CMModelTest >> testDeletingAnAgentTellsItOnce [
-
-	| cow |
-	cow := model newEntity: CMMockCow.
-
-	cow delete.
-
-	self assert: cow timesRemovedFromModel equals: 1
-]
-
 { #category : 'tests' }
 CMModelTest >> testDominance [
 	| dominance |
@@ -252,6 +241,19 @@ CMModelTest >> testDominanceIsZeroWhenCategoriesAreEquallyRepresented [
 ]
 
 { #category : 'tests - removing entities' }
+CMModelTest >> testDyingDoesNotTellTheOthers [
+
+	| dead alive |
+	dead := model newEntity: CMMockCow.
+	alive := model newEntity: CMMockCow.
+
+	dead die.
+
+	self assert: dead timesRemovedFromModel equals: 1.
+	self assert: alive timesRemovedFromModel equals: 0
+]
+
+{ #category : 'tests - removing entities' }
 CMModelTest >> testDyingTellsTheEntityOnce [
 
 	| cow |
@@ -291,17 +293,6 @@ CMModelTest >> testEntitiesOfTwoModelsAreNumberedSeparately [
 			secondIds add: (second newEntity: CMMockCow) id ].
 	self assert: firstIds asArray equals: #( 1 2 3 ).
 	self assert: secondIds asArray equals: #( 1 2 3 )
-]
-
-{ #category : 'tests - removing entities' }
-CMModelTest >> testFlaggingDeadDoesNotTellTheEntityBeforeItIsRemoved [
-
-	| cow |
-	cow := model newEntity: CMMockCow.
-
-	cow isDead: true.
-
-	self assert: cow timesRemovedFromModel equals: 0
 ]
 
 { #category : 'tests - ids' }
@@ -503,43 +494,6 @@ CMModelTest >> testProbesAreTheMethodsMarkedAsProbes [
 	self
 		assert: CMMockModel probeSelectors asArray
 		equals: #( #numberOfAliveCells #numberOfDeadCells )
-]
-
-{ #category : 'tests - removing entities' }
-CMModelTest >> testRemovingAnEntityAlreadyRemovedDoesNotTellItAgain [
-
-	| cow |
-	cow := model newEntity: CMMockCow.
-	model removeEntity: cow.
-
-	model removeEntity: cow.
-
-	self assert: cow timesRemovedFromModel equals: 1
-]
-
-{ #category : 'tests - removing entities' }
-CMModelTest >> testRemovingAnEntityTellsIt [
-
-	| cow |
-	cow := model newEntity: CMMockCow.
-
-	model removeEntity: cow.
-
-	self assert: cow timesRemovedFromModel equals: 1
-]
-
-{ #category : 'tests - removing entities' }
-CMModelTest >> testRemovingDestroyedEntitiesTellsOnlyTheDeadOnes [
-
-	| dead alive |
-	dead := model newEntity: CMMockCow.
-	alive := model newEntity: CMMockCow.
-	dead isDead: true.
-
-	model removeDestroyedEntities.
-
-	self assert: dead timesRemovedFromModel equals: 1.
-	self assert: alive timesRemovedFromModel equals: 0
 ]
 
 { #category : 'tests - removing entities' }

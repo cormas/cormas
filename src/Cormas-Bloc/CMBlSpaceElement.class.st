@@ -442,12 +442,11 @@ CMBlSpaceElement >> updateImageScale [
 
 { #category : 'updating' }
 CMBlSpaceElement >> visibleAggregates [
-	"Answer the aggregates to draw, the ones to appear on top last. Aggregates released by a merge stay dead in the model until the simulation step ends"
+	"Answer the aggregates to draw, the ones to appear on top last"
 
 	^ ((cormasModel allEntitiesOfClass: CMSpatialEntityAggregate)
-		   select: [ :each |
-		   each isDead not and: [ (observer lookOf: each) isVisible ] ])
-		  sorted: [ :a :b | a id < b id ]
+		   select: [ :each | (observer lookOf: each) isVisible ])
+				sorted: [ :a :b | a id < b id ]
 ]
 
 { #category : 'updating' }

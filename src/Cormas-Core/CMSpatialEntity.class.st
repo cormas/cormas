@@ -44,7 +44,6 @@ Class {
 	#classTraits : 'TCMLinkable classTrait',
 	#instVars : [
 		'spaceModel',
-		'destroyed',
 		'theOccupants',
 		'neighbourhoodWithNils',
 		'aggregates'
@@ -60,7 +59,7 @@ CMSpatialEntity class >> connectedCellsAmong: aListOfCells [
 
 	| resultColls allCells subColl coll |
 	resultColls := OrderedCollection new.
-	allCells := aListOfCells copy.
+	allCells := OrderedCollection withAll: aListOfCells.
 	subColl := Set new.
 	[ allCells isEmpty ] whileFalse: [
 		subColl isEmpty ifTrue: [ subColl add: allCells first ].
@@ -195,14 +194,6 @@ CMSpatialEntity >> delimitors [
 	^#nil
 ]
 
-{ #category : 'initialize-release' }
-CMSpatialEntity >> destroyed [
-	"Answer if the entity is destroyed or not"
-	
-	self deprecated: 'Should use #isDestroyed or #isDead '.
-	^ destroyed ifNil: [destroyed := false]
-]
-
 { #category : 'environment - distance' }
 CMSpatialEntity >> distanceTo: anotherSpatialEntity [
 	"Purpose: returns the Manhattan distance (in cells) between the receiver and aSpatialEntity
@@ -303,26 +294,12 @@ CMSpatialEntity >> initOccupants [
 
 { #category : 'initialization' }
 CMSpatialEntity >> initialize [
-	" Private - Set the receiver's internal state. Initally a spatial entity is not dead "
+	" Private - Set the receiver's internal state "
 
 	super initialize.
 
-	destroyed := false.
 	neighbourhoodWithNils := OrderedCollection new: 8.
 	aggregates := OrderedCollection new
-]
-
-{ #category : 'testing' }
-CMSpatialEntity >> isDead [
-	" See superimplementor's comment "
-
-	^ destroyed
-]
-
-{ #category : 'initialize-release' }
-CMSpatialEntity >> isDead: aBoolean [
-	
-	destroyed := aBoolean
 ]
 
 { #category : 'testing' }
@@ -672,20 +649,22 @@ CMSpatialEntity >> randomNeighbourVerifying: aCondition [
 		ifNotEmpty: [ self selectRandomlyFrom: candidates ]
 ]
 
-{ #category : 'initialize-release' }
-CMSpatialEntity >> release [
-	"Free my dependents "
-	
-	destroyed := true.
-	^super release
-]
-
 { #category : 'adding' }
 CMSpatialEntity >> removeOccupant: anObject [
 
 	(self theOccupants at: anObject class name ifAbsent: [ ^ self ])
 		remove: anObject
 		ifAbsent: [ "do nothing" ]
+]
+
+{ #category : 'initialize-release' }
+CMSpatialEntity >> removedFromModel [
+	"The agents on me leave the grid alive, and the aggregates containing me drop me"
+
+	super removedFromModel.
+	self allOccupants do: [ :each | each leave ].
+	aggregates copy do: [ :each | each removeComponent: self ].
+	self killLinks
 ]
 
 { #category : 'utilities - collection' }

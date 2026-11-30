@@ -276,7 +276,7 @@ CMSimulationTest >> testRunStep [
 	cellStateMatrix := simulation cormasModel cells
 		collect: [ :each | each state = #alive ifTrue: [ 1 ] ifFalse: [ 0 ] ].
 		
-	expectedCellStateMatrix := simulation cormasModel invertedCellMatrix flattened asOrderedCollection.
+	expectedCellStateMatrix := simulation cormasModel invertedCellMatrix flattened asArray.
 	
 	agent1 := (simulation cormasModel @@ CMMockCow) first.
 	agent2 := (simulation cormasModel @@ CMMockGoat) first.

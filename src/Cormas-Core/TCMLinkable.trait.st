@@ -520,6 +520,13 @@ TCMLinkable >> isLinkable [
 	^ true
 ]
 
+{ #category : 'links - private' }
+TCMLinkable >> killLinks [
+	"My links cannot exist without me, so they die with me"
+
+	self links do: [ :each | each die ]
+]
+
 { #category : 'links - direct entities' }
 TCMLinkable >> linkedEntities [
 
@@ -775,14 +782,6 @@ TCMLinkable >> previousEntitiesLinkedBy: aLinkClass [
 TCMLinkable >> removeLink: aLink [
 
 	links remove: aLink ifAbsent: [ ]
-]
-
-{ #category : 'initialize-release' }
-TCMLinkable >> removedFromModel [
-	"The model has just stopped holding me, so my links can no longer exist. This holds for every way of removing an entity"
-
-	super removedFromModel.
-	links ifNotNil: [ links copy do: [ :each | each delete ] ]
 ]
 
 { #category : 'links - ways' }

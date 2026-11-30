@@ -9,7 +9,7 @@ A link has no dead state, so it is removed rather than killed.
 
 ## Collaborators:
 
-- `CMLink`: my owner, which removes itself when deleted.
+- `CMLink`: my owner, which removes itself when it dies.
 - `CMBlElement`: offers me in the menu of a link, and updates the view after I run.
 
 ## Public API and Key Messages
@@ -37,7 +37,7 @@ CMRemoveSpaceContextMenuCommand class >> order [
 { #category : 'action' }
 CMRemoveSpaceContextMenuCommand >> action [
 
-	owner delete
+	owner die
 ]
 
 { #category : 'accessing' }

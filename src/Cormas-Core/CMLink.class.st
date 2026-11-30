@@ -22,7 +22,7 @@ To use me, create a subclass of me in your model, as with cells and agents.
 - `otherEndOf:` answers the end that is not the given one.
 - `length` answers the number of cells between my ends, or signals an error if one of them is not on the grid.
 - `isDirected` answers whether I have a direction. Override it to answer false, or an attribute of mine.
-- `delete` removes me from the model immediately, and does not affect my ends.
+- `die` removes me from the model immediately, and does not affect my ends.
 
 ```
 road := self newEntity: Road from: cellA to: cellB.
@@ -36,7 +36,7 @@ road otherEndOf: cellA. ""cellB""
 
 ### Implementation Points
 
-My ends never change. To connect something else, delete me and create a new link.
+My ends never change. To connect something else, kill me and create a new link.
 
 An undirected link still has a `from` and a `to`, which are just the order given at creation.
 
@@ -82,19 +82,6 @@ CMLink >> aspectDefault: look [
 	look hasArrowhead: self isDirected
 ]
 
-{ #category : 'controlling' }
-CMLink >> delete [
-
-	<api>
-	<doc:
-	'Remove the link from the model immediately. Its ends are not affected. A link has no dead state: it either exists or not.
-
-A link is also removed when one of its ends is removed from the model.'>
-	<example: 'road delete'>
-	<seeAlso: #( from to )>
-	cormasModel removeEntity: self
-]
-
 { #category : 'accessing' }
 CMLink >> ends [
 
@@ -122,13 +109,6 @@ CMLink >> from [
 	<example: 'road from'>
 	<seeAlso: #( to ends otherEndOf: )>
 	^ from
-]
-
-{ #category : 'testing' }
-CMLink >> isDead [
-	"A link either exists or not. The model asks this of every entity when it removes the dead ones"
-
-	^ false
 ]
 
 { #category : 'testing' }

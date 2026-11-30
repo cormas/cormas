@@ -331,65 +331,89 @@ CMLinkTest >> testCycleEndsAndExcludesTheReceiver [
 	self assert: cells first allLinkedEntities size equals: 2
 ]
 
-{ #category : 'tests - direct links' }
-CMLinkTest >> testDeadAndOffGridEndsStillHaveTheirLinks [
+{ #category : 'tests - lifecycle' }
+CMLinkTest >> testDeadEndKillsAllItsLinksAndNoOthers [
 
-	| dead offGrid cell road otherRoad |
-	dead := self newCow.
-	offGrid := model newEntity: CMMockGoat.
-	cell := model cellAt: 2 at: 2.
-	road := model newEntity: CMMockRoad from: dead to: cell.
-	otherRoad := model newEntity: CMMockRoad from: offGrid to: cell.
+	| cow cellA cellB other |
+	cow := self newCow.
+	cellA := model cellAt: 2 at: 2.
+	cellB := model cellAt: 2 at: 3.
+	model newEntity: CMMockRoad from: cow to: cellA.
+	model newEntity: CMMockRoad from: cellB to: cow.
+	other := model newEntity: CMMockRoad from: cellA to: cellB.
 
-	dead isDead: true.
+	cow die.
 
-	self assert: dead links asArray equals: { road }.
-	self assert: offGrid links asArray equals: { otherRoad }.
-	self assert: cell links asArray equals: {
-			road.
-			otherRoad }
-]
-
-{ #category : 'tests - direct entities' }
-CMLinkTest >> testDeadAndOffGridEntitiesAreLinkedEntities [
-
-	| cell dead offGrid |
-	cell := model cellAt: 2 at: 2.
-	dead := self newCow.
-	offGrid := model newEntity: CMMockGoat.
-	model newEntity: CMMockRoad from: cell to: dead.
-	model newEntity: CMMockRoad from: cell to: offGrid.
-
-	dead isDead: true.
-
-	self assert: cell nextEntities asArray equals: {
-			dead.
-			offGrid }
-]
-
-{ #category : 'tests - direct links' }
-CMLinkTest >> testDeletedLinkLeavesBothEnds [
-
-	| cellA cellB road |
-	cellA := model cellAt: 1 at: 1.
-	cellB := model cellAt: 1 at: 2.
-	road := model newEntity: CMMockRoad from: cellA to: cellB.
-
-	road delete.
-
-	self assertEmpty: cellA links.
-	self assertEmpty: cellB links
+	self assert: self roadsOfModel asArray equals: { other }
 ]
 
 { #category : 'tests - lifecycle' }
-CMLinkTest >> testDeletingALinkDoesNotAffectItsEnds [
+CMLinkTest >> testDeadEndKillsItsLinksOfEveryClass [
+
+	| cow |
+	cow := self newCow.
+	model newEntity: CMMockRoad from: cow to: (model cellAt: 2 at: 2).
+	model
+		newEntity: CMMockFriendship
+		from: cow
+		to: (model cellAt: 2 at: 3).
+
+	cow die.
+
+	self assertEmpty: self roadsOfModel.
+	self assertEmpty: (model entitiesOfClass: CMMockFriendship)
+]
+
+{ #category : 'tests - direct links' }
+CMLinkTest >> testDeadEndRemovesTheLinkFromTheOtherEnd [
+
+	| cow cell |
+	cow := self newCow.
+	cell := model cellAt: 2 at: 2.
+	model newEntity: CMMockRoad from: cow to: cell.
+
+	cow die.
+
+	self assertEmpty: cell links
+]
+
+{ #category : 'tests - all entities' }
+CMLinkTest >> testDeadEntityBreaksThePath [
+
+	| cow cellA cellB |
+	cow := self newCow.
+	cellA := model cellAt: 2 at: 2.
+	cellB := model cellAt: 2 at: 3.
+	self road: cellA to: cow.
+	self road: cow to: cellB.
+
+	cow die.
+
+	self assertEmpty: cellA allDownstreamEntities
+]
+
+{ #category : 'tests - direct entities' }
+CMLinkTest >> testDeadEntityIsNoLongerALinkedEntity [
+
+	| cell cow |
+	cell := model cellAt: 2 at: 2.
+	cow := self newCow.
+	model newEntity: CMMockRoad from: cell to: cow.
+
+	cow die.
+
+	self assertEmpty: cell nextEntities
+]
+
+{ #category : 'tests - lifecycle' }
+CMLinkTest >> testDeadLinkDoesNotAffectItsEnds [
 
 	| cow goat road |
 	cow := self newCow.
 	goat := model newEntity: CMMockGoat.
 	road := model newEntity: CMMockRoad from: cow to: goat.
 
-	road delete.
+	road die.
 
 	self deny: cow isDead.
 	self deny: goat isDead.
@@ -398,22 +422,22 @@ CMLinkTest >> testDeletingALinkDoesNotAffectItsEnds [
 	self assert: ((model entitiesOfClass: CMMockGoat) includes: goat)
 ]
 
-{ #category : 'tests - lifecycle' }
-CMLinkTest >> testDeletingALinkRemovesItFromTheModelImmediately [
+{ #category : 'tests - direct links' }
+CMLinkTest >> testDeadLinkLeavesBothEnds [
 
-	| road |
-	road := model
-		        newEntity: CMMockRoad
-		        from: (model cellAt: 1 at: 1)
-		        to: (model cellAt: 1 at: 2).
+	| cellA cellB road |
+	cellA := model cellAt: 1 at: 1.
+	cellB := model cellAt: 1 at: 2.
+	road := model newEntity: CMMockRoad from: cellA to: cellB.
 
-	road delete.
+	road die.
 
-	self assertEmpty: self roadsOfModel
+	self assertEmpty: cellA links.
+	self assertEmpty: cellB links
 ]
 
 { #category : 'tests - lifecycle' }
-CMLinkTest >> testDeletingALinkTwiceIsHarmless [
+CMLinkTest >> testDeadLinkLeavesTheModelImmediately [
 
 	| road |
 	road := model
@@ -421,8 +445,7 @@ CMLinkTest >> testDeletingALinkTwiceIsHarmless [
 		        from: (model cellAt: 1 at: 1)
 		        to: (model cellAt: 1 at: 2).
 
-	road delete.
-	road delete.
+	road die.
 
 	self assertEmpty: self roadsOfModel
 ]
@@ -519,21 +542,6 @@ CMLinkTest >> testDownstreamFollowsDirectionAllTheWay [
 ]
 
 { #category : 'tests - creating' }
-CMLinkTest >> testEndCanBeDeadButNotYetRemoved [
-
-	| cow road |
-	cow := self newCow.
-	cow isDead: true.
-
-	road := model
-		        newEntity: CMMockRoad
-		        from: cow
-		        to: (model cellAt: 1 at: 1).
-
-	self assert: road from identicalTo: cow
-]
-
-{ #category : 'tests - creating' }
 CMLinkTest >> testEndCanBeOffTheGrid [
 
 	| cow road |
@@ -545,6 +553,21 @@ CMLinkTest >> testEndCanBeOffTheGrid [
 		        to: (model cellAt: 1 at: 1).
 
 	self assert: road from identicalTo: cow
+]
+
+{ #category : 'tests - creating' }
+CMLinkTest >> testEndCannotBeADeadEntity [
+
+	| cow |
+	cow := self newCow.
+	cow die.
+
+	self
+		should: [
+		model newEntity: CMMockRoad from: cow to: (model cellAt: 1 at: 1) ]
+		raise: Error.
+
+	self assertEmpty: (model entitiesOfClass: CMMockRoad)
 ]
 
 { #category : 'tests - creating' }
@@ -563,21 +586,6 @@ CMLinkTest >> testEndCannotBeALink [
 		raise: Error.
 
 	self assert: (model entitiesOfClass: CMMockRoad) size equals: 1
-]
-
-{ #category : 'tests - creating' }
-CMLinkTest >> testEndCannotBeAnEntityAlreadyRemoved [
-
-	| cow |
-	cow := self newCow.
-	cow delete.
-
-	self
-		should: [
-		model newEntity: CMMockRoad from: cow to: (model cellAt: 1 at: 1) ]
-		raise: Error.
-
-	self assertEmpty: (model entitiesOfClass: CMMockRoad)
 ]
 
 { #category : 'tests - creating' }
@@ -790,6 +798,21 @@ CMLinkTest >> testFormsWithoutAClassFollowEveryKindOfLink [
 			friend }
 ]
 
+{ #category : 'tests - lifecycle' }
+CMLinkTest >> testKillingALinkTwiceIsHarmless [
+
+	| road |
+	road := model
+		        newEntity: CMMockRoad
+		        from: (model cellAt: 1 at: 1)
+		        to: (model cellAt: 1 at: 2).
+
+	road die.
+	road die.
+
+	self assertEmpty: self roadsOfModel
+]
+
 { #category : 'tests - length' }
 CMLinkTest >> testLengthBetweenTwoCellsIsTheNumberOfCellsBetweenThem [
 
@@ -907,6 +930,23 @@ CMLinkTest >> testLinkCanConnectAnyTypesOfEntities [
 			self assert: link to identicalTo: ends value ]
 ]
 
+{ #category : 'tests - lifecycle' }
+CMLinkTest >> testLinkDiesWithAnAggregateEnd [
+
+	| aggregate |
+	aggregate := model
+		             createAggregate: CMMockAggregate
+		             from: { (model cellAt: 1 at: 1) }.
+	model
+		newEntity: CMMockRoad
+		from: aggregate
+		to: (model cellAt: 2 at: 2).
+
+	aggregate die.
+
+	self assertEmpty: self roadsOfModel
+]
+
 { #category : 'tests' }
 CMLinkTest >> testLinkDoesNotAnswerLinkQueries [
 	"A link is a connection and not a thing that can be linked, so asking for its links is a mistake that must show at once"
@@ -922,39 +962,6 @@ CMLinkTest >> testLinkDoesNotAnswerLinkQueries [
 ]
 
 { #category : 'tests - lifecycle' }
-CMLinkTest >> testLinkGoesWhenACellEndIsRemoved [
-
-	| cell |
-	cell := model cellAt: 1 at: 1.
-	model newEntity: CMMockRoad from: cell to: (model cellAt: 2 at: 2).
-
-	cell isDead: true.
-	self assert: self roadsOfModel size equals: 1.
-
-	model removeDestroyedEntities.
-	self assertEmpty: self roadsOfModel
-]
-
-{ #category : 'tests - lifecycle' }
-CMLinkTest >> testLinkGoesWhenAnAggregateEndIsRemoved [
-
-	| aggregate |
-	aggregate := model
-		             createAggregate: CMMockAggregate
-		             from: { (model cellAt: 1 at: 1) }.
-	model
-		newEntity: CMMockRoad
-		from: aggregate
-		to: (model cellAt: 2 at: 2).
-
-	aggregate isDead: true.
-	self assert: self roadsOfModel size equals: 1.
-
-	model removeDestroyedEntities.
-	self assertEmpty: self roadsOfModel
-]
-
-{ #category : 'tests - lifecycle' }
 CMLinkTest >> testLinkGoesWhenAnEndDies [
 
 	| cow |
@@ -963,31 +970,6 @@ CMLinkTest >> testLinkGoesWhenAnEndDies [
 
 	cow die.
 
-	self assertEmpty: self roadsOfModel
-]
-
-{ #category : 'tests - lifecycle' }
-CMLinkTest >> testLinkGoesWhenAnEndIsDeleted [
-
-	| cow |
-	cow := self newCow.
-	model newEntity: CMMockRoad from: cow to: (model cellAt: 2 at: 2).
-
-	cow delete.
-
-	self assertEmpty: self roadsOfModel
-]
-
-{ #category : 'tests - lifecycle' }
-CMLinkTest >> testLinkGoesWhenAnEndIsRemovedWithoutBeingFlaggedDead [
-
-	| cow |
-	cow := self newCow.
-	model newEntity: CMMockRoad from: cow to: (model cellAt: 2 at: 2).
-
-	model removeEntity: cow.
-
-	self deny: cow isDead.
 	self assertEmpty: self roadsOfModel
 ]
 
@@ -1019,23 +1001,6 @@ CMLinkTest >> testLinkLeadingBackToTheReceiverIsIncluded [
 			first.
 			second.
 			third }
-]
-
-{ #category : 'tests - lifecycle' }
-CMLinkTest >> testLinkSurvivesAnEndFlaggedDeadUntilItIsRemoved [
-
-	| cow road |
-	cow := self newCow.
-	road := model
-		        newEntity: CMMockRoad
-		        from: cow
-		        to: (model cellAt: 2 at: 2).
-
-	cow isDead: true.
-	self assert: self roadsOfModel asArray equals: { road }.
-
-	model removeDestroyedEntities.
-	self assertEmpty: self roadsOfModel
 ]
 
 { #category : 'tests - lifecycle' }
@@ -1093,7 +1058,7 @@ CMLinkTest >> testLinkedByFollowsOnlyTheGivenClassAndItsSubclasses [
 ]
 
 { #category : 'tests - direct links' }
-CMLinkTest >> testLinksCanBeDeletedWhileLoopingOverAQuery [
+CMLinkTest >> testLinksCanDieWhileLoopingOverAQuery [
 
 	| cell |
 	cell := model cellAt: 1 at: 1.
@@ -1101,14 +1066,14 @@ CMLinkTest >> testLinksCanBeDeletedWhileLoopingOverAQuery [
 	model newEntity: CMMockRoad from: cell to: (model cellAt: 2 at: 1).
 	model newEntity: CMMockRoad from: cell to: (model cellAt: 2 at: 2).
 
-	cell links do: [ :each | each delete ].
+	cell links do: [ :each | each die ].
 
 	self assertEmpty: cell links.
 	self assertEmpty: (model entitiesOfClass: CMMockRoad)
 ]
 
 { #category : 'tests - all links' }
-CMLinkTest >> testLinksCanBeDeletedWhileLoopingOverAllLinks [
+CMLinkTest >> testLinksCanDieWhileLoopingOverAllLinks [
 
 	| cells |
 	cells := self cells: {
@@ -1118,7 +1083,7 @@ CMLinkTest >> testLinksCanBeDeletedWhileLoopingOverAllLinks [
 	self road: cells first to: cells second.
 	self road: cells second to: cells third.
 
-	cells first allLinks do: [ :each | each delete ].
+	cells first allLinks do: [ :each | each die ].
 
 	self assertEmpty: cells first allLinks.
 	self assertEmpty: (model entitiesOfClass: CMMockRoad)
@@ -1164,7 +1129,7 @@ CMLinkTest >> testModelAnswersLinksOfEveryClass [
 ]
 
 { #category : 'tests - model' }
-CMLinkTest >> testModelNoLongerAnswersARemovedLink [
+CMLinkTest >> testModelNoLongerAnswersADeadLink [
 
 	| road other |
 	road := model
@@ -1176,7 +1141,7 @@ CMLinkTest >> testModelNoLongerAnswersARemovedLink [
 		         from: (model cellAt: 2 at: 1)
 		         to: (model cellAt: 2 at: 2).
 
-	road delete.
+	road die.
 
 	self assert: model links asArray equals: { other }
 ]
@@ -1208,6 +1173,29 @@ CMLinkTest >> testNearestEntitiesComeFirst [
 			cells third.
 			cells fifth.
 			cells fourth }
+]
+
+{ #category : 'tests - direct links' }
+CMLinkTest >> testOffGridEndsStillHaveTheirLinks [
+
+	| offGrid cell road |
+	offGrid := model newEntity: CMMockGoat.
+	cell := model cellAt: 2 at: 2.
+	road := model newEntity: CMMockRoad from: offGrid to: cell.
+
+	self assert: offGrid links asArray equals: { road }.
+	self assert: cell links asArray equals: { road }
+]
+
+{ #category : 'tests - direct entities' }
+CMLinkTest >> testOffGridEntitiesAreLinkedEntities [
+
+	| cell offGrid |
+	cell := model cellAt: 2 at: 2.
+	offGrid := model newEntity: CMMockGoat.
+	model newEntity: CMMockRoad from: cell to: offGrid.
+
+	self assert: cell nextEntities asArray equals: { offGrid }
 ]
 
 { #category : 'tests - ends' }
@@ -1292,96 +1280,6 @@ CMLinkTest >> testReinitializingEntitiesRemovesLinksToCellsAndAgents [
 	self assertEmpty: self roadsOfModel
 ]
 
-{ #category : 'tests - all entities' }
-CMLinkTest >> testRemovedEntityBreaksThePath [
-
-	| cow cellA cellB |
-	cow := self newCow.
-	cellA := model cellAt: 2 at: 2.
-	cellB := model cellAt: 2 at: 3.
-	self road: cellA to: cow.
-	self road: cow to: cellB.
-
-	cow delete.
-
-	self assertEmpty: cellA allDownstreamEntities
-]
-
-{ #category : 'tests - direct entities' }
-CMLinkTest >> testRemovedEntityIsNoLongerALinkedEntity [
-
-	| cell cow |
-	cell := model cellAt: 2 at: 2.
-	cow := self newCow.
-	model newEntity: CMMockRoad from: cell to: cow.
-
-	cow delete.
-
-	self assertEmpty: cell nextEntities
-]
-
-{ #category : 'tests - lifecycle' }
-CMLinkTest >> testRemovingAnEndRemovesAllItsLinksAndNoOthers [
-
-	| cow cellA cellB other |
-	cow := self newCow.
-	cellA := model cellAt: 2 at: 2.
-	cellB := model cellAt: 2 at: 3.
-	model newEntity: CMMockRoad from: cow to: cellA.
-	model newEntity: CMMockRoad from: cellB to: cow.
-	other := model newEntity: CMMockRoad from: cellA to: cellB.
-
-	cow delete.
-
-	self assert: self roadsOfModel asArray equals: { other }
-]
-
-{ #category : 'tests - direct links' }
-CMLinkTest >> testRemovingAnEndRemovesTheLinkFromTheOtherEnd [
-
-	| cow cell |
-	cow := self newCow.
-	cell := model cellAt: 2 at: 2.
-	model newEntity: CMMockRoad from: cow to: cell.
-
-	cow delete.
-
-	self assertEmpty: cell links
-]
-
-{ #category : 'tests - lifecycle' }
-CMLinkTest >> testRemovingAnEndWithLinksOfSeveralClassesRemovesThemAll [
-
-	| cow |
-	cow := self newCow.
-	model newEntity: CMMockRoad from: cow to: (model cellAt: 2 at: 2).
-	model
-		newEntity: CMMockFriendship
-		from: cow
-		to: (model cellAt: 2 at: 3).
-
-	cow delete.
-
-	self assertEmpty: self roadsOfModel.
-	self assertEmpty: (model entitiesOfClass: CMMockFriendship)
-]
-
-{ #category : 'tests - ends' }
-CMLinkTest >> testRemovingDeadEntitiesKeepsALinkBetweenLivingEntities [
-
-	| road |
-	road := model
-		        newEntity: CMMockRoad
-		        from: (model cellAt: 1 at: 1)
-		        to: (model cellAt: 1 at: 2).
-
-	model removeDestroyedEntities.
-
-	self
-		assert: (model entitiesOfClass: CMMockRoad) asArray
-		equals: { road }
-]
-
 { #category : 'tests - creating' }
 CMLinkTest >> testSameEntitiesCanBeLinkedSeveralTimes [
 
@@ -1429,21 +1327,16 @@ CMLinkTest >> testThingsAreLinkableButLinksAreNot [
 ]
 
 { #category : 'tests - all entities' }
-CMLinkTest >> testTraversalGoesThroughDeadAndOffGridEntities [
+CMLinkTest >> testTraversalGoesThroughOffGridEntities [
 
-	| dead offGrid cellA cellB |
-	dead := self newCow.
+	| offGrid cellA cellB |
 	offGrid := model newEntity: CMMockGoat.
 	cellA := model cellAt: 2 at: 2.
 	cellB := model cellAt: 2 at: 3.
-	self road: cellA to: dead.
-	self road: dead to: offGrid.
+	self road: cellA to: offGrid.
 	self road: offGrid to: cellB.
 
-	dead isDead: true.
-
 	self assert: cellA allDownstreamEntities asArray equals: {
-			dead.
 			offGrid.
 			cellB }
 ]

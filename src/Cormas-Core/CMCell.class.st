@@ -62,6 +62,13 @@ CMCell >> coordinates [
 		y: self rowNumber
 ]
 
+{ #category : 'controlling' }
+CMCell >> die [
+	"Cells make the grid, so they cannot die"
+
+	self error: self printString , ' cannot die: cells make the grid'
+]
+
 { #category : 'environment - sensing - space' }
 CMCell >> directionNeighbour: aCell [
 	"Return the compass direction in which aCell is my neighbour, such as #NE, or nil when it is not my neighbour"

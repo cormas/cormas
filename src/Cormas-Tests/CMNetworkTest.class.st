@@ -855,7 +855,7 @@ CMNetworkTest >> testCrossingRiversOfOneClassStaySeparateOneStepAway [
 ]
 
 { #category : 'tests - lifecycle' }
-CMNetworkTest >> testDeletedLinkLeavesEveryNetwork [
+CMNetworkTest >> testDeadLinkLeavesEveryNetwork [
 
 	| street city road |
 	street := self newStreet.
@@ -863,23 +863,13 @@ CMNetworkTest >> testDeletedLinkLeavesEveryNetwork [
 	road := self roadNumber: 1.
 	street add: road.
 	city add: road.
-	road delete.
+	road die.
 	self assert: street members isEmpty.
 	self assert: city links isEmpty
 ]
 
 { #category : 'tests - lifecycle' }
-CMNetworkTest >> testDeletedNetworkIsRemovedFromTheModel [
-
-	| street |
-	street := self newStreet.
-	street delete.
-	self deny:
-		((model entitiesOfClass: CMMockStreet) identityIncludes: street)
-]
-
-{ #category : 'tests - lifecycle' }
-CMNetworkTest >> testDeletedNetworkKeepsItsContentsInTheModel [
+CMNetworkTest >> testDeadNetworkKeepsItsContentsInTheModel [
 
 	| street city road |
 	street := self newStreet.
@@ -887,7 +877,7 @@ CMNetworkTest >> testDeletedNetworkKeepsItsContentsInTheModel [
 	road := self roadNumber: 1.
 	street add: road.
 	city add: street.
-	city delete.
+	city die.
 	self assert: street networks isEmpty.
 	self assert: street links asArray equals: { road }.
 	self assert:
@@ -897,7 +887,17 @@ CMNetworkTest >> testDeletedNetworkKeepsItsContentsInTheModel [
 ]
 
 { #category : 'tests - lifecycle' }
-CMNetworkTest >> testDeletedNetworkLeavesTheNetworksContainingIt [
+CMNetworkTest >> testDeadNetworkLeavesTheModel [
+
+	| street |
+	street := self newStreet.
+	street die.
+	self deny:
+		((model entitiesOfClass: CMMockStreet) identityIncludes: street)
+]
+
+{ #category : 'tests - lifecycle' }
+CMNetworkTest >> testDeadNetworkLeavesTheNetworksContainingIt [
 
 	| street city road |
 	street := self newStreet.
@@ -905,7 +905,7 @@ CMNetworkTest >> testDeletedNetworkLeavesTheNetworksContainingIt [
 	road := self roadNumber: 1.
 	street add: road.
 	city add: street.
-	street delete.
+	street die.
 	self assert: city members isEmpty.
 	self assert: city links isEmpty.
 	self assert: road networks isEmpty.
@@ -1046,7 +1046,7 @@ CMNetworkTest >> testEmptyNetworkStaysInTheModel [
 	street := self newStreet.
 	road := self roadNumber: 1.
 	street add: road.
-	road delete.
+	road die.
 	self assert: street links isEmpty.
 	self assert:
 		((model entitiesOfClass: CMMockStreet) identityIncludes: street)
@@ -1156,24 +1156,6 @@ CMNetworkTest >> testIncludesFindsMembersAtAnyDepth [
 	self deny: (city includes: other).
 	self deny: (street includes: city).
 	self deny: (city includes: city)
-]
-
-{ #category : 'tests - lifecycle' }
-CMNetworkTest >> testLinkLeavesItsNetworksWhenACellEndIsRemoved [
-
-	| street cell road other |
-	street := self newStreet.
-	cell := model cellAt: 1 at: 1.
-	road := model
-		        newEntity: CMMockRoad
-		        from: cell
-		        to: (model cellAt: 2 at: 1).
-	other := self roadNumber: 2.
-	street addAll: {
-			road.
-			other }.
-	model removeEntity: cell.
-	self assert: street members asArray equals: { other }
 ]
 
 { #category : 'tests - lifecycle' }
@@ -1389,16 +1371,6 @@ CMNetworkTest >> testNetworkIsNotOnTheGrid [
 	street := self newStreet.
 	street add: (self roadNumber: 1).
 	self deny: street isOnGrid
-]
-
-{ #category : 'tests - as an entity' }
-CMNetworkTest >> testNetworkSurvivesTheRemovalOfDeadEntities [
-
-	| street |
-	street := self newStreet.
-	model removeDestroyedEntities.
-	self assert:
-		((model entitiesOfClass: CMMockStreet) identityIncludes: street)
 ]
 
 { #category : 'tests - membership' }

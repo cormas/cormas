@@ -549,7 +549,6 @@ CMSimulation >> runStep [
 	self incrementCurrentTimeStep.
 
 	cormasModel perform: activeControlSelector.
-	cormasModel removeDestroyedEntities.
 
 	self recordData.
 

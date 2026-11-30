@@ -21,18 +21,6 @@ CMEntityTest >> newModelWithGrid [
 ]
 
 { #category : 'tests - grid' }
-CMEntityTest >> testAgentFlaggedDeadIsNotOnGrid [
-
-	| model cow |
-	model := self newModelWithGrid.
-	cow := model newEntity: CMMockCow locatedAt: (model cellAt: 2 at: 2).
-
-	cow isDead: true.
-
-	self deny: cow isOnGrid
-]
-
-{ #category : 'tests - grid' }
 CMEntityTest >> testAgentIsOnGridOnlyWhileItHasACell [
 
 	| model cow |
@@ -86,6 +74,18 @@ CMEntityTest >> testCellIsOnGridOnlyWhenItBelongsToAGrid [
 { #category : 'tests' }
 CMEntityTest >> testCormasEntityIsAbstract [
 	self assert: CMEntity isAbstract
+]
+
+{ #category : 'tests - grid' }
+CMEntityTest >> testDeadAgentIsNotOnGrid [
+
+	| model cow |
+	model := self newModelWithGrid.
+	cow := model newEntity: CMMockCow locatedAt: (model cellAt: 2 at: 2).
+
+	cow die.
+
+	self deny: cow isOnGrid
 ]
 
 { #category : 'tests - grid' }

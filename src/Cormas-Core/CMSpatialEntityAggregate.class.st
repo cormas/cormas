@@ -259,16 +259,14 @@ CMSpatialEntityAggregate >> isSpatialEntitySet [
 
 { #category : 'components management' }
 CMSpatialEntityAggregate >> mergeWith: otherAggregate [
-	"Purpose:  the receiver aggregate merges with otherAggregate. Then otherAggregate is deleted.
+	"Purpose:  the receiver aggregate merges with otherAggregate. Then otherAggregate dies.
 (the surround is then reset)
 Argument: otherAggregate = <SpatialEntityAggregate>"
 
-	| copy |
 	otherAggregate ifNil: [ ^ nil ].
 	otherAggregate isDead ifTrue: [ ^ nil ].
-	copy := otherAggregate components.
-	otherAggregate release.
-	self addComponents: copy
+	otherAggregate die.
+	self addComponents: otherAggregate components
 ]
 
 { #category : 'environment - picking - space' }
@@ -374,16 +372,6 @@ Example := self nearestCellVerifying: [:aCell | aCell hasWater] constraintOnPath
 	^target
 ]
 
-{ #category : 'initialize - release' }
-CMSpatialEntityAggregate >> release [
-
-	components do: [ :c | c aggregates remove: self ifAbsent: [ nil ] ].
-	components := nil.
-	surround := nil.
-	neighbourhoodWithNils := nil.
-	super release
-]
-
 { #category : 'components management' }
 CMSpatialEntityAggregate >> removeComponent: aSpatialEntity [
 	"Purpose: removes a given component and set the new surround.
@@ -402,6 +390,14 @@ aCollectionOfSpatialEntities do: [ :c | c aggregates remove: self ifAbsent: [ ni
 	self components remove: c ifAbsent: [ nil ].].
 	
 	self setSurround
+]
+
+{ #category : 'initialize - release' }
+CMSpatialEntityAggregate >> removedFromModel [
+	"My components survive me and drop me"
+
+	super removedFromModel.
+	components do: [ :each | each aggregates remove: self ifAbsent: [ ] ]
 ]
 
 { #category : 'components management' }
