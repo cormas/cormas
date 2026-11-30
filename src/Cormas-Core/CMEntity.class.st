@@ -31,8 +31,7 @@ Class {
 	#instVars : [
 		'id',
 		'context',
-		'cormasModel',
-		'group'
+		'cormasModel'
 	],
 	#classInstVars : [
 		'instanceSideParameters'
@@ -259,18 +258,6 @@ CMEntity >> destroyed [
 	"Answer if the entity is destroyed or not"
 	
 	self subclassResponsibility
-]
-
-{ #category : 'accessing' }
-CMEntity >> group [
-
-	^ group
-]
-
-{ #category : 'accessing' }
-CMEntity >> group: aGroup [
-
-	group := aGroup
 ]
 
 { #category : 'accessing' }
