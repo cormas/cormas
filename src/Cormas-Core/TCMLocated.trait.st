@@ -131,9 +131,9 @@ TCMLocated >> enterCell: aCell [
 	"Move to aCell and leave my position in the cell as it is"
 
 	self cell = aCell ifTrue: [ ^ self ].
+	aCell addOccupant: self. "before leaving, so that a refused move changes nothing"
 	self leave.
-	self cell: aCell.
-	self cell addOccupant: self
+	self cell: aCell
 ]
 
 { #category : 'moving' }
@@ -359,9 +359,9 @@ TCMLocated >> moveTo: aCell [
 	Example: self moveTo: self cell neighbourN"
 	
 	aCell isSpatialEntity ifFalse: [ ^ nil ].
+	aCell addOccupant: self. "before leaving, so that a refused move changes nothing"
 	self leave.
 	self cell: aCell.
-	self cell addOccupant: self.
 	
 	"We check if the model is nil because we want to make it possible to create cells and agents without a Cormas model. This is used primarily in tests"
 	self cormasModel ifNotNil: [
@@ -765,7 +765,8 @@ TCMLocated >> placeOnGrid [
 { #category : 'accessing' }
 TCMLocated >> positionInCell [
 	"A Point (u@v) with 0 ≤ u,v ≤ 1 representing relative position inside the cell."
-	^ positionInCell ifNil: [ positionInCell := 0.5@0.5 ]
+
+	^ positionInCell
 ]
 
 { #category : 'accessing' }

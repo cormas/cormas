@@ -125,22 +125,20 @@ CMSpatialEntity class >> theOccupants_default [
 ]
 
 { #category : 'adding' }
-CMSpatialEntity >> addOccupant: anObject [
+CMSpatialEntity >> addOccupant: anAgent [
+	"The only place where an agent becomes one of my occupants"
 
-	(self theOccupants at: anObject class name
-		ifAbsentPut: [ OrderedCollection new ]) add: anObject
+	self assertAliveTo: 'receive an agent'.
+	anAgent assertAliveTo: 'enter a cell'.
+	(self theOccupants
+		 at: anAgent class name
+		 ifAbsentPut: [ OrderedCollection new ]) add: anAgent
 ]
 
 { #category : 'accessing' }
 CMSpatialEntity >> aggregates [
 "Returns a collection of SpatialEntityAggregates"
 	^ aggregates
-]
-
-{ #category : 'accessing' }
-CMSpatialEntity >> aggregates: anObject [
-
-	aggregates := anObject
 ]
 
 { #category : 'accessing' }
@@ -299,7 +297,8 @@ CMSpatialEntity >> initialize [
 	super initialize.
 
 	neighbourhoodWithNils := OrderedCollection new: 8.
-	aggregates := OrderedCollection new
+	aggregates := OrderedCollection new.
+	theOccupants := Dictionary new
 ]
 
 { #category : 'testing' }
@@ -737,14 +736,8 @@ CMSpatialEntity >> spaceModel: aSpaceModel [
 
 { #category : 'accessing' }
 CMSpatialEntity >> theOccupants [
-	
-	^theOccupants ifNil: [theOccupants := Dictionary new]
-]
 
-{ #category : 'accessing' }
-CMSpatialEntity >> theOccupants: aDict [
-	
-	theOccupants := aDict
+	^ theOccupants
 ]
 
 { #category : 'environment - sensing - space' }

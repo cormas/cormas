@@ -401,9 +401,7 @@ This method is equivalent to `@@` but randomizes the order of the returned entit
 CMModel >> addEntityToCollection: anEntity [
 	"adds anEntity to the collection owned by the model"
 
-	anEntity isDead ifTrue: [
-		self error:
-			anEntity printString , ' is dead and cannot be registered' ].
+	anEntity assertAliveTo: 'be registered'.
 	(self populationOf: anEntity class) add: anEntity
 ]
 
@@ -537,13 +535,14 @@ CMModel >> centralCell [
 
 { #category : 'instance creation - agents & objects' }
 CMModel >> checkCanLink: anEntity to: anotherEntity [
-	"Signal an error unless a link can connect these two entities"
+	"Signal an error unless a link can connect these two entities. It is the only place where an entity is accepted as the end of a link"
 
 	anEntity == anotherEntity ifTrue: [
 		self error: 'A link must connect two different entities' ].
 	{
 		anEntity.
 		anotherEntity } do: [ :each |
+			each assertAliveTo: 'be linked'.
 			((self entitiesOfClass: each class) identityIncludes: each)
 				ifFalse: [
 						self error:
@@ -1082,7 +1081,7 @@ CMModel >> newEntity: aLinkClass from: anEntity to: anotherEntity [
 	<doc:
 	'Create and answer a new link of the given class between two entities. This is the only way to create a link.
 
-The ends must be things such as cells, agents or aggregates, and cannot be links. They can be dead or off the grid, but they must exist in this model and be two different entities. Signal an error otherwise.
+The ends must be things such as cells, agents or aggregates, and cannot be links. They can be off the grid, but they must be alive, exist in this model and be two different entities. Signal an error otherwise.
 
 The same two entities can be linked several times.'>
 	<example: 'road := self newEntity: Road from: cellA to: cellB'>

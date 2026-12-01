@@ -225,6 +225,23 @@ CMEntity >> aspectId: look [
 	look colorGroupedBy: self id
 ]
 
+{ #category : 'testing' }
+CMEntity >> assertAliveTo: anAction [
+	"Signal CMDeadEntityError if I am dead. Sent by the methods that put entities into a relation, such as a cell and its occupants or a network and its members, to every party before any write. anAction completes 'cannot ...' in the error"
+
+	isDead ifTrue: [ CMDeadEntityError signalFor: self action: anAction ]
+]
+
+{ #category : 'private' }
+CMEntity >> attemptToAssign: aValue withIndex: anIndex [
+	"Sent by the virtual machine when one of my variables is assigned while I am read-only, which is the case once I am dead"
+
+	isDead ifFalse: [ ^ super attemptToAssign: aValue withIndex: anIndex ].
+	CMDeadEntityError
+		signalFor: self
+		action: 'assign ' , (self class allInstVarNames at: anIndex)
+]
+
 { #category : 'accessing' }
 CMEntity >> classSideParameters [
 
@@ -254,13 +271,14 @@ CMEntity >> die [
 	<doc:
 	'End this entity, inside or outside a model step. The model forgets it at once: it leaves the grid, its own links die, and the populations answered by the model no longer contain it. A dying container, such as an aggregate or a network, releases what it contains, which survives.
 
-The entity itself stays readable: its id, class and last attribute values do not change, and isDead answers true.'>
+The entity itself stays readable: its id, class and last attribute values do not change, and isDead answers true. It is frozen: assigning one of its variables, putting it back on the grid or into a link, network, aggregate or population, or killing it again signals CMDeadEntityError.'>
 	<example: 'sheep die'>
 	<example: 'road die'>
 	<seeAlso: #( isDead removedFromModel leave )>
-	isDead ifTrue: [ ^ self ].
+	self assertAliveTo: 'die'.
 	self removedFromModel.
-	isDead := true
+	isDead := true.
+	self beReadOnlyObject
 ]
 
 { #category : 'accessing' }
@@ -391,13 +409,14 @@ CMEntity >> parameters [
 { #category : 'printing' }
 CMEntity >> printOn: aStream [
 	" Private - See superimplementor's comment "
-	
+
 	super printOn: aStream.
 	aStream
-		space; 
+		space;
 		<< $-;
 		<< 'id: ';
-		<< self id asString
+		<< self id asString.
+	isDead ifTrue: [ aStream << ' (dead)' ]
 ]
 
 { #category : 'initialize-release' }

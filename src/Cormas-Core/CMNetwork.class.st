@@ -155,6 +155,7 @@ A network does not have to be one chain. Use this message several times to make 
 	<example: 'river addChainOf: RiverSegment through: { c. d }'>
 	<seeAlso: #( add: addAll: links )>
 	| chain |
+	self assertAliveTo: 'receive a member'.
 	chain := OrderedCollection new.
 	aCollectionOfThings overlappingPairsDo: [ :start :end |
 			chain add:
@@ -164,8 +165,10 @@ A network does not have to be one chain. Use this message several times to make 
 
 { #category : 'adding - private' }
 CMNetwork >> checkCanAdd: aLinkOrNetwork [
-	"Signal an error unless I can hold it. Only things are linkable, so what is not linkable is a link or a network"
+	"Signal an error unless I can hold it. It is the only place where a link or a network is accepted as one of my members. Only things are linkable, so what is not linkable is a link or a network"
 
+	self assertAliveTo: 'receive a member'.
+	aLinkOrNetwork assertAliveTo: 'join a network'.
 	aLinkOrNetwork isLinkable ifTrue: [
 			self error: aLinkOrNetwork printString
 				,

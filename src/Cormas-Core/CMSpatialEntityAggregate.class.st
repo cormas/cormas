@@ -40,8 +40,7 @@ CMSpatialEntityAggregate >> addComponent: aSpatialEntity [
 	"Purpose: adds a given component and set the new surround.
 	Argument: aSpatialEntity = <SpatialEntity>"
 
-	aSpatialEntity aggregates add: self.
-	self components add: aSpatialEntity.
+	self basicAddComponent: aSpatialEntity.
 	self setSurround
 ]
 
@@ -51,10 +50,19 @@ CMSpatialEntityAggregate >> addComponents: aCollectionOfSpatialEntities [
 Argument: aCollectionOfSpatialEntities = <Collection(SpatialEntity)>
 Example: self addComponents: self surround"
 
-	aCollectionOfSpatialEntities do: [ :c | 	c aggregates add: self.
-	self components add: c. ].
-
+	aCollectionOfSpatialEntities do: [ :each |
+		self basicAddComponent: each ].
 	self setSurround
+]
+
+{ #category : 'components management' }
+CMSpatialEntityAggregate >> basicAddComponent: aSpatialEntity [
+	"Private - The only place where a spatial entity becomes one of my components. It does not update my surround"
+
+	self assertAliveTo: 'receive a component'.
+	aSpatialEntity assertAliveTo: 'join an aggregate'.
+	aSpatialEntity aggregates add: self.
+	components add: aSpatialEntity
 ]
 
 { #category : 'accessing' }
@@ -70,12 +78,6 @@ Return value: <SpatialEntity>"
 CMSpatialEntityAggregate >> components [
 
 	^ components
-]
-
-{ #category : 'accessing' }
-CMSpatialEntityAggregate >> components: aColl [
-
-	components := aColl
 ]
 
 { #category : 'environment - distance' }
@@ -263,10 +265,9 @@ CMSpatialEntityAggregate >> mergeWith: otherAggregate [
 (the surround is then reset)
 Argument: otherAggregate = <SpatialEntityAggregate>"
 
-	otherAggregate ifNil: [ ^ nil ].
-	otherAggregate isDead ifTrue: [ ^ nil ].
-	otherAggregate die.
-	self addComponents: otherAggregate components
+	otherAggregate assertAliveTo: 'be merged'.
+	self addComponents: otherAggregate components.
+	otherAggregate die
 ]
 
 { #category : 'environment - picking - space' }
@@ -386,7 +387,7 @@ CMSpatialEntityAggregate >> removeComponent: aSpatialEntity [
 CMSpatialEntityAggregate >> removeComponents: aCollectionOfSpatialEntities [
 	"Purpose: removes a collection of component and set the new surround.
 	Argument: aCollectionOfSpatialEntities = <Collection(SpatialEntity)>"
-aCollectionOfSpatialEntities do: [ :c | c aggregates remove: self ifAbsent: [ nil ].
+	aCollectionOfSpatialEntities do: [ :c | c aggregates remove: self ifAbsent: [ nil ].
 	self components remove: c ifAbsent: [ nil ].].
 	
 	self setSurround
@@ -394,9 +395,10 @@ aCollectionOfSpatialEntities do: [ :c | c aggregates remove: self ifAbsent: [ ni
 
 { #category : 'initialize - release' }
 CMSpatialEntityAggregate >> removedFromModel [
-	"My components survive me and drop me"
+	"My components survive me and drop me. My borders are computed now, so that they can still be read once I am dead"
 
 	super removedFromModel.
+	self getBorders.
 	components do: [ :each | each aggregates remove: self ifAbsent: [ ] ]
 ]
 

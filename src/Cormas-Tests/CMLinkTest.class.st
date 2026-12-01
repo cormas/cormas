@@ -798,21 +798,6 @@ CMLinkTest >> testFormsWithoutAClassFollowEveryKindOfLink [
 			friend }
 ]
 
-{ #category : 'tests - lifecycle' }
-CMLinkTest >> testKillingALinkTwiceIsHarmless [
-
-	| road |
-	road := model
-		        newEntity: CMMockRoad
-		        from: (model cellAt: 1 at: 1)
-		        to: (model cellAt: 1 at: 2).
-
-	road die.
-	road die.
-
-	self assertEmpty: self roadsOfModel
-]
-
 { #category : 'tests - length' }
 CMLinkTest >> testLengthBetweenTwoCellsIsTheNumberOfCellsBetweenThem [
 
