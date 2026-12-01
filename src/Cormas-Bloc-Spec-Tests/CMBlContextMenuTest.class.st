@@ -91,27 +91,13 @@ CMBlContextMenuTest >> testAgentMenuDoesNotOfferAggregates [
 ]
 
 { #category : 'tests' }
-CMBlContextMenuTest >> testAgentMenuDoesNotOfferRemove [
-
-	| cow |
-	self gridWithNeighbourhood: 4.
-	cow := self newCowOn: (model cellAt: 2 at: 3).
-
-	self deny:
-		((self namesIn: ((CMBlSpaceElement for: model) contextMenuFor: cow))
-			 includes: 'Remove')
-]
-
-{ #category : 'tests' }
 CMBlContextMenuTest >> testAgentMenuOffersKillAndItsActions [
 
 	| cow names |
 	self gridWithNeighbourhood: 4.
 	cow := self newCowOn: (model cellAt: 2 at: 3).
-
 	names := self namesIn:
 		         ((CMBlSpaceElement for: model) contextMenuFor: cow).
-
 	self assert: (names includesAll: { 'Inspect'. 'Browse'. 'Kill' }).
 	self assert: (names includesAll:
 			 (cow actionSelectors collect: [ :each | each asString ]))
@@ -123,15 +109,12 @@ CMBlContextMenuTest >> testAggregateSubmenuIsTheMenuOfTheAggregate [
 	| aggregate submenu names |
 	self gridWithNeighbourhood: 4.
 	aggregate := self aggregateOf: { (model cellAt: 1 at: 1) }.
-
 	submenu := (self
 		            itemNamed: (self nameOfAggregate: aggregate)
 		            in: self menuOfCellAt1x1) subMenu.
 	names := self namesIn: submenu.
-
 	self assert: submenu title equals: 'CMMockAggregate'.
-	self assert: (names includesAll: { 'Inspect'. 'Browse' }).
-	self deny: (names includes: 'Kill')
+	self assert: (names includesAll: { 'Inspect'. 'Browse'. 'Kill' })
 ]
 
 { #category : 'tests' }
@@ -139,11 +122,7 @@ CMBlContextMenuTest >> testCellMenuDoesNotOfferKill [
 
 	| names |
 	self gridWithNeighbourhood: 4.
-
-	names := self namesIn:
-		         ((CMBlSpaceElement for: model) contextMenuFor:
-			          (model cellAt: 1 at: 1)).
-
+	names := self namesIn: self menuOfCellAt1x1.
 	self assert: (names includesAll: { 'Inspect'. 'Browse' }).
 	self deny: (names includes: 'Kill')
 ]
@@ -157,14 +136,6 @@ CMBlContextMenuTest >> testCellMenuDoesNotOfferOtherAggregates [
 
 	self deny: ((self namesIn: self menuOfCellAt1x1) includes:
 			 (self nameOfAggregate: aggregate))
-]
-
-{ #category : 'tests' }
-CMBlContextMenuTest >> testCellMenuDoesNotOfferRemove [
-
-	self gridWithNeighbourhood: 4.
-
-	self deny: ((self namesIn: self menuOfCellAt1x1) includes: 'Remove')
 ]
 
 { #category : 'tests' }
@@ -293,6 +264,22 @@ CMBlContextMenuTest >> testChoosingInspectInspectsTheEntityAsTheElementWasTold [
 ]
 
 { #category : 'tests' }
+CMBlContextMenuTest >> testChoosingKillInTheAggregateSubmenuKillsTheAggregate [
+
+	| cell aggregate item |
+	self gridWithNeighbourhood: 4.
+	cell := model cellAt: 1 at: 1.
+	aggregate := self aggregateOf: { cell }.
+	item := self itemNamed: 'Kill' in: (self
+			         itemNamed: (self nameOfAggregate: aggregate)
+			         in: self menuOfCellAt1x1) subMenu.
+	item performMenuActionWith: nil.
+	self assert: aggregate isDead.
+	self deny: cell isDead.
+	self assertEmpty: cell aggregates
+]
+
+{ #category : 'tests' }
 CMBlContextMenuTest >> testChoosingKillRemovesTheAgentFromTheView [
 
 	| cow element item |
@@ -300,15 +287,14 @@ CMBlContextMenuTest >> testChoosingKillRemovesTheAgentFromTheView [
 	cow := self newCowOn: (model cellAt: 2 at: 3).
 	element := CMBlSpaceElement for: model.
 	self assert: (self hexColorIn: element at: 80 @ 48) equals: 'FF0000'.
-
 	item := self itemNamed: 'Kill' in: (element contextMenuFor: cow).
 	item performMenuActionWith: nil.
-
+	self assert: cow isDead.
 	self assert: (self hexColorIn: element at: 80 @ 48) equals: '000000'
 ]
 
 { #category : 'tests' }
-CMBlContextMenuTest >> testChoosingRemoveRemovesTheLinkFromTheView [
+CMBlContextMenuTest >> testChoosingKillRemovesTheLinkFromTheView [
 
 	| cellA cellB road element item |
 	self gridWithNeighbourhood: 4.
@@ -322,8 +308,9 @@ CMBlContextMenuTest >> testChoosingRemoveRemovesTheLinkFromTheView [
 		        yourself.
 	element := CMBlSpaceElement for: model.
 	self assert: (self hexColorIn: element at: 52 @ 48) equals: '0000FF'.
-	item := self itemNamed: 'Remove' in: (element contextMenuFor: road).
+	item := self itemNamed: 'Kill' in: (element contextMenuFor: road).
 	item performMenuActionWith: nil.
+	self assert: road isDead.
 	self assert: (self hexColorIn: element at: 52 @ 48) equals: '000000'.
 	self assertEmpty: model links.
 	self assert: (model cells identityIncludes: cellA).
@@ -370,7 +357,7 @@ CMBlContextMenuTest >> testLinkMenuOffersItsNetworksInASeparateGroup [
 ]
 
 { #category : 'tests' }
-CMBlContextMenuTest >> testLinkMenuOffersRemoveAndItsActions [
+CMBlContextMenuTest >> testLinkMenuOffersKillAndItsActions [
 
 	| road names |
 	self gridWithNeighbourhood: 4.
@@ -378,13 +365,10 @@ CMBlContextMenuTest >> testLinkMenuOffersRemoveAndItsActions [
 		        newEntity: CMMockRoad
 		        from: (model cellAt: 2 at: 2)
 		        to: (model cellAt: 2 at: 3).
-
 	names := self namesIn:
 		         ((CMBlSpaceElement for: model) contextMenuFor: road).
-
 	self assert:
-		(names includesAll: { 'Inspect'. 'Browse'. 'Remove'. 'repair' }).
-	self deny: (names includes: 'Kill')
+		(names includesAll: { 'Inspect'. 'Browse'. 'Kill'. 'repair' })
 ]
 
 { #category : 'tests' }
@@ -444,16 +428,13 @@ CMBlContextMenuTest >> testNetworkSubmenuIsTheMenuOfTheNetwork [
 	road := self newRoad.
 	street := model newEntity: CMMockStreet.
 	street add: road.
-
 	submenu := (self
 		            itemNamed: (self nameOfNetwork: street)
 		            in: (self menuOf: road)) subMenu.
 	names := self namesIn: submenu.
-
 	self assert: submenu title equals: 'CMMockStreet'.
-	self assert: (names includesAll: { 'Inspect'. 'Browse'. 'clean' }).
-	self deny: (names includes: 'Kill').
-	self deny: (names includes: 'Remove')
+	self assert:
+		(names includesAll: { 'Inspect'. 'Browse'. 'Kill'. 'clean' })
 ]
 
 { #category : 'tests' }

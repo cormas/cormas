@@ -79,12 +79,8 @@ CMBlElement >> contextMenuCommandsFor: anEntity [
 				             yourself)
 		            with:
 		            (CMBrowseSpaceContextMenuCommand forOwner: anEntity).
-	anEntity isLink
-		ifTrue: [
-		commands add: (CMRemoveSpaceContextMenuCommand forOwner: anEntity) ]
-		ifFalse: [
-				(anEntity isSpatialEntity or: [ anEntity isNetwork ]) ifFalse: [
-					commands add: (CMKillSpaceContextMenuCommand forOwner: anEntity) ] ].
+	anEntity isSpatialEntityElement ifFalse: [
+		commands add: (CMKillSpaceContextMenuCommand forOwner: anEntity) ].
 	^ commands sorted: [ :a :b | a class order < b class order ]
 ]
 
