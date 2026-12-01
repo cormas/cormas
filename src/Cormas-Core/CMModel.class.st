@@ -370,31 +370,39 @@ CMModel class >> selectorsMarkedWith: aPragmaSelector [
 
 { #category : 'operations' }
 CMModel >> @@ aClass [
+
 	<api>
-	<argument: #aClass type: #Class description: 'The entity class to retrieve'>
-	<returnType: #OrderedCollection description: 'All entities that are instances of the specified class and its subclasses'>
-	<doc: 'Answer all entities of the given class and its subclasses.
+	<argument: #aClass type: #Class description:
+	'The entity class to retrieve'>
+	<returnType: #CMGroup description:
+	'All living entities that are instances of the specified class and its subclasses'>
+	<doc:
+	'Answer a group of all living entities of the given class and its subclasses.
 This method is a convenient shortcut for `#allEntitiesOfClass:` and can be used to write concise model code.'>
 	<example: 'self @@ Farmer'>
 	<example: '(self @@ Plot) do: #growCarrots'>
-	<seeAlso: #(@@? allEntitiesOfClass: entitiesOfClass: entities agents cells)>
-	
-	^ self allEntitiesOfClass: aClass 
+	<seeAlso:
+	#( #'@@?' allEntitiesOfClass: entitiesOfClass: entities agents cells )>
+	^ self allEntitiesOfClass: aClass
 ]
 
 { #category : 'operations' }
 CMModel >> @@? aClass [
+
 	<api>
-	<argument: #aClass type: #Class description: 'The entity class to retrieve'>
-	<returnType: #OrderedCollection description: 'All entities of the specified class in random order'>
-	<doc: 'Answer a randomly shuffled collection containing all entities of the given class.
+	<argument: #aClass type: #Class description:
+	'The entity class to retrieve'>
+	<returnType: #CMGroup description:
+	'All living entities of the specified class in random order'>
+	<doc:
+	'Answer a group of all living entities of the given class in a random order.
 
 This method is equivalent to `@@` but randomizes the order of the returned entities. It is useful when iterating over agents in a random order to avoid biases caused by a fixed activation sequence.'>
 	<example: '(self @@? Farmer) do: [ :farmer | farmer step ]'>
 	<example: '(self @@? Plot) do: #growBiomass'>
-	<seeAlso: #(@@ allEntitiesOfClass: entitiesOfClass: shuffled:)>
-	
-	^ self shuffled: (self @@ aClass)
+	<seeAlso: #( #'@@' allEntitiesOfClass: entitiesOfClass:
+	   shuffled: )>
+	^ self @@ aClass shuffledBy: self randomNumberGenerator
 ]
 
 { #category : 'referencing entities' }
@@ -419,32 +427,37 @@ CMModel >> agentClasses: aCollection [
 
 { #category : 'accessing - entities' }
 CMModel >> agents [
+
 	<api>
-	<returnType: #OrderedCollection description: 'All agents in the model'>
-	<doc: 'Answer a collection containing all agents currently present in the model. Use this method when you need to iterate over all agents regardless of their class.'>
+	<returnType: #CMGroup description: 'All agents in the model'>
+	<doc:
+	'Answer a group of all agents currently living in the model. Use this method when you need to iterate over all agents regardless of their class.'>
 	<example: 'self agents size'>
 	<example: 'self agents do: [ :agent | agent step ]'>
-	<seeAlso: #(cells entitiesOfClass: @@)>
-	
-	^ self agentClasses flatCollect: [ :eachClass |
-		self entitiesOfClass: eachClass ].
+	<seeAlso: #( cells entitiesOfClass: #'@@' )>
+	^ CMGroup withAll: (self agentClasses flatCollect: [ :eachClass |
+			   self entitiesOfClass: eachClass ])
 ]
 
 { #category : 'accessing - entities' }
 CMModel >> allEntitiesOfClass: aClass [
+
 	<api>
-	<argument: #aClass type: #Class description: 'The entity class whose instances should be retrieved'>
-	<returnType: #OrderedCollection description: 'All entities that are instances of the specified class or any of its subclasses'>
-	<doc: 'Answer a collection containing all entities that are instances of the given class or any of its subclasses.
+	<argument: #aClass type: #Class description:
+	'The entity class whose instances should be retrieved'>
+	<returnType: #CMGroup description:
+	'All living entities that are instances of the specified class or any of its subclasses'>
+	<doc:
+	'Answer a group of all living entities that are instances of the given class or any of its subclasses.
 
 Unlike #entitiesOfClass:, which only returns direct instances of the specified class, this method traverses the class hierarchy and collects instances of all subclasses as well. This is particularly useful when working with abstract entity classes.
 
 For example, if Forager has two subclasses, RestrainedForager and UnrestrainedForager, then `self allEntitiesOfClass: Forager` will return instances of both subclasses.'>
 	<example: 'self allEntitiesOfClass: Forager'>
-	<seeAlso: #(entitiesOfClass: @@ entities agents cells)>
-	
-	^ aClass withAllSubclasses flatCollect: [ :eachClass |
-		self entitiesOfClass: eachClass ].
+	<seeAlso: #( entitiesOfClass: #'@@' entities agents cells )>
+	^ CMGroup withAll:
+		  (aClass withAllSubclasses flatCollect: [ :eachClass |
+			   self entitiesOfClass: eachClass ])
 ]
 
 { #category : 'accessing' }
@@ -512,16 +525,23 @@ CMModel >> cellClass: aClass [
 	cellClass := aClass
 ]
 
+{ #category : 'private - entities' }
+CMModel >> cellPopulation [
+	"The stored cells in the order of the grid, for the indexed access of the space model. Cells cannot die, so it never holds a dead one"
+
+	^ self populationOf: self cellClass
+]
+
 { #category : 'accessing - entities' }
 CMModel >> cells [
+
 	<api>
-	<returnType: #Array description: 'All cells in the model'>
-	<doc: 'Answer a collection containing all cells in the spatial grid.'>
+	<returnType: #CMGroup description: 'All cells in the model'>
+	<doc: 'Answer a group of all cells in the spatial grid.'>
 	<example: 'self cells size'>
 	<example: 'self cells do: [ :cell | cell step ]'>
 	<example: '(self cells collect: #biomass) sum'>
-	<seeAlso: #(agents entitiesOfClass: @@)>
-	
+	<seeAlso: #( agents entitiesOfClass: #'@@' )>
 	^ self entitiesOfClass: self cellClass
 ]
 
@@ -857,18 +877,22 @@ Categories are defined by distinct values of the specified attribute. A value cl
 
 { #category : 'accessing - entities' }
 CMModel >> entities [
+
 	<api>
-	<returnType: #OrderedCollection description: 'All entities currently present in the model'>
-	<doc: 'Answer a collection containing all entities managed by the model, including agents, cells, aggregates, and any other subclasses of CMEntity.
+	<returnType: #CMGroup description:
+	'All entities currently living in the model'>
+	<doc:
+	'Answer a group of all entities living in the model, including agents, cells, aggregates, and any other subclasses of CMEntity.
 
 This method is useful when performing operations on all entities regardless of their specific type.'>
 	<example: 'self entities'>
 	<example: 'self entities size'>
 	<example: 'self entities do: [ :each | each step ]'>
-	<seeAlso: #(entitiesOfClass: allEntitiesOfClass: @@ @@? agents cells)>
-	
-	^ (self class allEntityClasses flatCollect: [ :each |
-		self entitiesOfClass: each]) asOrderedCollection
+	<seeAlso:
+	#( entitiesOfClass: allEntitiesOfClass: #'@@' #'@@?' agents cells )>
+	^ CMGroup withAll:
+		  (self class allEntityClasses flatCollect: [ :each |
+			   self entitiesOfClass: each ])
 ]
 
 { #category : 'accessing - entities' }
@@ -877,10 +901,10 @@ CMModel >> entitiesOfClass: aClass [
 	<api>
 	<argument: #aClass type: #Class description:
 	'The entity class to retrieve. Must be a subclass of #CMEntity'>
-	<returnType: #Array description:
+	<returnType: #CMGroup description:
 	'The living entities that are direct instances of the specified class'>
 	<doc:
-	'Answer the living entities of the given class registered in this model, as a snapshot: entities born or dead afterwards do not change it, so you can kill entities while looping over it.
+	'Answer the living entities of the given class registered in this model, as a group: entities born afterwards are not in it, and a loop over it skips the entities that die before their turn, so you can kill entities while looping over it.
 
 Use this method to retrieve all instances of the specified class that were created by the model. The answer may contain agents, cells, or any other type of entity depending on the class provided.
 
@@ -889,9 +913,10 @@ Unlike #allEntitiesOfClass:, this method does not include instances of subclasse
 	<example: 'self entitiesOfClass: Plot'>
 	<example: '(self entitiesOfClass: Farmer) size'>
 	<seeAlso: #( allEntitiesOfClass: #'@@' entities agents cells )>
-	^ (self populationOf: aClass)
-		  removeAllSuchThat: [ :each | each isDead ];
-		  asArray
+	| population |
+	population := self populationOf: aClass.
+	population removeAllSuchThat: [ :each | each isDead ].
+	^ CMGroup withAll: population
 ]
 
 { #category : 'utilities - space metrics' }
@@ -986,9 +1011,9 @@ CMModel >> instanceSideParameters [
 CMModel >> links [
 
 	<api>
-	<returnType: #OrderedCollection description: 'All links in the model'>
+	<returnType: #CMGroup description: 'All links in the model'>
 	<doc:
-	'Answer a collection containing all links currently present in the model, of every class. Use this method when you need to iterate over all links regardless of their class. Use entitiesOfClass: to get the links of one class.'>
+	'Answer a group of all links currently living in the model, of every class. Use this method when you need to iterate over all links regardless of their class. Use entitiesOfClass: to get the links of one class.'>
 	<example: 'self links size'>
 	<example: 'self links do: [ :link | link deteriorate ]'>
 	<seeAlso: #( agents cells entitiesOfClass: newEntity:from:to: )>

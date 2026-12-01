@@ -445,20 +445,17 @@ CMSpatialEntity >> nearestNeighborsVerifying: aBlock withinRadius: range [
 	"Purpose: returns the nearest spatial entities within a given radius and fulfilling a specified constraint.
 Arguments: range = <Integer>
 			aBlock = <BlockClosure>
-Return value: <Collection(SpatialEntity)>
+Return value: <CMGroup>
 Example: self nearestNeighborsVerifying: [:c | c isClosed not] withinRadius: 7"
-	
+
 	| locations n |
-	locations := OrderedCollection new.
+	locations := CMGroup new.
 	n := 1.
-	[locations isEmpty and: [n <= range]]
-		whileTrue:
-			[locations := self neighbourhoodOfRadius: n verifying: aBlock.
-			n := n + 1].
-	locations
-		remove: self
-		ifAbsent: [].
-	^locations
+	[ locations isEmpty and: [ n <= range ] ] whileTrue: [
+			locations := (self neighbourhoodOfRadius: n verifying: aBlock)
+				             copyWithout: self.
+			n := n + 1 ].
+	^ locations
 ]
 
 { #category : 'environment - sensing - space' }
@@ -504,62 +501,56 @@ Return value: <ByteString>"
 
 { #category : 'environment - sensing - space' }
 CMSpatialEntity >> neighbourhood [
+	"Answer a group of the neighbours. If the cell is located at the edge or in the corner of a closed (non-torroidal) envionment, the missing neighbours are represented as nils. Here we remove them to get only the list of neighbours"
+
 	<api>
-	"If the cell is located at the edge or in the corner of a closed (non-torroidal) envionment, the missing neighbours are represented as nils. Here we remove them to get only the list of neighbours"
-	
-	^ neighbourhoodWithNils reject: [ :each | each isNil ]
+	^ CMGroup withAll:
+		  (neighbourhoodWithNils reject: [ :each | each isNil ])
 ]
 
 { #category : 'environment - sensing - space' }
 CMSpatialEntity >> neighbourhoodAndSelf [
+	"Purpose: returns a group of the spatial entities belonging to the direct neighbourhood of the receiver
+Also includes the receiver itself, first
+self neighbourhoodAndSelf == self neighbourhoodOfRadius: 1
+Return value: <CMGroup>"
+
 	<api>
-	"Purpose: returns the spatial entities belonging to the direct neighbourhood of the receiver
-Also includes the receiver itself
-self neighbourhoodAndSelf == self recursiveNeighbourhood: 1
-Return value: <Collection(SpatialEntity)>"
-	
-	| collec |
-	collec := self neighbourhood asOrderedCollection.
-	collec addFirst: self.
-	^collec asArray
+	^ CMGroup withAll: { self } , self neighbourhood asArray
 ]
 
 { #category : 'environment - sensing - space' }
 CMSpatialEntity >> neighbourhoodOfRadius: radius [
-	<api>
-	"Purpose: returns a collection of receiver-like spatial entities within a given radius of the receiver.
-The receiver itself is included in the collection, which is ordered from the center (self) to the perimeter of the radius.
+	"Purpose: returns a group of receiver-like spatial entities within a given radius of the receiver.
+The receiver itself is included in the group, which is ordered from the center (self) to the perimeter of the radius.
 Argument: radius = <Integer>
-Return value: <OrderedCollection>"
-	
+Return value: <CMGroup>"
+
+	<api>
 	| layers visited current next |
+	layers := OrderedCollection new.
+	visited := Set new.
 
-   layers := OrderedCollection new.
-   visited := Set new.
-
-   layers add: (OrderedCollection with: self).
-   visited add: self.
-	radius = 0 ifTrue: [ ^ layers ].
+	layers add: (OrderedCollection with: self).
+	visited add: self.
 	current := OrderedCollection with: self.
 
-   1 to: radius do: [ :level |
-		next := OrderedCollection new.
+	1 to: radius do: [ :level |
+			next := OrderedCollection new.
 
-      current do: [ :cell |
-    	cell neighbourhood do: [ :neighbour |
-      		| alreadySeen |
+			current do: [ :cell |
+					cell neighbourhood do: [ :neighbour |
+							| alreadySeen |
+							alreadySeen := visited includes: neighbour.
 
-        	alreadySeen := visited includes: neighbour.
+							alreadySeen ifFalse: [
+									visited add: neighbour.
+									next add: neighbour ] ] ].
 
-        	alreadySeen ifFalse: [
-         visited add: neighbour.
-         next add: neighbour ] ] ].
+			layers add: next.
+			current := next ].
 
-      layers add: next.
-		current := next
-	].
-
-	^ layers flattened asOrderedCollection
+	^ CMGroup withAll: layers flattened
 ]
 
 { #category : 'environment - sensing - space' }
@@ -601,15 +592,14 @@ CMSpatialEntity >> neighbourhoodWithNils: aCollection [
 
 { #category : 'environment - sensing - agents' }
 CMSpatialEntity >> occupantsOfClass: aClass [
-	<api>
-	"Purpose: returns all the entities of a given type located there
+	"Purpose: returns a group of all the entities of a given type located there
 Note that the instances of subclasses ARE CONSIDERED by this method
-Return value: <Collection(AgentLocation & ObjectLocation)>"
+Return value: <CMGroup>"
 
-	^ aClass withAllSubclasses flatCollect: [ :eachClass |
-		self theOccupants
-			at: eachClass name
-			ifAbsent: [ OrderedCollection new ] ].
+	<api>
+	^ CMGroup withAll:
+		  (aClass withAllSubclasses flatCollect: [ :eachClass |
+			   self theOccupants at: eachClass name ifAbsent: [ #(  ) ] ])
 ]
 
 { #category : 'environment - sensing - agents' }

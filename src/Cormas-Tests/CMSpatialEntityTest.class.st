@@ -146,14 +146,17 @@ CMSpatialEntityTest >> testMovingBackAddsOccupantOnce [
 CMSpatialEntityTest >> testOccupantsOfClass [
 
 	self
-		assert: (cellWithTwoAgentsOfDifferentClasses occupantsOfClass: CMMockCow)
-		equals: { cowJudy } asOrderedCollection
+		assert:
+			(cellWithTwoAgentsOfDifferentClasses occupantsOfClass: CMMockCow)
+				asArray
+		equals: { cowJudy }
 ]
 
 { #category : 'tests' }
 CMSpatialEntityTest >> testOccupantsOfClassNamed [
 
 	self
-		assert: (cellWithTwoAgentsOfDifferentClasses occupantsOfClassNamed: 'CMMockGoat')
-		equals: { goatBob } asOrderedCollection
+		assert: (cellWithTwoAgentsOfDifferentClasses occupantsOfClassNamed:
+				 'CMMockGoat') asArray
+		equals: { goatBob }
 ]

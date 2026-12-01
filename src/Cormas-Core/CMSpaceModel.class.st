@@ -91,13 +91,13 @@ CMSpaceModel >> cardinal [
 { #category : 'accessing cell' }
 CMSpaceModel >> cellAt: index [
 
-	^ self cells at: index
+	^ cormasModel cellPopulation at: index
 ]
 
 { #category : 'accessing cell' }
 CMSpaceModel >> cellAt: aRowIndex at: aColumnIndex [
-	
-	^ cormasModel cells at: ((aRowIndex - 1) * numberOfColumns + aColumnIndex)
+
+	^ self cellAt: aRowIndex - 1 * numberOfColumns + aColumnIndex
 ]
 
 { #category : 'accessing cell' }
@@ -211,9 +211,10 @@ CMSpaceModel >> cellsOfRow: aRowNumber [
 
 { #category : 'accessing cell' }
 CMSpaceModel >> centralCell [
-	(numberOfRows even or: [ numberOfColumns even ])
-		ifTrue: [ ^ self error: 'Grid dimensions is not odd' ].
-	^ cormasModel cells at: (numberOfRows * numberOfColumns / 2) asInteger + 1
+
+	(numberOfRows even or: [ numberOfColumns even ]) ifTrue: [
+		^ self error: 'Grid dimensions is not odd' ].
+	^ self cellAt: (numberOfRows * numberOfColumns / 2) asInteger + 1
 ]
 
 { #category : 'private - accessing' }
@@ -478,12 +479,14 @@ CMSpaceModel >> isIrregular [
 
 { #category : 'accessing cell' }
 CMSpaceModel >> lowerLeftCell [
-	^ cormasModel cells at: numberOfColumns * (numberOfRows - 1) + 1
+
+	^ self cellAt: numberOfColumns * (numberOfRows - 1) + 1
 ]
 
 { #category : 'accessing cell' }
 CMSpaceModel >> lowerRightCell [
-	^ cormasModel cells at: numberOfColumns * numberOfRows
+
+	^ self cellAt: numberOfColumns * numberOfRows
 ]
 
 { #category : 'accessing' }
@@ -605,12 +608,14 @@ CMSpaceModel >> simulationContext: aContext [
 
 { #category : 'accessing cell' }
 CMSpaceModel >> upperLeftCell [
-	^ cormasModel cells first
+
+	^ self cellAt: 1
 ]
 
 { #category : 'accessing cell' }
 CMSpaceModel >> upperRightCell [
-	^ cormasModel cells at: numberOfColumns
+
+	^ self cellAt: numberOfColumns
 ]
 
 { #category : 'aggregate' }

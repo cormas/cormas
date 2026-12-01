@@ -43,16 +43,13 @@ TCMLocated >> closeEnoughToACenter [
 { #category : 'environment - sensing - agents' }
 TCMLocated >> colocatedEntities: locatedEntityName [
 	"Purpose: returns all entities (except the sender) of a given type located in the same location as the receiver. (all locatedEntityName subclasses are considered).
-	Return value: <Collection(AgentLocation | ObjectLocation)>
+	Return value: <CMGroup>
 	Example: self colocatedEntities: #Predator 
 	"
-	
-	| occupants |
+
 	self cell ifNil: [ ^ nil ].
-	occupants := self cell occupantsOfClassNamed: locatedEntityName.
-	(occupants includes: self) 
-		ifTrue: [ occupants remove: self ].
-	^ occupants
+	^ (self cell occupantsOfClassNamed: locatedEntityName) copyWithout:
+		  self
 ]
 
 { #category : 'environment - sensing - agents' }
@@ -602,49 +599,56 @@ Example: self nearestLocationsWithoutAny: #Predator withinRadius: self perceptio
 
 { #category : 'environment - sensing - agents' }
 TCMLocated >> nearestNeighboursOfClass: aClass verifying: aBlock withinRadius: anInteger [
+
 	<api>
-	<doc: 'Answer all entities of the given class that satisfy the specified condition and are located at the shortest distance from the receiver, provided that this distance does not exceed the specified search radius.
+	<doc:
+	'Answer a group of all entities of the given class that satisfy the specified condition and are located at the shortest distance from the receiver, provided that this distance does not exceed the specified search radius.
 
-The search starts from the receiver''s current cell and expands outward until at least one matching entity is found. The condition is then applied to the entities found at that nearest distance. If no entity satisfies the condition, an empty collection is answered.
+The search starts from the receiver''s current cell and expands outward until at least one matching entity is found. The condition is then applied to the entities found at that nearest distance. If no entity satisfies the condition, an empty group is answered.
 
-If the receiver is not currently located on a cell, this method answers an empty collection.'>
-
-	<argument: #aClass type: #Class description: 'The class of entities to search for'>
-	<argument: #aBlock type: #BlockClosure description: 'A predicate evaluated on each candidate entity'>
-	<argument: #anInteger type: #Integer description: 'The maximum search radius, expressed in number of cells'>
-	<returnType: #OrderedCollection description: 'The nearest entities of the specified class that satisfy the condition'>
-
-	<example: 'self nearestNeighbourEntitiesOfClass: Predator verifying: [ :predator | predator isHungry ] withinRadius: self perceptionRangePredators'>
-	
+If the receiver is not currently located on a cell, this method answers an empty group.'>
+	<argument: #aClass type: #Class description:
+	'The class of entities to search for'>
+	<argument: #aBlock type: #BlockClosure description:
+	'A predicate evaluated on each candidate entity'>
+	<argument: #anInteger type: #Integer description:
+	'The maximum search radius, expressed in number of cells'>
+	<returnType: #CMGroup description:
+	'The nearest entities of the specified class that satisfy the condition'>
+	<example:
+	'self nearestNeighbourEntitiesOfClass: Predator verifying: [ :predator | predator isHungry ] withinRadius: self perceptionRangePredators'>
 	^ (self nearestNeighboursOfClass: aClass withinRadius: anInteger)
-		select: [ :entity | aBlock value: entity ]
+		  select: [ :entity | aBlock value: entity ]
 ]
 
 { #category : 'environment - sensing - agents' }
 TCMLocated >> nearestNeighboursOfClass: aClass withinRadius: anInteger [
+
 	<api>
-	<doc: 'Answer all entities of the given class that are located at the shortest distance from the receiver, provided that this distance does not exceed the specified search radius.
+	<doc:
+	'Answer a group of all entities of the given class that are located at the shortest distance from the receiver, provided that this distance does not exceed the specified search radius.
 
-The search starts from the receiver''s current cell and expands outward one distance at a time until at least one matching entity is found. If several entities are found at the same minimum distance, they are all returned. If no matching entity is found within the specified radius, an empty collection is answered.
+The search starts from the receiver''s current cell and expands outward one distance at a time until at least one matching entity is found. If several entities are found at the same minimum distance, they are all returned. If no matching entity is found within the specified radius, an empty group is answered.
 
-If the receiver is not currently located on a cell, this method answers an empty collection.'>
-
-	<argument: #aClass type: #Class description: 'The class of entities to search for'>
-	<argument: #anInteger type: #Integer description: 'The maximum search radius, expressed in number of cells'>
-	<returnType: #OrderedCollection description: 'The nearest entities of the specified class found within the search radius'>
-
-	<example: 'self nearestNeighbourEntitiesOfClass: Predator withinRadius: self perceptionRangePredators'>
-	
+If the receiver is not currently located on a cell, this method answers an empty group.'>
+	<argument: #aClass type: #Class description:
+	'The class of entities to search for'>
+	<argument: #anInteger type: #Integer description:
+	'The maximum search radius, expressed in number of cells'>
+	<returnType: #CMGroup description:
+	'The nearest entities of the specified class found within the search radius'>
+	<example:
+	'self nearestNeighbourEntitiesOfClass: Predator withinRadius: self perceptionRangePredators'>
 	| entities n |
-	self cell ifNil: [ ^ OrderedCollection new ].
-	
-	entities := OrderedCollection new.
+	entities := CMGroup new.
+	self cell ifNil: [ ^ entities ].
+
 	n := 0.
-	
+
 	[ entities isEmpty and: [ n <= anInteger ] ] whileTrue: [
-		entities := self neighboursOfClass: aClass withinRadius: n.
-		n := n + 1 ].
-	
+			entities := self neighboursOfClass: aClass withinRadius: n.
+			n := n + 1 ].
+
 	^ entities
 ]
 
@@ -674,85 +678,97 @@ Example: self neighboringLocationsVerifying: [:c | c isClosed not]"
 
 { #category : 'environment - sensing - agents' }
 TCMLocated >> neighboursOfClass: aClass [
+
 	<api>
-	<doc: 'Answer all entities of the given class that are located in cells directly neighbouring the receiver.
+	<doc:
+	'Answer a group of all entities of the given class that are located in cells directly neighbouring the receiver.
 
 Only entities located in adjacent cells are included. Entities located on the same cell as the receiver are not considered. Instances of subclasses of the given class are also included.
 
-If the receiver is not currently located on a cell, this method answers an empty collection.'>
-
-	<argument: #aClass type: #Class description: 'The class of neighbouring entities to retrieve'>
-	<returnType: #OrderedCollection description: 'The neighbouring entities of the specified class'>
+If the receiver is not currently located on a cell, this method answers an empty group.'>
+	<argument: #aClass type: #Class description:
+	'The class of neighbouring entities to retrieve'>
+	<returnType: #CMGroup description:
+	'The neighbouring entities of the specified class'>
 	<example: 'self neighboursOfClass: Predator'>
-	
-	self cell ifNil: [ ^ OrderedCollection new ].
-	
-	^ self cell neighbourhood flatCollect: [ :aCell |
-		aCell occupantsOfClass: aClass ].
+	self cell ifNil: [ ^ CMGroup new ].
+
+	^ CMGroup withAll: (self cell neighbourhood flatCollect: [ :aCell |
+			   aCell occupantsOfClass: aClass ])
 ]
 
 { #category : 'environment - sensing - agents' }
 TCMLocated >> neighboursOfClass: aClass verifying: aCondition [
-	<api>
-	<doc: 'Answer all entities of the given class that are located in cells directly neighbouring the receiver and satisfy the specified condition.
 
-Entities located on the same cell as the receiver are not included. If the receiver is not currently located on a cell, this method answers an empty collection.
+	<api>
+	<doc:
+	'Answer a group of all entities of the given class that are located in cells directly neighbouring the receiver and satisfy the specified condition.
+
+Entities located on the same cell as the receiver are not included. If the receiver is not currently located on a cell, this method answers an empty group.
 
 Use #neighbourEntitiesOfClass:verifying:withinRadius: when co-located entities should also be considered.'>
-
-	<argument: #aClass type: #Class description: 'The class of neighbouring entities to retrieve'>
-	<argument: #aCondition type: #BlockClosure description: 'A predicate evaluated on each neighbouring entity'>
-	<returnType: #OrderedCollection description: 'The neighbouring entities of the specified class that satisfy the condition'>
-
-	<example: 'self neighbourEntitiesOfClass: Prey verifying: [ :prey | prey isWeak ]'>
-	<seeAlso: #(neighbourEntitiesOfClass: #neighboursOfClass:verifying:withinRadius:)>
-	
-	^ (self neighboursOfClass: aClass)
-		select: [ :entity | aCondition value: entity ]
+	<argument: #aClass type: #Class description:
+	'The class of neighbouring entities to retrieve'>
+	<argument: #aCondition type: #BlockClosure description:
+	'A predicate evaluated on each neighbouring entity'>
+	<returnType: #CMGroup description:
+	'The neighbouring entities of the specified class that satisfy the condition'>
+	<example:
+	'self neighbourEntitiesOfClass: Prey verifying: [ :prey | prey isWeak ]'>
+	<seeAlso:
+	#( neighbourEntitiesOfClass: #neighboursOfClass:verifying:withinRadius: )>
+	^ (self neighboursOfClass: aClass) select: [ :entity |
+		  aCondition value: entity ]
 ]
 
 { #category : 'environment - sensing - agents' }
 TCMLocated >> neighboursOfClass: aClass verifying: aBlock withinRadius: range [
+
 	<api>
-	<doc: 'Answer all entities of the given class that are located within the specified radius of the receiver and satisfy the given condition.
+	<doc:
+	'Answer a group of all entities of the given class that are located within the specified radius of the receiver and satisfy the given condition.
 
-The search is centered on the receiver''s current location. If the receiver is not currently located on a cell, this method answers an empty collection.'>
-
-	<argument: #aClass type: #Class description: 'The class of neighbouring entities to retrieve'>
-	<argument: #aBlock type: #BlockClosure description: 'A predicate evaluated on each neighbouring entity'>
-	<argument: #range type: #Integer description: 'The search radius, expressed in number of cells'>
-	<returnType: #OrderedCollection description: 'The entities of the specified class that satisfy the condition and are located within the specified radius'>
-
-	<example: 'self neighbourEntitiesOfClass: Predator verifying: [ :predator | predator isHungry ] withinRadius: self perceptionRangePredators'>
-	
-	^ (self neighboursOfClass: aClass withinRadius: range)
-		select: [ :each | aBlock value: each ]
+The search is centered on the receiver''s current location. If the receiver is not currently located on a cell, this method answers an empty group.'>
+	<argument: #aClass type: #Class description:
+	'The class of neighbouring entities to retrieve'>
+	<argument: #aBlock type: #BlockClosure description:
+	'A predicate evaluated on each neighbouring entity'>
+	<argument: #range type: #Integer description:
+	'The search radius, expressed in number of cells'>
+	<returnType: #CMGroup description:
+	'The entities of the specified class that satisfy the condition and are located within the specified radius'>
+	<example:
+	'self neighbourEntitiesOfClass: Predator verifying: [ :predator | predator isHungry ] withinRadius: self perceptionRangePredators'>
+	^ (self neighboursOfClass: aClass withinRadius: range) select: [
+		  :each | aBlock value: each ]
 ]
 
 { #category : 'environment - sensing - agents' }
 TCMLocated >> neighboursOfClass: aClass withinRadius: anInteger [
+
 	<api>
-	<doc: 'Answer all entities of the given class that are located within the specified radius of the receiver.
+	<doc:
+	'Answer a group of all entities of the given class that are located within the specified radius of the receiver.
 
 The search is centered on the receiver''s current location and includes entities located on the receiver''s cell as well as on neighbouring cells within the specified radius. Instances of subclasses of the given class are also included.
 
-The receiver itself is excluded from the answer, even if it is an instance of the specified class. If the receiver is not currently located on a cell, this method answers an empty collection.'>
-
-	<argument: #aClass type: #Class description: 'The class of entities to retrieve'>
-	<argument: #anInteger type: #Integer description: 'The search radius, expressed in number of cells'>
-	<returnType: #OrderedCollection description: 'The entities of the specified class located within the specified radius'>
-
-	<example: 'self neighbourEntitiesOfClass: Predator withinRadius: self perceptionRangePredators'>
+The receiver itself is excluded from the answer, even if it is an instance of the specified class. If the receiver is not currently located on a cell, this method answers an empty group.'>
+	<argument: #aClass type: #Class description:
+	'The class of entities to retrieve'>
+	<argument: #anInteger type: #Integer description:
+	'The search radius, expressed in number of cells'>
+	<returnType: #CMGroup description:
+	'The entities of the specified class located within the specified radius'>
+	<example:
+	'self neighbourEntitiesOfClass: Predator withinRadius: self perceptionRangePredators'>
 	<example: 'self neighbourEntitiesOfClass: CMAnimal withinRadius: 2'>
-	
 	| occupants |
-	self cell ifNil: [ ^ OrderedCollection new ].
-	
-	occupants := (self locationsWithinRadius: anInteger) flatCollect: [ :aCell |
-		aCell occupantsOfClass: aClass ].
-	
-	occupants remove: self ifAbsent: [ "do nothing" ].
-	^ occupants
+	self cell ifNil: [ ^ CMGroup new ].
+
+	occupants := (self locationsWithinRadius: anInteger) flatCollect: [
+		             :aCell | aCell occupantsOfClass: aClass ].
+
+	^ CMGroup withAll: (occupants copyWithout: self)
 ]
 
 { #category : 'links - private' }
@@ -871,18 +887,19 @@ In case several possible destinations share the same maximum value, the tie is r
 	"
 
 	| destination candidates |
-	
 	candidates := self cell neighbourhood select: [ :aCell |
-		((aCell perform: aSymbol) respondsTo: #>) and: [ aBlock value: aCell ] ].
-		
+		              ((aCell perform: aSymbol) respondsTo: #>) and: [
+			              aBlock value: aCell ] ].
+
 	candidates isEmpty ifTrue: [ ^ self ].
-	
-	candidates sort: [ :a :b |
-		(a perform: aSymbol) > (b perform: aSymbol) ].
-	
+
+	candidates := candidates sorted: [ :a :b |
+		              (a perform: aSymbol) > (b perform: aSymbol) ].
+
 	candidates := candidates select: [ :aCell |
-		(aCell perform: aSymbol) = (candidates first perform: aSymbol) ].
-	
+		              (aCell perform: aSymbol)
+		              = (candidates first perform: aSymbol) ].
+
 	destination := self selectRandomlyFrom: candidates.
 	self moveTo: destination
 ]
