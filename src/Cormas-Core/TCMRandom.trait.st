@@ -94,7 +94,7 @@ TCMRandom >> selectRandomlyFrom: aCollection size: anInteger [
 TCMRandom >> shuffled: aCollection [
 
 	<api>
-	<doc: 'Returns a copy of aCollection randomly mixed.'>
-	^ aCollection asOrderedCollection shuffledBy:
-		  self randomNumberGenerator
+	<doc:
+	'Returns a copy of aCollection randomly mixed, of the same kind: the copy of a group, such as the answer of @@ or entitiesOfClass:, is a group, so a loop over it skips the entities that die before their turn. aCollection must be sequenceable: convert a Set or an Interval with asArray first.'>
+	^ aCollection shuffledBy: self randomNumberGenerator
 ]

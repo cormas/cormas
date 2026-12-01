@@ -16,7 +16,7 @@ I am a group of entities, the answer of every Cormas query such as `entitiesOfCl
 
 - `do:`, `reverseDo:`, `withIndexDo:` and every enumeration built on them (`detect:`, `inject:into:`, `sum:`, `count:`…) see only the living.
 - `first`, `last`, `at:`, `allButFirst`, `indexOf:`… read the members living now, in order.
-- `select:`, `reject:`, `shuffledBy:`, `,` and `copyWith:` answer groups.
+- `select:`, `reject:`, `shuffledBy:`, `,` and `copyWith:` answer groups, and so does the model's `shuffled:` (`self shuffled: self @@ Sheep`).
 - `collect:` answers an `Array`.
 - `asArray` and `asOrderedCollection` answer the members living now, as a record that keeps them after they die.
 - Create me with `CMGroup withAll: aCollectionOfEntities`.

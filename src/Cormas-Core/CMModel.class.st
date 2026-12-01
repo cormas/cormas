@@ -402,7 +402,7 @@ This method is equivalent to `@@` but randomizes the order of the returned entit
 	<example: '(self @@? Plot) do: #growBiomass'>
 	<seeAlso: #( #'@@' allEntitiesOfClass: entitiesOfClass:
 	   shuffled: )>
-	^ self @@ aClass shuffledBy: self randomNumberGenerator
+	^ self shuffled: self @@ aClass
 ]
 
 { #category : 'referencing entities' }

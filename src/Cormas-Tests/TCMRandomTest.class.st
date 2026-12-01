@@ -36,7 +36,7 @@ TCMRandomTest >> testEntitySelectsRandomlyFromSize [
 
 	self
 		assert: (entity selectRandomlyFrom: collection size: 3)
-		equals: #( cherry strawberry apple ) asOrderedCollection
+		equals: #( cherry strawberry apple )
 ]
 
 { #category : 'tests' }
@@ -105,19 +105,19 @@ TCMRandomTest >> testSelectRandomlyFromEmptyCollectionRaisesAnError [
 TCMRandomTest >> testSelectRandomlyFromSize [
 
 	| collection |
-	collection := #(apple banana avocado cherry strawberry).
-	
+	collection := #( apple banana avocado cherry strawberry ).
+
 	self
 		assert: (cormasModel selectRandomlyFrom: collection size: 3)
-		equals: #(cherry strawberry apple) asOrderedCollection
+		equals: #( cherry strawberry apple )
 ]
 
 { #category : 'tests' }
 TCMRandomTest >> testShuffled [
 
 	| expected actual |
-	expected := #(4 5 1 2 3) asOrderedCollection.
-	actual := cormasModel shuffled: #(1 2 3 4 5).
-	
-	self assert: actual equals: expected.
+	expected := #( 4 5 1 2 3 ).
+	actual := cormasModel shuffled: #( 1 2 3 4 5 ).
+
+	self assert: actual equals: expected
 ]

@@ -301,6 +301,20 @@ CMGroupTest >> testShuffledGroupIsAGroup [
 ]
 
 { #category : 'tests' }
+CMGroupTest >> testShuffledGroupSkipsTheDead [
+
+	| cows shuffled |
+	3 timesRepeat: [ self newCow ].
+	cows := (model entitiesOfClass: CMMockCow) asArray.
+	shuffled := model shuffled: model @@ CMMockCow.
+
+	cows first die.
+
+	self assert: shuffled size equals: 3.
+	self deny: (shuffled includes: cows first)
+]
+
+{ #category : 'tests' }
 CMGroupTest >> testSpaceQueriesAnswerGroups [
 	"Cells cannot die, so these groups only matter for a uniform answer: select: answers a group, and nothing can be added"
 
