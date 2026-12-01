@@ -82,6 +82,16 @@ CMLink >> aspectDefault: look [
 	look hasArrowhead: self isDirected
 ]
 
+{ #category : 'controlling' }
+CMLink >> die [
+	"I leave my networks and both of my ends, which survive me"
+
+	super die.
+	self leaveAllNetworks.
+	from removeLink: self.
+	to removeLink: self
+]
+
 { #category : 'accessing' }
 CMLink >> ends [
 
@@ -190,15 +200,6 @@ CMLink >> otherEndOf: anEntity [
 	anEntity == to ifTrue: [ ^ from ].
 	self error:
 		anEntity printString , ' is not an end of ' , self printString
-]
-
-{ #category : 'initialize-release' }
-CMLink >> removedFromModel [
-
-	super removedFromModel.
-	self leaveAllNetworks.
-	from removeLink: self.
-	to removeLink: self
 ]
 
 { #category : 'private' }

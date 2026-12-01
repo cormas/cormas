@@ -80,6 +80,14 @@ CMSpatialEntityAggregate >> components [
 	^ components
 ]
 
+{ #category : 'controlling' }
+CMSpatialEntityAggregate >> die [
+	"My components survive me and drop me"
+
+	super die.
+	components do: [ :each | each aggregates remove: self ifAbsent: [ ] ]
+]
+
 { #category : 'environment - distance' }
 CMSpatialEntityAggregate >> distanceTo: anotherSpatialEntity [
 	"Purpose: returns the Manhattan shortest distance (in cells) between the receiver and aSpatialEntity ie. the number of cells to reach anotherSpatialEntity (aCell or an Aggregate). If both entities are connected (in contact), the distance is 1.
@@ -391,15 +399,6 @@ CMSpatialEntityAggregate >> removeComponents: aCollectionOfSpatialEntities [
 	self components remove: c ifAbsent: [ nil ].].
 	
 	self setSurround
-]
-
-{ #category : 'initialize - release' }
-CMSpatialEntityAggregate >> removedFromModel [
-	"My components survive me and drop me. My borders are computed now, so that they can still be read once I am dead"
-
-	super removedFromModel.
-	self getBorders.
-	components do: [ :each | each aggregates remove: self ifAbsent: [ ] ]
 ]
 
 { #category : 'components management' }

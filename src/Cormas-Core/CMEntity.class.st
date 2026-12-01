@@ -232,16 +232,6 @@ CMEntity >> assertAliveTo: anAction [
 	isDead ifTrue: [ CMDeadEntityError signalFor: self action: anAction ]
 ]
 
-{ #category : 'private' }
-CMEntity >> attemptToAssign: aValue withIndex: anIndex [
-	"Sent by the virtual machine when one of my variables is assigned while I am read-only, which is the case once I am dead"
-
-	isDead ifFalse: [ ^ super attemptToAssign: aValue withIndex: anIndex ].
-	CMDeadEntityError
-		signalFor: self
-		action: 'assign ' , (self class allInstVarNames at: anIndex)
-]
-
 { #category : 'accessing' }
 CMEntity >> classSideParameters [
 
@@ -269,16 +259,16 @@ CMEntity >> die [
 
 	<api>
 	<doc:
-	'End this entity, inside or outside a model step. The model forgets it at once: it leaves the grid, its own links die, and the populations answered by the model no longer contain it. A dying container, such as an aggregate or a network, releases what it contains, which survives.
+	'End this entity, inside or outside a model step. Death is immediate: the entity leaves every Cormas structure at once (grid, aggregates, networks, populations). Death ends relations and never kills another entity, except links, which cannot exist without both ends.
 
-The entity itself stays readable: its id, class and last attribute values do not change, and isDead answers true. It is frozen: assigning one of its variables, putting it back on the grid or into a link, network, aggregate or population, or killing it again signals CMDeadEntityError.'>
+The entity stays an ordinary object: it is readable, isDead answers true and it prints (dead). Putting it back on the grid or into a link, network, aggregate or population, or killing it again, signals CMDeadEntityError.
+
+To change what dying means, override die and send super die first.'>
 	<example: 'sheep die'>
 	<example: 'road die'>
-	<seeAlso: #( isDead removedFromModel leave )>
+	<seeAlso: #( isDead leave )>
 	self assertAliveTo: 'die'.
-	self removedFromModel.
-	isDead := true.
-	self beReadOnlyObject
+	isDead := true
 ]
 
 { #category : 'accessing' }
@@ -417,13 +407,6 @@ CMEntity >> printOn: aStream [
 		<< 'id: ';
 		<< self id asString.
 	isDead ifTrue: [ aStream << ' (dead)' ]
-]
-
-{ #category : 'initialize-release' }
-CMEntity >> removedFromModel [
-	"Hook sent once when I die, or when the model drops me on a reset, before I am marked dead. Release here what the platform or the model links to me; subclasses that override it must send super"
-
-	
 ]
 
 { #category : 'accessing' }

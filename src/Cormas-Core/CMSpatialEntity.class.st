@@ -192,6 +192,13 @@ CMSpatialEntity >> delimitors [
 	^#nil
 ]
 
+{ #category : 'controlling' }
+CMSpatialEntity >> die [
+
+	super die.
+	self releaseRelations
+]
+
 { #category : 'environment - distance' }
 CMSpatialEntity >> distanceTo: anotherSpatialEntity [
 	"Purpose: returns the Manhattan distance (in cells) between the receiver and aSpatialEntity
@@ -638,22 +645,21 @@ CMSpatialEntity >> randomNeighbourVerifying: aCondition [
 		ifNotEmpty: [ self selectRandomlyFrom: candidates ]
 ]
 
+{ #category : 'private' }
+CMSpatialEntity >> releaseRelations [
+	"Private, sent by die and when a new grid replaces the old cells. The agents on me leave the grid alive, the aggregates containing me drop me, and my links die with me"
+
+	self allOccupants do: [ :each | each leave ].
+	aggregates copy do: [ :each | each removeComponent: self ].
+	self killLinks
+]
+
 { #category : 'adding' }
 CMSpatialEntity >> removeOccupant: anObject [
 
 	(self theOccupants at: anObject class name ifAbsent: [ ^ self ])
 		remove: anObject
 		ifAbsent: [ "do nothing" ]
-]
-
-{ #category : 'initialize-release' }
-CMSpatialEntity >> removedFromModel [
-	"The agents on me leave the grid alive, and the aggregates containing me drop me"
-
-	super removedFromModel.
-	self allOccupants do: [ :each | each leave ].
-	aggregates copy do: [ :each | each removeComponent: self ].
-	self killLinks
 ]
 
 { #category : 'utilities - collection' }

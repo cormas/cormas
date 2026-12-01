@@ -1,7 +1,7 @@
 "
-I am the error signalled when something tries to act through a dead entity: changing one of its variables, putting it back on the grid or into a link, network, aggregate or population, or killing it again.
+I am the error signalled when something tries to put a dead entity back on the grid or into a link, network, aggregate or population, or to kill it again.
 
-A dead entity stays readable, so a model can still ask a kept reference for its `id` or its last attribute values. Only acting through it is a mistake, and I stop the simulation at the faulty line rather than letting a ghost change the world.
+A dead entity stays an ordinary object, so a model can still ask a kept reference for its `id` or its last attribute values. Only putting it back into the world is a mistake, and I stop the simulation at the faulty line rather than letting a ghost change the world.
 
 ## Responsibility:
 
@@ -11,7 +11,6 @@ A dead entity stays readable, so a model can still ask a kept reference for its 
 
 ## Collaborators:
 
-- `CMEntity` signals me from `attemptToAssign:withIndex:`, which the virtual machine sends when a variable of a dead, read-only entity is assigned.
 - `CMEntity>>assertAliveTo:` signals me from the few methods that put entities into a relation, such as `CMSpatialEntity>>addOccupant:` or `CMNetwork>>checkCanAdd:`, and from `die`.
 
 ## Public API and Key Messages
@@ -27,7 +26,7 @@ sheep die.
 ## Internal Representation
 
 - `entity`: the dead `CMEntity`.
-- `action`: a String completing ""cannot"", such as `'enter a cell'`, `'join a network'` or `'assign energy'`.
+- `action`: a String completing ""cannot"", such as `'enter a cell'`, `'join a network'` or `'die'`.
 "
 Class {
 	#name : 'CMDeadEntityError',

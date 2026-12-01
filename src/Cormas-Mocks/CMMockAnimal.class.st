@@ -2,8 +2,7 @@ Class {
 	#name : 'CMMockAnimal',
 	#superclass : 'CMAgent',
 	#instVars : [
-		'energy',
-		'timesRemovedFromModel'
+		'energy'
 	],
 	#classInstVars : [
 		'initialEnergy'
@@ -69,21 +68,8 @@ CMMockAnimal >> initialize [
 	energy := self class initialEnergy
 ]
 
-{ #category : 'initialize-release' }
-CMMockAnimal >> removedFromModel [
-
-	super removedFromModel.
-	timesRemovedFromModel := self timesRemovedFromModel + 1
-]
-
 { #category : 'control' }
 CMMockAnimal >> step [
 	
 	self randomWalk
-]
-
-{ #category : 'accessing' }
-CMMockAnimal >> timesRemovedFromModel [
-
-	^ timesRemovedFromModel ifNil: [ 0 ]
 ]

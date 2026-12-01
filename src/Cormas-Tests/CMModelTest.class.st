@@ -240,30 +240,6 @@ CMModelTest >> testDominanceIsZeroWhenCategoriesAreEquallyRepresented [
 	self assert: dominance equals: 0
 ]
 
-{ #category : 'tests - removing entities' }
-CMModelTest >> testDyingDoesNotTellTheOthers [
-
-	| dead alive |
-	dead := model newEntity: CMMockCow.
-	alive := model newEntity: CMMockCow.
-
-	dead die.
-
-	self assert: dead timesRemovedFromModel equals: 1.
-	self assert: alive timesRemovedFromModel equals: 0
-]
-
-{ #category : 'tests - removing entities' }
-CMModelTest >> testDyingTellsTheEntityOnce [
-
-	| cow |
-	cow := model newEntity: CMMockCow.
-
-	cow die.
-
-	self assert: cow timesRemovedFromModel equals: 1
-]
-
 { #category : 'tests - ids' }
 CMModelTest >> testEntitiesAreNumberedFromOneForEachClass [
 
@@ -336,17 +312,6 @@ CMModelTest >> testIsCormasModelClass [
 	self assert: CMMockModel isCormasModelClass.
 	self deny: CMMockGoat isCormasModelClass.
 	self deny: CMMockCell isCormasModelClass
-]
-
-{ #category : 'tests - removing entities' }
-CMModelTest >> testLeavingTheGridDoesNotTellTheEntity [
-
-	| cow |
-	cow := model newEntity: CMMockCow locatedAt: (model cellAt: 2 at: 2).
-
-	cow leave.
-
-	self assert: cow timesRemovedFromModel equals: 0
 ]
 
 { #category : 'tests-accessing-entities' }
@@ -494,28 +459,6 @@ CMModelTest >> testProbesAreTheMethodsMarkedAsProbes [
 	self
 		assert: CMMockModel probeSelectors asArray
 		equals: #( #numberOfAliveCells #numberOfDeadCells )
-]
-
-{ #category : 'tests - removing entities' }
-CMModelTest >> testResettingCellsTellsThemOnce [
-
-	| cell |
-	cell := model cellAt: 2 at: 2.
-
-	model resetEntities: cell class.
-
-	self assert: cell timesRemovedFromModel equals: 1
-]
-
-{ #category : 'tests - removing entities' }
-CMModelTest >> testResettingEntitiesTellsThem [
-
-	| cow |
-	cow := model newEntity: CMMockCow.
-
-	model resetEntities: CMMockCow.
-
-	self assert: cow timesRemovedFromModel equals: 1
 ]
 
 { #category : 'tests' }

@@ -31,7 +31,7 @@ Class {
 	#package : 'Cormas-Tests'
 }
 
-{ #category : 'tests - frozen' }
+{ #category : 'helpers' }
 CMDeathTest >> actionsRefusedBy: aDictionaryOfBlocks [
 	"Run each block and answer, under the same key, the action named by the CMDeadEntityError it raised, or 'nothing raised'"
 
@@ -106,7 +106,25 @@ CMDeathTest >> testCellCannotDie [
 		((model entitiesOfClass: cell class) identityIncludes: cell)
 ]
 
-{ #category : 'tests - frozen' }
+{ #category : 'tests - containers' }
+CMDeathTest >> testCreatingANewGridReleasesTheOldCells [
+
+	| cow aggregate |
+	cow := self newCow.
+	aggregate := self newAggregateOn: { (model cellAt: 2 at: 2) }.
+
+	model
+		createGridNumberOfRows: 2
+		numberOfColumns: 2
+		neighbourhood: 4
+		closed: true.
+
+	self deny: cow isSituated.
+	self deny: cow isDead.
+	self assertEmpty: aggregate components
+]
+
+{ #category : 'tests - dead entities' }
 CMDeathTest >> testDeadAgentCannotEnterACell [
 
 	| cow cell |
@@ -153,7 +171,7 @@ CMDeathTest >> testDeadAgentLeavesItsCellAndItsLinksDie [
 	self assertEmpty: (model entitiesOfClass: CMMockRoad)
 ]
 
-{ #category : 'tests - frozen' }
+{ #category : 'tests - dead entities' }
 CMDeathTest >> testDeadAggregateCannotJoinAnAggregate [
 
 	| inner outer cell |
@@ -175,7 +193,7 @@ CMDeathTest >> testDeadAggregateCannotJoinAnAggregate [
 	self assert: outer components asArray equals: { cell }
 ]
 
-{ #category : 'tests - frozen' }
+{ #category : 'tests - dead entities' }
 CMDeathTest >> testDeadAggregateCannotReceiveAnAgent [
 
 	| cow cell aggregate |
@@ -196,7 +214,7 @@ CMDeathTest >> testDeadAggregateCannotReceiveAnAgent [
 	self assert: ((cell occupantsOfClass: CMMockCow) includes: cow)
 ]
 
-{ #category : 'tests - frozen' }
+{ #category : 'tests - dead entities' }
 CMDeathTest >> testDeadAggregateCannotReceiveComponents [
 
 	| otherCell aggregate other |
@@ -226,6 +244,21 @@ CMDeathTest >> testDeadAggregateIsForgottenAtOnce [
 	self assertDies: (self newAggregateOn: { (model cellAt: 1 at: 1) })
 ]
 
+{ #category : 'tests - dying' }
+CMDeathTest >> testDeadAggregateKillsItsLinks [
+
+	| aggregate cell road |
+	aggregate := self newAggregateOn: { (model cellAt: 1 at: 1) }.
+	cell := model cellAt: 3 at: 3.
+	road := model newEntity: CMMockRoad from: aggregate to: cell.
+
+	aggregate die.
+
+	self assert: road isDead.
+	self assertEmpty: cell links.
+	self deny: cell isDead
+]
+
 { #category : 'tests - containers' }
 CMDeathTest >> testDeadAggregateReleasesItsCells [
 
@@ -241,24 +274,20 @@ CMDeathTest >> testDeadAggregateReleasesItsCells [
 		((model entitiesOfClass: cell class) identityIncludes: cell)
 ]
 
-{ #category : 'tests - frozen' }
-CMDeathTest >> testDeadEntityCannotAssignItsVariables [
+{ #category : 'tests - dying' }
+CMDeathTest >> testDeadEntityCanStillAssignItsVariables [
 
 	| cow |
 	cow := self newCow.
 	cow energy: 5.
 	cow die.
-	self
-		should: [ cow energy: 7 ]
-		raise: CMDeadEntityError
-		withExceptionDo: [ :error |
-				self
-					assert: error messageText
-					equals: cow printString , ' cannot assign energy' ].
-	self assert: cow energy equals: 5
+
+	cow energy: 7.
+
+	self assert: cow energy equals: 7
 ]
 
-{ #category : 'tests - frozen' }
+{ #category : 'tests - dead entities' }
 CMDeathTest >> testDeadEntityCannotBeLinked [
 
 	| cow cell |
@@ -294,7 +323,7 @@ CMDeathTest >> testDeadEntityCannotBeRegisteredAgain [
 	self deny: ((model entitiesOfClass: CMMockCow) identityIncludes: cow)
 ]
 
-{ #category : 'tests - frozen' }
+{ #category : 'tests - dead entities' }
 CMDeathTest >> testDeadEntityPrintsAsDead [
 
 	| cow alive |
@@ -305,7 +334,7 @@ CMDeathTest >> testDeadEntityPrintsAsDead [
 	self assert: cow printString equals: alive , ' (dead)'
 ]
 
-{ #category : 'tests - frozen' }
+{ #category : 'tests - dead entities' }
 CMDeathTest >> testDeadEntityStaysReadable [
 
 	| cow id aggregate |
@@ -344,7 +373,7 @@ CMDeathTest >> testDeadLinkLeavesItsEndsAndNetworks [
 	self deny: street isDead
 ]
 
-{ #category : 'tests - frozen' }
+{ #category : 'tests - dead entities' }
 CMDeathTest >> testDeadLinkOrNetworkCannotJoinANetwork [
 
 	| road street city |
@@ -365,7 +394,7 @@ CMDeathTest >> testDeadLinkOrNetworkCannotJoinANetwork [
 	self assertEmpty: city members
 ]
 
-{ #category : 'tests - frozen' }
+{ #category : 'tests - dead entities' }
 CMDeathTest >> testDeadNetworkCannotReceiveMembers [
 
 	| road street |
@@ -414,7 +443,7 @@ CMDeathTest >> testDeadNetworkReleasesItsMembersAndLeavesItsNetworks [
 	self deny: city isDead
 ]
 
-{ #category : 'tests - frozen' }
+{ #category : 'tests - dying' }
 CMDeathTest >> testDyingTwiceRaises [
 
 	| cow |
@@ -426,8 +455,7 @@ CMDeathTest >> testDyingTwiceRaises [
 		withExceptionDo: [ :error |
 			self
 				assert: error messageText
-				equals: cow printString , ' cannot die' ].
-	self assert: cow timesRemovedFromModel equals: 1
+				equals: cow printString , ' cannot die' ]
 ]
 
 { #category : 'tests - containers' }

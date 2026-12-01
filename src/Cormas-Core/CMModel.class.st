@@ -1362,13 +1362,10 @@ CMModel >> releaseAggregateType: aggregateClass [
 
 { #category : 'init-release entities' }
 CMModel >> resetEntities: aClass [
-	"Drop the entities of aClass left by the previous run, without killing them, and start their ids again"
+	"Drop the entities of aClass left by the previous run, without killing them or telling them, and start their ids again"
 
-	| dropped |
-	dropped := self entitiesOfClass: aClass.
 	(self populationOf: aClass) removeAll.
-	entityIds removeKey: aClass ifAbsent: [ ].
-	dropped do: [ :each | each removedFromModel ]
+	entityIds removeKey: aClass ifAbsent: [ ]
 ]
 
 { #category : 'accessing - entities' }

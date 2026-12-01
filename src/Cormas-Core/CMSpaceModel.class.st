@@ -448,12 +448,11 @@ CMSpaceModel >> initialize [
 CMSpaceModel >> initializeRegularNumberOfRows: aNumberOfRows numberOfColumns: aNumberOfColumns neighbourhood: aNumber closed: aBoolean [
 	" Private - Create a grid of regular cells."
 
+	self cormasModel cellPopulation do: [ :each | each releaseRelations ].
 	self cormasModel resetEntities: self cormasModel cellClass.
 	self numberOfRows: aNumberOfRows numberOfColumns: aNumberOfColumns.
 	isClosedEnvironment := aBoolean.
-	self numberOfNeighbours: aNumber.
-
-
+	self numberOfNeighbours: aNumber
 ]
 
 { #category : 'private - accessing' }

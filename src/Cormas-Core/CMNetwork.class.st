@@ -192,6 +192,15 @@ CMNetwork >> costOf: aLink given: aBlock [
 	^ cost
 ]
 
+{ #category : 'controlling' }
+CMNetwork >> die [
+	"I leave my networks and release my members, which survive me"
+
+	super die.
+	self leaveAllNetworks.
+	self members do: [ :each | self remove: each ]
+]
+
 { #category : 'accessing' }
 CMNetwork >> entities [
 
@@ -304,14 +313,6 @@ Signal an error if it is not a direct member, including when it is only inside a
 				, self printString ].
 	aLinkOrNetwork removeNetwork: self.
 	^ aLinkOrNetwork
-]
-
-{ #category : 'initialize-release' }
-CMNetwork >> removedFromModel [
-
-	super removedFromModel.
-	self leaveAllNetworks.
-	self members do: [ :each | self remove: each ]
 ]
 
 { #category : 'shape' }

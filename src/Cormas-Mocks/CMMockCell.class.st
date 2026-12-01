@@ -3,9 +3,6 @@ Class {
 	#superclass : 'CMCell',
 	#traits : 'TCMCellularAutomaton',
 	#classTraits : 'TCMCellularAutomaton classTrait',
-	#instVars : [
-		'timesRemovedFromModel'
-	],
 	#category : 'Cormas-Mocks',
 	#package : 'Cormas-Mocks'
 }
@@ -74,22 +71,9 @@ Example: self bufferState: (test ifTrue: [value1] ifFalse: [value2])"
 	^ self bufferState: #dead
 ]
 
-{ #category : 'initialize-release' }
-CMMockCell >> removedFromModel [
-
-	super removedFromModel.
-	timesRemovedFromModel := self timesRemovedFromModel + 1
-]
-
 { #category : 'accessing' }
 CMMockCell >> state [
 
 	<probe>
 	^ state
-]
-
-{ #category : 'accessing' }
-CMMockCell >> timesRemovedFromModel [
-
-	^ timesRemovedFromModel ifNil: [ 0 ]
 ]
