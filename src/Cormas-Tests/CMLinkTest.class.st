@@ -212,37 +212,6 @@ CMLinkTest >> testBranchesThatRejoinGiveEachEntityOnce [
 			cells fourth }
 ]
 
-{ #category : 'tests - direct links' }
-CMLinkTest >> testChangingTheAnswerOfAQueryDoesNotChangeTheLinks [
-
-	| cell road |
-	cell := model cellAt: 1 at: 1.
-	road := model
-		        newEntity: CMMockRoad
-		        from: cell
-		        to: (model cellAt: 1 at: 2).
-
-	cell links removeAll.
-	cell outgoingLinks removeAll.
-	(cell linksOfClass: CMMockRoad) removeAll.
-
-	self assert: cell links asArray equals: { road }
-]
-
-{ #category : 'tests - all links' }
-CMLinkTest >> testChangingTheAnswerOfAllLinksDoesNotChangeTheLinks [
-
-	| cells road |
-	cells := self cells: {
-			         (1 @ 1).
-			         (1 @ 2) }.
-	road := self road: cells first to: cells second.
-
-	cells first allLinks removeAll.
-
-	self assert: cells first allLinks asArray equals: { road }
-]
-
 { #category : 'tests - ends' }
 CMLinkTest >> testChangingTheAnswerOfEndsDoesNotChangeTheLink [
 

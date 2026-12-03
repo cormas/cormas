@@ -608,44 +608,6 @@ CMNetworkTest >> testChainsCanJoinAtAPlaceToMakeATributary [
 ]
 
 { #category : 'tests - ways' }
-CMNetworkTest >> testChangingAWayDoesNotChangeTheNetwork [
-
-	| street t |
-	t := self things: 2.
-	street := self newStreet.
-	street add: (self road: t first to: t second).
-	(t first wayTo: t second in: street cost: [ :road | 1 ]) removeAll.
-	self assert: street links size equals: 1
-]
-
-{ #category : 'tests - contents' }
-CMNetworkTest >> testChangingAnAnswerDoesNotChangeTheNetwork [
-
-	| street road |
-	street := self newStreet.
-	road := self roadNumber: 1.
-	street add: road.
-	street members removeAll.
-	street links removeAll.
-	road networks removeAll.
-	self assert: street members size equals: 1.
-	self assert: street links size equals: 1.
-	self assert: road networks size equals: 1
-]
-
-{ #category : 'tests - chains' }
-CMNetworkTest >> testChangingTheAnswerOfAChainDoesNotChangeTheNetwork [
-
-	| street chain |
-	street := self newStreet.
-	chain := street addChainOf: CMMockRoad through: {
-			         (model cellAt: 1 at: 1).
-			         (model cellAt: 1 at: 2) }.
-	chain removeAll.
-	self assert: street links size equals: 1
-]
-
-{ #category : 'tests - ways' }
 CMNetworkTest >> testCheapestWayCanHaveMoreLinks [
 
 	| city t direct first second |
@@ -1050,16 +1012,6 @@ CMNetworkTest >> testEmptyNetworkStaysInTheModel [
 	self assert: street links isEmpty.
 	self assert:
 		((model entitiesOfClass: CMMockStreet) identityIncludes: street)
-]
-
-{ #category : 'tests - shape' }
-CMNetworkTest >> testEntitiesAnswersANewCollection [
-
-	| street |
-	street := self newStreet.
-	street add: (self roadNumber: 1).
-	street entities removeAll.
-	self assert: street entities size equals: 2
 ]
 
 { #category : 'tests - shape' }

@@ -192,7 +192,7 @@ cell2   <SpatialEntityElement> "
 				between: (firstCell columnNumber min: lastCell columnNumber)
 				and: (firstCell columnNumber max: lastCell columnNumber)].
 	invert ifTrue: [cells := cells reverse].
-	^cells
+	^ cells asArray
 ]
 
 { #category : 'accessing cell' }
@@ -248,7 +248,7 @@ CMSpaceModel >> createAggregates: aggregateType from: baseEntityType attribute: 
 		 attribute: attributeName) do: [ :set |
 		set size < integer ifFalse: [
 			coll add: (self createOneAggregate: aggregateType from: set) ] ].
-	^coll
+	^ coll asArray
 ]
 
 { #category : 'aggregate' }
@@ -267,7 +267,7 @@ integer = <integer> must be >= 1"
 	(CMSpatialEntity connectedCellsAmong: eeInstances) do: [ :set |
 		set size < integer ifFalse: [
 			coll add: (self createOneAggregate: aggregateType from: set) ] ].
-	^ coll
+	^ coll asArray
 ]
 
 { #category : 'aggregate' }
@@ -279,9 +279,9 @@ The aggregates will  occupy the whole grid.
 
 	
 	self isClosedEnvironment ifFalse: [ ^ self warningBoundaries ].
-	^(self
+	^ (self
 		 getSetsOfContiguousCellsHorizontalDividers: xRatio
-		 verticalDividers: yRatio) collect: [ :set |
+		 verticalDividers: yRatio) asArray collect: [ :set |
 		(self createOneAggregate: aggregateType from: set) ].
 
 ]

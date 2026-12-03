@@ -152,7 +152,7 @@ CMSpatialEntity >> allAggregates [
 { #category : 'environment - sensing - agents' }
 CMSpatialEntity >> allOccupants [
 
-	^ self theOccupants values flattened
+	^ self theOccupants values flattened asArray
 ]
 
 { #category : 'testing' }
@@ -430,7 +430,7 @@ The current location is NOT considered
 Arguments: aMagnitudeName = <ByteSymbol>
 			aCondition = <BlockClosure>
 			range = <Integer>
-Return value: <Collection(SpatialEntity)>
+Return value: <Array>
 Example: self nearestNeighborsWithMaxOf: #water verifying: [:c | c isPolluted not] withinRadius: 5"
 
 	| locations |
@@ -444,7 +444,7 @@ Example: self nearestNeighborsWithMaxOf: #water verifying: [:c | c isPolluted no
 	locations := locations select: [ :c |
 		             (c distanceTo: self)
 		             = (locations first distanceTo: self) ].
-	^ locations
+	^ locations asArray
 ]
 
 { #category : 'environment - sensing - space' }
@@ -452,11 +452,11 @@ CMSpatialEntity >> nearestNeighborsVerifying: aBlock withinRadius: range [
 	"Purpose: returns the nearest spatial entities within a given radius and fulfilling a specified constraint.
 Arguments: range = <Integer>
 			aBlock = <BlockClosure>
-Return value: <CMGroup>
+Return value: <Array>
 Example: self nearestNeighborsVerifying: [:c | c isClosed not] withinRadius: 7"
 
 	| locations n |
-	locations := CMGroup new.
+	locations := Array new.
 	n := 1.
 	[ locations isEmpty and: [ n <= range ] ] whileTrue: [
 			locations := (self neighbourhoodOfRadius: n verifying: aBlock)
@@ -508,30 +508,29 @@ Return value: <ByteString>"
 
 { #category : 'environment - sensing - space' }
 CMSpatialEntity >> neighbourhood [
-	"Answer a group of the neighbours. If the cell is located at the edge or in the corner of a closed (non-torroidal) envionment, the missing neighbours are represented as nils. Here we remove them to get only the list of neighbours"
+	"Answer a new array with the neighbours. If the cell is located at the edge or in the corner of a closed (non-torroidal) envionment, the missing neighbours are represented as nils. Here we remove them to get only the list of neighbours"
 
 	<api>
-	^ CMGroup withAll:
-		  (neighbourhoodWithNils reject: [ :each | each isNil ])
+	^ (neighbourhoodWithNils reject: [ :each | each isNil ]) asArray
 ]
 
 { #category : 'environment - sensing - space' }
 CMSpatialEntity >> neighbourhoodAndSelf [
-	"Purpose: returns a group of the spatial entities belonging to the direct neighbourhood of the receiver
+	"Purpose: returns a new array with the spatial entities belonging to the direct neighbourhood of the receiver
 Also includes the receiver itself, first
 self neighbourhoodAndSelf == self neighbourhoodOfRadius: 1
-Return value: <CMGroup>"
+Return value: <Array>"
 
 	<api>
-	^ CMGroup withAll: { self } , self neighbourhood asArray
+	^ { self } , self neighbourhood
 ]
 
 { #category : 'environment - sensing - space' }
 CMSpatialEntity >> neighbourhoodOfRadius: radius [
-	"Purpose: returns a group of receiver-like spatial entities within a given radius of the receiver.
-The receiver itself is included in the group, which is ordered from the center (self) to the perimeter of the radius.
+	"Purpose: returns a new array with receiver-like spatial entities within a given radius of the receiver.
+The receiver itself is included in the array, which is ordered from the center (self) to the perimeter of the radius.
 Argument: radius = <Integer>
-Return value: <CMGroup>"
+Return value: <Array>"
 
 	<api>
 	| layers visited current next |
@@ -557,7 +556,7 @@ Return value: <CMGroup>"
 			layers add: next.
 			current := next ].
 
-	^ CMGroup withAll: layers flattened
+	^ layers flattened asArray
 ]
 
 { #category : 'environment - sensing - space' }
@@ -599,14 +598,13 @@ CMSpatialEntity >> neighbourhoodWithNils: aCollection [
 
 { #category : 'environment - sensing - agents' }
 CMSpatialEntity >> occupantsOfClass: aClass [
-	"Purpose: returns a group of all the entities of a given type located there
+	"Purpose: returns a new array with all the entities of a given type located there
 Note that the instances of subclasses ARE CONSIDERED by this method
-Return value: <CMGroup>"
+Return value: <Array>"
 
 	<api>
-	^ CMGroup withAll:
-		  (aClass withAllSubclasses flatCollect: [ :eachClass |
-			   self theOccupants at: eachClass name ifAbsent: [ #(  ) ] ])
+	^ (aClass withAllSubclasses flatCollect: [ :eachClass |
+		   self theOccupants at: eachClass name ifAbsent: [ #(  ) ] ]) asArray
 ]
 
 { #category : 'environment - sensing - agents' }

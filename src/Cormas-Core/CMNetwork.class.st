@@ -143,7 +143,7 @@ CMNetwork >> addChainOf: aLinkClass through: aCollectionOfThings [
 	'The class of the links to create. Must be a subclass of #CMLink'>
 	<argument: #aCollectionOfThings type: #SequenceableCollection
 	description: 'The things to connect, in the order the links go'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The new links, in order'>
 	<doc:
 	'Create a link from each thing of the collection to the next one, add those links to this network, and answer them, for example to set their attributes. A chain through fewer than two things creates nothing.
@@ -160,7 +160,7 @@ A network does not have to be one chain. Use this message several times to make 
 	aCollectionOfThings overlappingPairsDo: [ :start :end |
 			chain add:
 				(self add: (cormasModel newEntity: aLinkClass from: start to: end)) ].
-	^ chain
+	^ chain asArray
 ]
 
 { #category : 'adding - private' }
@@ -205,7 +205,7 @@ CMNetwork >> die [
 CMNetwork >> entities [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The things at the ends of the links inside this network'>
 	<doc:
 	'Answer a new collection with the things at the ends of all the links inside this network, at any depth. Each one appears once, in the order of the links. Things are not added to a network: they belong to it through its links, so a place without a link in this network is not included.'>
@@ -262,7 +262,7 @@ CMNetwork >> isNetwork [
 CMNetwork >> links [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the links inside this network, at any depth'>
 	<doc:
 	'Answer a new collection with all the links inside this network, including the ones inside the networks it contains, however deep. Each link appears once, in the order the links were added, entering each nested network where it appears.'>
@@ -283,13 +283,13 @@ CMNetwork >> linksAsMember [
 CMNetwork >> members [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'What was directly added to this network'>
 	<doc:
 	'Answer a new collection with the links and the networks directly added to this network, in the order they were added. Use links to get all the links inside it, at any depth.'>
 	<example: 'city members'>
 	<seeAlso: #( links add: includes: )>
-	^ members copy
+	^ members asArray
 ]
 
 { #category : 'removing' }
@@ -319,7 +319,7 @@ Signal an error if it is not a direct member, including when it is only inside a
 CMNetwork >> sinks [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The things that no link of this network leaves from'>
 	<doc:
 	'Answer a new collection with the things where no link of this network leaves, in the order of the links. Links outside this network do not count.
@@ -336,7 +336,7 @@ There can be several sinks or none. An undirected link leaves from both of its e
 CMNetwork >> sources [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The things that no link of this network arrives at'>
 	<doc:
 	'Answer a new collection with the things where no link of this network arrives, in the order of the links. Links outside this network do not count.
@@ -353,7 +353,7 @@ There can be several sources or none. An undirected link arrives at both of its 
 CMNetwork >> terminals [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The things touching exactly one link of this network'>
 	<doc:
 	'Answer a new collection with the things touching exactly one link of this network, in the order of the links. The direction of the links does not matter, and links outside this network do not count.
@@ -393,7 +393,7 @@ CMNetwork >> wayFrom: aStart to: aGoal allowing: aConstraint cost: aBlock [
 							(costs includesKey: next) ifFalse: [ frontier add: next ].
 							costs at: next put: cost.
 							lastLinks at: next put: link ] ] ].
-	^ OrderedCollection new
+	^ Array new
 ]
 
 { #category : 'ways - private' }
@@ -418,7 +418,7 @@ CMNetwork >> wayFrom: aStart to: aGoal following: lastLinks [
 			link := lastLinks at: entity.
 			way addFirst: link.
 			entity := link otherEndOf: entity ].
-	^ way
+	^ way asArray
 ]
 
 { #category : 'accessing - private' }
@@ -432,5 +432,5 @@ CMNetwork >> withoutRepetitions: aCollection [
 			(seen includes: each) ifFalse: [
 					seen add: each.
 					unique add: each ] ].
-	^ unique
+	^ unique asArray
 ]

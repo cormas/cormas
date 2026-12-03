@@ -113,6 +113,16 @@ TCMRandomTest >> testSelectRandomlyFromSize [
 ]
 
 { #category : 'tests' }
+TCMRandomTest >> testSelectRandomlyFromSizeAnswersAnArrayForAnyCollection [
+
+	#( 0 2 9 ) do: [ :size |
+		| selected |
+		selected := cormasModel selectRandomlyFrom: (1 to: 5) asSet size: size.
+		self assert: selected class equals: Array.
+		self assert: selected size equals: (size min: 5) ]
+]
+
+{ #category : 'tests' }
 TCMRandomTest >> testShuffled [
 
 	| expected actual |
@@ -120,4 +130,17 @@ TCMRandomTest >> testShuffled [
 	actual := cormasModel shuffled: #( 1 2 3 4 5 ).
 
 	self assert: actual equals: expected
+]
+
+{ #category : 'tests' }
+TCMRandomTest >> testShuffledAnswersAnArrayForAnyCollection [
+
+	{
+		(1 to: 5).
+		(1 to: 5) asOrderedCollection.
+		(1 to: 5) asSet } do: [ :each |
+		| shuffled |
+		shuffled := cormasModel shuffled: each.
+		self assert: shuffled class equals: Array.
+		self assert: shuffled sorted equals: #( 1 2 3 4 5 ) ]
 ]

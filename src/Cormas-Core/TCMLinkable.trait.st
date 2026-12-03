@@ -59,7 +59,7 @@ TCMLinkable >> addLink: aLink [
 TCMLinkable >> allDownstreamEntities [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the entities that can be reached following the direction of links'>
 	<doc:
 	'Answer a new collection with all the entities that can be reached from this one by following outgoing links repeatedly. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways.
@@ -77,7 +77,7 @@ TCMLinkable >> allDownstreamEntitiesIn: aNetwork [
 	<api>
 	<argument: #aNetwork type: #CMNetwork description:
 	'The network to stay in. The networks inside it are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the entities that can be reached following the direction of links inside the given network'>
 	<doc:
 	'Answer a new collection with all the entities that can be reached from this one by following outgoing links inside the given network, at any depth, repeatedly. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways. Two rivers of one class that cross stay separate, unlike with allDownstreamEntitiesLinkedBy:. Dead entities appear and are followed until they are removed from the model.'>
@@ -95,7 +95,7 @@ TCMLinkable >> allDownstreamEntitiesLinkedBy: aLinkClass [
 	<api>
 	<argument: #aLinkClass type: #Class description:
 	'The class of links to follow. Instances of its subclasses are followed too'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the entities that can be reached following the direction of links of the given class'>
 	<doc:
 	'Answer a new collection with all the entities that can be reached from this one by following outgoing links of the given class, or of its subclasses, repeatedly. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways. Dead entities appear and are followed until they are removed from the model.'>
@@ -112,7 +112,7 @@ TCMLinkable >> allDownstreamEntitiesLinkedBy: aLinkClass [
 TCMLinkable >> allDownstreamLinks [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the links that can be followed from this entity in their direction'>
 	<doc:
 	'Answer a new collection with all the links that can be reached from this entity by following outgoing links repeatedly. Each link appears once, the nearest first. A link leading back to this entity is included. Undirected links are followed both ways.
@@ -133,7 +133,7 @@ TCMLinkable >> allDownstreamLinksIn: aNetwork [
 	<api>
 	<argument: #aNetwork type: #CMNetwork description:
 	'The network to stay in. The networks inside it are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the links inside the given network that can be followed from this entity in their direction'>
 	<doc:
 	'Answer a new collection with all the links inside the given network, at any depth, that can be reached from this entity by following outgoing links inside it repeatedly. Each link appears once, the nearest first. A link leading back to this entity is included. Undirected links are followed both ways. Two rivers of one class that cross stay separate, unlike with allDownstreamLinksOfClass:.'>
@@ -153,7 +153,7 @@ TCMLinkable >> allDownstreamLinksOfClass: aLinkClass [
 	<api>
 	<argument: #aLinkClass type: #Class description:
 	'The class of links to follow. Instances of its subclasses are followed too'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the links of the given class that can be followed from this entity in their direction'>
 	<doc:
 	'Answer a new collection with all the links of the given class, or of its subclasses, that can be reached from this entity by following outgoing links of that class repeatedly. Each link appears once, the nearest first. A link leading back to this entity is included. Undirected links are followed both ways.'>
@@ -173,7 +173,7 @@ TCMLinkable >> allEntitiesLinkedBy: aLinkClass [
 	<api>
 	<argument: #aLinkClass type: #Class description:
 	'The class of links to follow. Instances of its subclasses are followed too'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the other entities reachable from this entity through links of the given class'>
 	<doc:
 	'Answer a new collection with all the entities that can be reached from this one by following links of the given class, or of its subclasses, repeatedly, ignoring their direction. The entity itself is not included. Each entity appears once, the nearest first. Dead entities appear and are followed until they are removed from the model.'>
@@ -188,7 +188,7 @@ TCMLinkable >> allEntitiesLinkedBy: aLinkClass [
 TCMLinkable >> allLinkedEntities [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the other entities reachable from this entity'>
 	<doc:
 	'Answer a new collection with all the entities that can be reached from this one by following links repeatedly, ignoring their direction. The entity itself is not included. Each entity appears once, the nearest first.
@@ -207,7 +207,7 @@ TCMLinkable >> allLinkedEntitiesIn: aNetwork [
 	<api>
 	<argument: #aNetwork type: #CMNetwork description:
 	'The network to stay in. The networks inside it are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the other entities reachable from this entity through links inside the given network'>
 	<doc:
 	'Answer a new collection with all the entities that can be reached from this one by following links inside the given network, at any depth, repeatedly, ignoring their direction. The entity itself is not included. Each entity appears once, the nearest first. Dead entities appear and are followed until they are removed from the model.'>
@@ -222,7 +222,7 @@ TCMLinkable >> allLinkedEntitiesIn: aNetwork [
 TCMLinkable >> allLinks [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the links reachable from this entity'>
 	<doc:
 	'Answer a new collection with all the links that can be reached from this entity by following links repeatedly, ignoring their direction. Each link appears once, the nearest first.
@@ -242,7 +242,7 @@ TCMLinkable >> allLinksIn: aNetwork [
 	<api>
 	<argument: #aNetwork type: #CMNetwork description:
 	'The network to stay in. The networks inside it are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the links inside the given network reachable from this entity'>
 	<doc:
 	'Answer a new collection with all the links inside the given network, at any depth, that can be reached from this entity by following such links repeatedly, ignoring their direction. A network does not have to be connected, so links in another piece of it are not included. Use links on the network to get all of them. Each link appears once, the nearest first.'>
@@ -260,7 +260,7 @@ TCMLinkable >> allLinksOfClass: aLinkClass [
 	<api>
 	<argument: #aLinkClass type: #Class description:
 	'The class of links to follow. Instances of its subclasses are followed too'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the links of the given class reachable from this entity'>
 	<doc:
 	'Answer a new collection with all the links of the given class, or of its subclasses, that can be reached from this entity by following such links repeatedly, ignoring their direction. Each link appears once, the nearest first.'>
@@ -277,7 +277,7 @@ TCMLinkable >> allLinksOfClass: aLinkClass [
 TCMLinkable >> allUpstreamEntities [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the entities that can reach this one following the direction of links'>
 	<doc:
 	'Answer a new collection with all the entities from which this one can be reached by following links in their direction. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways.
@@ -296,7 +296,7 @@ TCMLinkable >> allUpstreamEntitiesIn: aNetwork [
 	<api>
 	<argument: #aNetwork type: #CMNetwork description:
 	'The network to stay in. The networks inside it are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the entities that can reach this one following the direction of links inside the given network'>
 	<doc:
 	'Answer a new collection with all the entities from which this one can be reached by following links inside the given network, at any depth, in their direction. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways. Two rivers of one class that cross stay separate, unlike with allUpstreamEntitiesLinkedBy:. Dead entities appear and are followed until they are removed from the model.'>
@@ -313,7 +313,7 @@ TCMLinkable >> allUpstreamEntitiesLinkedBy: aLinkClass [
 	<api>
 	<argument: #aLinkClass type: #Class description:
 	'The class of links to follow. Instances of its subclasses are followed too'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the entities that can reach this one following the direction of links of the given class'>
 	<doc:
 	'Answer a new collection with all the entities from which this one can be reached by following links of the given class, or of its subclasses, in their direction. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways. Dead entities appear and are followed until they are removed from the model.'>
@@ -329,7 +329,7 @@ TCMLinkable >> allUpstreamEntitiesLinkedBy: aLinkClass [
 TCMLinkable >> allUpstreamLinks [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the links that can be followed to this entity in their direction'>
 	<doc:
 	'Answer a new collection with all the links that lead to this entity when followed in their direction. Each link appears once, the nearest first. A link starting from this entity is included if a cycle leads back to it. Undirected links are followed both ways.
@@ -350,7 +350,7 @@ TCMLinkable >> allUpstreamLinksIn: aNetwork [
 	<api>
 	<argument: #aNetwork type: #CMNetwork description:
 	'The network to stay in. The networks inside it are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the links inside the given network that can be followed to this entity in their direction'>
 	<doc:
 	'Answer a new collection with all the links inside the given network, at any depth, that lead to this entity when followed in their direction. Each link appears once, the nearest first. A link starting from this entity is included if a cycle leads back to it. Undirected links are followed both ways. Two rivers of one class that cross stay separate, unlike with allUpstreamLinksOfClass:.'>
@@ -369,7 +369,7 @@ TCMLinkable >> allUpstreamLinksOfClass: aLinkClass [
 	<api>
 	<argument: #aLinkClass type: #Class description:
 	'The class of links to follow. Instances of its subclasses are followed too'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the links of the given class that can be followed to this entity in their direction'>
 	<doc:
 	'Answer a new collection with all the links of the given class, or of its subclasses, that lead to this entity when followed in their direction. Each link appears once, the nearest first. A link starting from this entity is included if a cycle leads back to it. Undirected links are followed both ways.'>
@@ -438,7 +438,7 @@ TCMLinkable >> entitiesLinkedBy: aLinkClass [
 	<api>
 	<argument: #aLinkClass type: #Class description:
 	'The class of links to follow. Instances of its subclasses are followed too'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The entities directly linked to this one by links of the given class, in either direction'>
 	<doc:
 	'Answer a new collection with the entities at the other end of the links of the given class, or of its subclasses, in either direction. Each entity appears once, in the order its first link was created. Dead entities appear until they are removed from the model.'>
@@ -463,14 +463,14 @@ TCMLinkable >> entitiesReachedBy: aBlock [
 							seen add: each.
 							reached add: each.
 							waiting add: each ] ] ].
-	^ reached
+	^ reached asArray
 ]
 
 { #category : 'links - direct links' }
 TCMLinkable >> incomingLinks [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The links that lead to the entity'>
 	<doc:
 	'Answer a new collection with the links that lead to this entity, of every class. These are the directed links ending here and all the undirected links, which go both ways.'>
@@ -487,7 +487,7 @@ TCMLinkable >> incomingLinksIn: aNetwork [
 	<api>
 	<argument: #aNetwork type: #CMNetwork description:
 	'The network to look in. The networks inside it are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The links inside the given network that lead to the entity'>
 	<doc:
 	'Answer a new collection with the links inside the given network, at any depth, that lead to this entity. These are the directed links ending here and all the undirected links, which go both ways. Two rivers of one class that cross here stay separate, unlike with incomingLinksOfClass:.'>
@@ -503,7 +503,7 @@ TCMLinkable >> incomingLinksOfClass: aLinkClass [
 	<api>
 	<argument: #aLinkClass type: #Class description:
 	'The class of links to answer. Instances of its subclasses are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The links of the given class that lead to the entity'>
 	<doc:
 	'Answer a new collection with the links of the given class, or of its subclasses, that lead to this entity. These are the directed links ending here and all the undirected links, which go both ways.'>
@@ -531,7 +531,7 @@ TCMLinkable >> killLinks [
 TCMLinkable >> linkedEntities [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The entities directly linked to this one, in either direction'>
 	<doc:
 	'Answer a new collection with the entities at the other end of the links of this entity, in either direction. Each entity appears once, in the order its first link was created.
@@ -550,7 +550,7 @@ TCMLinkable >> linkedEntitiesIn: aNetwork [
 	<api>
 	<argument: #aNetwork type: #CMNetwork description:
 	'The network to look in. The networks inside it are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The entities directly linked to this one by links inside the given network, in either direction'>
 	<doc:
 	'Answer a new collection with the entities at the other end of the links inside the given network, at any depth, in either direction. Each entity appears once, in the order its first link was created. Dead entities appear until they are removed from the model.'>
@@ -565,14 +565,14 @@ TCMLinkable >> linkedEntitiesIn: aNetwork [
 TCMLinkable >> links [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'All the links of the entity, in either direction'>
 	<doc:
 	'Answer a new collection with all the links that have this entity at one of their ends, of every class and in either direction.'>
 	<example: 'self links'>
 	<example: 'self links size'>
 	<seeAlso: #( linksOfClass: outgoingLinks incomingLinks allLinks )>
-	^ links ifNil: [ OrderedCollection new ] ifNotNil: [ links copy ]
+	^ links ifNil: [ Array new ] ifNotNil: [ links asArray ]
 ]
 
 { #category : 'links - direct links' }
@@ -581,7 +581,7 @@ TCMLinkable >> linksIn: aNetwork [
 	<api>
 	<argument: #aNetwork type: #CMNetwork description:
 	'The network to look in. The networks inside it are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The links of the entity inside the given network, in either direction'>
 	<doc:
 	'Answer a new collection with the links inside the given network, at any depth, that have this entity at one of their ends, in either direction. An entity with no link in the network answers an empty collection.'>
@@ -596,7 +596,7 @@ TCMLinkable >> linksOfClass: aLinkClass [
 	<api>
 	<argument: #aLinkClass type: #Class description:
 	'The class of links to answer. Instances of its subclasses are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The links of the entity of the given class, in either direction'>
 	<doc:
 	'Answer a new collection with the links of the given class, or of its subclasses, that have this entity at one of their ends, in either direction.'>
@@ -618,14 +618,14 @@ TCMLinkable >> linksOfSelfAnd: aCollectionOfEntities followedBy: aBlock [
 					(seen includes: eachLink) ifFalse: [
 							seen add: eachLink.
 							reached add: eachLink ] ] ].
-	^ reached
+	^ reached asArray
 ]
 
 { #category : 'links - direct entities' }
 TCMLinkable >> nextEntities [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The entities that the links of this entity lead to'>
 	<doc:
 	'Answer a new collection with the entities that the outgoing links of this entity lead to, one step away. Each entity appears once, in the order its first link was created.
@@ -643,7 +643,7 @@ TCMLinkable >> nextEntitiesIn: aNetwork [
 	<api>
 	<argument: #aNetwork type: #CMNetwork description:
 	'The network to look in. The networks inside it are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The entities that the links inside the given network lead to'>
 	<doc:
 	'Answer a new collection with the entities that the outgoing links inside the given network, at any depth, lead to, one step away. Each entity appears once, in the order its first link was created. Dead entities appear until they are removed from the model.'>
@@ -659,7 +659,7 @@ TCMLinkable >> nextEntitiesLinkedBy: aLinkClass [
 	<api>
 	<argument: #aLinkClass type: #Class description:
 	'The class of links to follow. Instances of its subclasses are followed too'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The entities that the links of the given class lead to'>
 	<doc:
 	'Answer a new collection with the entities that the outgoing links of the given class, or of its subclasses, lead to, one step away. Each entity appears once, in the order its first link was created. Dead entities appear until they are removed from the model.'>
@@ -681,14 +681,14 @@ TCMLinkable >> otherEndsOf: aCollectionOfLinks [
 			otherEnd := each otherEndOf: self.
 			(entities identityIncludes: otherEnd) ifFalse: [
 				entities add: otherEnd ] ].
-	^ entities
+	^ entities asArray
 ]
 
 { #category : 'links - direct links' }
 TCMLinkable >> outgoingLinks [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The links that lead away from the entity'>
 	<doc:
 	'Answer a new collection with the links that lead away from this entity, of every class. These are the directed links starting here and all the undirected links, which go both ways.'>
@@ -703,7 +703,7 @@ TCMLinkable >> outgoingLinksIn: aNetwork [
 	<api>
 	<argument: #aNetwork type: #CMNetwork description:
 	'The network to look in. The networks inside it are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The links inside the given network that lead away from the entity'>
 	<doc:
 	'Answer a new collection with the links inside the given network, at any depth, that lead away from this entity. These are the directed links starting here and all the undirected links, which go both ways. Two rivers of one class that cross here stay separate, unlike with outgoingLinksOfClass:.'>
@@ -719,7 +719,7 @@ TCMLinkable >> outgoingLinksOfClass: aLinkClass [
 	<api>
 	<argument: #aLinkClass type: #Class description:
 	'The class of links to answer. Instances of its subclasses are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The links of the given class that lead away from the entity'>
 	<doc:
 	'Answer a new collection with the links of the given class, or of its subclasses, that lead away from this entity. These are the directed links starting here and all the undirected links, which go both ways.'>
@@ -733,7 +733,7 @@ TCMLinkable >> outgoingLinksOfClass: aLinkClass [
 TCMLinkable >> previousEntities [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The entities whose links lead to this entity'>
 	<doc:
 	'Answer a new collection with the entities that the incoming links of this entity come from, one step away. Each entity appears once, in the order its first link was created.
@@ -751,7 +751,7 @@ TCMLinkable >> previousEntitiesIn: aNetwork [
 	<api>
 	<argument: #aNetwork type: #CMNetwork description:
 	'The network to look in. The networks inside it are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The entities whose links inside the given network lead to this entity'>
 	<doc:
 	'Answer a new collection with the entities that the incoming links inside the given network, at any depth, come from, one step away. Each entity appears once, in the order its first link was created. Dead entities appear until they are removed from the model.'>
@@ -767,7 +767,7 @@ TCMLinkable >> previousEntitiesLinkedBy: aLinkClass [
 	<api>
 	<argument: #aLinkClass type: #Class description:
 	'The class of links to follow. Instances of its subclasses are followed too'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The entities whose links of the given class lead to this entity'>
 	<doc:
 	'Answer a new collection with the entities that the incoming links of the given class, or of its subclasses, come from, one step away. Each entity appears once, in the order its first link was created. Dead entities appear until they are removed from the model.'>
@@ -792,7 +792,7 @@ TCMLinkable >> wayTo: anEntity in: aNetwork [
 	'The entity to reach'>
 	<argument: #aNetwork type: #CMNetwork description:
 	'The network to stay in. The networks inside it are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The links of the shortest way in cells, in order, without this entity'>
 	<doc:
 	'Answer a new collection with the links of the shortest way from this entity to the given one, measured in cells, using only links inside the given network, at any depth, in the directions they allow. A way is made of what you travel on: cells on the grid, links in a network.
@@ -815,7 +815,7 @@ TCMLinkable >> wayTo: anEntity in: aNetwork constraint: aBlock [
 	'The network to stay in. The networks inside it are included'>
 	<argument: #aBlock type: #BlockClosure description:
 	'Answers whether the way can use a link, given that link'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The links of the shortest way in cells using allowed links, in order, without this entity'>
 	<doc:
 	'Answer a new collection with the links of the shortest way from this entity to the given one, measured in cells, using only links inside the given network that the block allows. On the grid, the block of wayTo:constraint: receives a cell. Here it receives a link, because a way in a network is made of links.
@@ -841,7 +841,7 @@ TCMLinkable >> wayTo: anEntity in: aNetwork cost: aBlock [
 	'The network to stay in. The networks inside it are included'>
 	<argument: #aBlock type: #BlockClosure description:
 	'Answers the cost of crossing a link, given that link. The cost cannot be negative'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The links of the cheapest way, in order, without this entity'>
 	<doc:
 	'Answer a new collection with the links of the cheapest way from this entity to the given one, using only links inside the given network, at any depth, in the directions they allow. A way is made of what you travel on: cells on the grid, links in a network.

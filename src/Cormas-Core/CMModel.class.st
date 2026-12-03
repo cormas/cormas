@@ -374,35 +374,16 @@ CMModel >> @@ aClass [
 	<api>
 	<argument: #aClass type: #Class description:
 	'The entity class to retrieve'>
-	<returnType: #CMGroup description:
+	<returnType: #Array description:
 	'All living entities that are instances of the specified class and its subclasses'>
 	<doc:
-	'Answer a group of all living entities of the given class and its subclasses.
+	'Answer a new array with all living entities of the given class and its subclasses.
 This method is a convenient shortcut for `#allEntitiesOfClass:` and can be used to write concise model code.'>
 	<example: 'self @@ Farmer'>
 	<example: '(self @@ Plot) do: #growCarrots'>
 	<seeAlso:
-	#( #'@@?' allEntitiesOfClass: entitiesOfClass: entities agents cells )>
+	#( allEntitiesOfClass: entitiesOfClass: entities agents cells )>
 	^ self allEntitiesOfClass: aClass
-]
-
-{ #category : 'operations' }
-CMModel >> @@? aClass [
-
-	<api>
-	<argument: #aClass type: #Class description:
-	'The entity class to retrieve'>
-	<returnType: #CMGroup description:
-	'All living entities of the specified class in random order'>
-	<doc:
-	'Answer a group of all living entities of the given class in a random order.
-
-This method is equivalent to `@@` but randomizes the order of the returned entities. It is useful when iterating over agents in a random order to avoid biases caused by a fixed activation sequence.'>
-	<example: '(self @@? Farmer) do: [ :farmer | farmer step ]'>
-	<example: '(self @@? Plot) do: #growBiomass'>
-	<seeAlso: #( #'@@' allEntitiesOfClass: entitiesOfClass:
-	   shuffled: )>
-	^ self shuffled: self @@ aClass
 ]
 
 { #category : 'referencing entities' }
@@ -429,14 +410,14 @@ CMModel >> agentClasses: aCollection [
 CMModel >> agents [
 
 	<api>
-	<returnType: #CMGroup description: 'All agents in the model'>
+	<returnType: #Array description: 'All agents in the model'>
 	<doc:
-	'Answer a group of all agents currently living in the model. Use this method when you need to iterate over all agents regardless of their class.'>
+	'Answer a new array with all agents currently living in the model. Use this method when you need to iterate over all agents regardless of their class.'>
 	<example: 'self agents size'>
-	<example: 'self agents do: [ :agent | agent step ]'>
+	<example: 'self askAll: self agents toDo: #step'>
 	<seeAlso: #( cells entitiesOfClass: #'@@' )>
-	^ CMGroup withAll: (self agentClasses flatCollect: [ :eachClass |
-			   self entitiesOfClass: eachClass ])
+	^ (self agentClasses flatCollect: [ :eachClass |
+		   self entitiesOfClass: eachClass ]) asArray
 ]
 
 { #category : 'accessing - entities' }
@@ -445,19 +426,18 @@ CMModel >> allEntitiesOfClass: aClass [
 	<api>
 	<argument: #aClass type: #Class description:
 	'The entity class whose instances should be retrieved'>
-	<returnType: #CMGroup description:
+	<returnType: #Array description:
 	'All living entities that are instances of the specified class or any of its subclasses'>
 	<doc:
-	'Answer a group of all living entities that are instances of the given class or any of its subclasses.
+	'Answer a new array with all living entities that are instances of the given class or any of its subclasses.
 
 Unlike #entitiesOfClass:, which only returns direct instances of the specified class, this method traverses the class hierarchy and collects instances of all subclasses as well. This is particularly useful when working with abstract entity classes.
 
 For example, if Forager has two subclasses, RestrainedForager and UnrestrainedForager, then `self allEntitiesOfClass: Forager` will return instances of both subclasses.'>
 	<example: 'self allEntitiesOfClass: Forager'>
 	<seeAlso: #( entitiesOfClass: #'@@' entities agents cells )>
-	^ CMGroup withAll:
-		  (aClass withAllSubclasses flatCollect: [ :eachClass |
-			   self entitiesOfClass: eachClass ])
+	^ (aClass withAllSubclasses flatCollect: [ :eachClass |
+		   self entitiesOfClass: eachClass ]) asArray
 ]
 
 { #category : 'accessing' }
@@ -536,8 +516,8 @@ CMModel >> cellPopulation [
 CMModel >> cells [
 
 	<api>
-	<returnType: #CMGroup description: 'All cells in the model'>
-	<doc: 'Answer a group of all cells in the spatial grid.'>
+	<returnType: #Array description: 'All cells in the model'>
+	<doc: 'Answer a new array with all cells in the spatial grid.'>
 	<example: 'self cells size'>
 	<example: 'self cells do: [ :cell | cell step ]'>
 	<example: '(self cells collect: #biomass) sum'>
@@ -611,7 +591,7 @@ CMModel >> create: aNumber entitiesOfClass: aClass [
 	<api>
 	<argument: #aNumber type: #Integer description: 'The number of entities to create'>
 	<argument: #aClass type: #Class description: 'The entity class to instantiate'>
-	<returnType: #OrderedCollection description: 'The newly created entities'>
+	<returnType: #Array description: 'The newly created entities'>
 	<doc: 'Create and answer a collection containing the specified number of entities of the given class.
 
 Each entity is created using #newEntity:, which initializes it, registers it in the model, and performs the required Cormas-specific setup.'>
@@ -627,7 +607,7 @@ CMModel >> create: aNumber randomlyLocatedAloneEntitiesOfClass: aClass [
 	<api>
 	<argument: #aNumber type: #Integer description: 'The number of entities to create'>
 	<argument: #aClass type: #Class description: 'The entity class to instantiate'>
-	<returnType: #OrderedCollection description: 'The newly created and located entities'>
+	<returnType: #Array description: 'The newly created and located entities'>
 	<doc: 'Create and answer a collection containing the specified number of entities of the given class.
 
 Each entity is created using #newEntity: and then placed on a randomly selected cell that contains no occupants. As a result, no two created entities will be located on the same cell.
@@ -647,7 +627,7 @@ CMModel >> create: aNumber randomlyLocatedEntitiesOfClass: aClass [
 	<api>
 	<argument: #aNumber type: #Integer description: 'The number of entities to create'>
 	<argument: #aClass type: #Class description: 'The entity class to instantiate'>
-	<returnType: #OrderedCollection description: 'The newly created and located entities'>
+	<returnType: #Array description: 'The newly created and located entities'>
 	<doc: 'Create and answer a collection containing the specified number of entities of the given class.
 
 Each entity is created using #newEntity: and then placed on a randomly selected cell of the spatial grid. Multiple entities may be located on the same cell if the model allows it. If you want to make sure that there is never more than one entity per cell, use #create:randomlyLocatedAloneEntitiesOfClass: instead.'>
@@ -666,7 +646,7 @@ CMModel >> create: aNumber randomlyLocatedEntitiesOfClass: aClass constrainedBy:
 	<argument: #aNumber type: #Integer description: 'The number of entities to create'>
 	<argument: #aClass type: #Class description: 'The entity class to instantiate'>
 	<argument: #aBlock type: #BlockClosure description: 'A predicate evaluated on cells. Only cells for which the block answers true may be selected'>
-	<returnType: #OrderedCollection description: 'The newly created and located entities'>
+	<returnType: #Array description: 'The newly created and located entities'>
 	<doc: 'Create and answer a collection containing the specified number of entities of the given class.
 
 Each entity is created using #newEntity: and then placed on a randomly selected cell that satisfies the given constraint. The constraint block is evaluated on candidate cells and must answer true for a cell to be eligible.
@@ -879,20 +859,19 @@ Categories are defined by distinct values of the specified attribute. A value cl
 CMModel >> entities [
 
 	<api>
-	<returnType: #CMGroup description:
+	<returnType: #Array description:
 	'All entities currently living in the model'>
 	<doc:
-	'Answer a group of all entities living in the model, including agents, cells, aggregates, and any other subclasses of CMEntity.
+	'Answer a new array with all entities living in the model, including agents, cells, aggregates, and any other subclasses of CMEntity.
 
 This method is useful when performing operations on all entities regardless of their specific type.'>
 	<example: 'self entities'>
 	<example: 'self entities size'>
 	<example: 'self entities do: [ :each | each step ]'>
 	<seeAlso:
-	#( entitiesOfClass: allEntitiesOfClass: #'@@' #'@@?' agents cells )>
-	^ CMGroup withAll:
-		  (self class allEntityClasses flatCollect: [ :each |
-			   self entitiesOfClass: each ])
+	#( entitiesOfClass: allEntitiesOfClass: #'@@' agents cells )>
+	^ (self class allEntityClasses flatCollect: [ :each |
+		   self entitiesOfClass: each ]) asArray
 ]
 
 { #category : 'accessing - entities' }
@@ -901,10 +880,10 @@ CMModel >> entitiesOfClass: aClass [
 	<api>
 	<argument: #aClass type: #Class description:
 	'The entity class to retrieve. Must be a subclass of #CMEntity'>
-	<returnType: #CMGroup description:
+	<returnType: #Array description:
 	'The living entities that are direct instances of the specified class'>
 	<doc:
-	'Answer the living entities of the given class registered in this model, as a group: entities born afterwards are not in it, and a loop over it skips the entities that die before their turn, so you can kill entities while looping over it.
+	'Answer a new array with the entities of the given class that live in this model now. It does not change when entities die or are born afterwards, so you can kill entities while looping over it. To give turns to entities, use askAll:toDo: instead: it skips those that died in the meantime.
 
 Use this method to retrieve all instances of the specified class that were created by the model. The answer may contain agents, cells, or any other type of entity depending on the class provided.
 
@@ -916,7 +895,7 @@ Unlike #allEntitiesOfClass:, this method does not include instances of subclasse
 	| population |
 	population := self populationOf: aClass.
 	population removeAllSuchThat: [ :each | each isDead ].
-	^ CMGroup withAll: population
+	^ population asArray
 ]
 
 { #category : 'utilities - space metrics' }
@@ -1011,9 +990,9 @@ CMModel >> instanceSideParameters [
 CMModel >> links [
 
 	<api>
-	<returnType: #CMGroup description: 'All links in the model'>
+	<returnType: #Array description: 'All links in the model'>
 	<doc:
-	'Answer a group of all links currently living in the model, of every class. Use this method when you need to iterate over all links regardless of their class. Use entitiesOfClass: to get the links of one class.'>
+	'Answer a new array with all links currently living in the model, of every class. Use this method when you need to iterate over all links regardless of their class. Use entitiesOfClass: to get the links of one class.'>
 	<example: 'self links size'>
 	<example: 'self links do: [ :link | link deteriorate ]'>
 	<seeAlso: #( agents cells entitiesOfClass: newEntity:from:to: )>
@@ -1466,7 +1445,7 @@ CMModel >> stepAsynchronously [
 	<api>
 	<doc: 'Purpose: To active the transition function and to update asynchronously a cellular automata'>
 	
-	self cells do: [ :each | 
+	self askInOrder: self cells toDo: [ :each | 
 		each newState.
 		each updateState ]
 ]
@@ -1485,8 +1464,8 @@ CMModel >> stepSynchronously [
 	<doc: 'Purpose: To active the transition function and to update synchronously a cellular automata
 Example: See the mosdels Conway http://cormas.cirad.fr/en/applica/conway.htm or Fire http://cormas.cirad.fr/en/applica/fireautomata.htm'>
 	
-	self cells do: [:a | a newState].
-	self cells do: [:a | a updateState]
+	self askInOrder: self cells toDo: #newState.
+	self askInOrder: self cells toDo: #updateState
 ]
 
 { #category : 'deprecated' }

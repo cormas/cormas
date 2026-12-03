@@ -53,7 +53,7 @@ TCMNetworkMember >> addNetwork: aNetwork [
 TCMNetworkMember >> allNetworks [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The networks containing this link or network, directly or through other networks'>
 	<doc:
 	'Answer a new collection with the networks that contain this link or network, at any depth. Each one appears once: first the networks directly containing it, in the order it joined them, and then the networks containing those.'>
@@ -61,11 +61,11 @@ TCMNetworkMember >> allNetworks [
 	<example: 'self allNetworks size'>
 	<seeAlso: #( networks networksOfClass: )>
 	| all |
-	all := self networks.
+	all := self networks asOrderedCollection.
 	self networks do: [ :each | all addAll: each allNetworks ].
 	^ all
 		  removeDuplicates;
-		  yourself
+		  asArray
 ]
 
 { #category : 'networks - private' }
@@ -86,7 +86,7 @@ TCMNetworkMember >> leaveAllNetworks [
 TCMNetworkMember >> networks [
 
 	<api>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The networks directly containing this link or network'>
 	<doc:
 	'Answer a new collection with the networks that directly contain this link or network, in the order it joined them. A network that contains it only through another network is not included.'>
@@ -94,8 +94,8 @@ TCMNetworkMember >> networks [
 	<example: 'self networks size'>
 	<seeAlso: #( allNetworks networksOfClass: )>
 	^ networks
-		  ifNil: [ OrderedCollection new ]
-		  ifNotNil: [ networks copy ]
+		  ifNil: [ Array new ]
+		  ifNotNil: [ networks asArray ]
 ]
 
 { #category : 'networks' }
@@ -104,7 +104,7 @@ TCMNetworkMember >> networksOfClass: aNetworkClass [
 	<api>
 	<argument: #aNetworkClass type: #Class description:
 	'The class of the networks to answer. Its subclasses are included'>
-	<returnType: #OrderedCollection description:
+	<returnType: #Array description:
 	'The networks of the given class directly containing this link or network'>
 	<doc:
 	'Answer a new collection with the networks of the given class, or of its subclasses, that directly contain this link or network, in the order it joined them.'>

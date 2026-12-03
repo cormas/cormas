@@ -261,7 +261,7 @@ CMMockModel >> perspectiveHiddenCows [
 { #category : 'control' }
 CMMockModel >> step [
 	<control>
-	(self @@? CMMockAnimal) do: #step.
+	self askAll: CMMockAnimal toDo: #step.
 	self stepSynchronously.
 ]
 

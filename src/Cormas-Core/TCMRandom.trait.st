@@ -80,10 +80,10 @@ TCMRandom >> selectRandomlyFrom: aCollection [
 { #category : 'random' }
 TCMRandom >> selectRandomlyFrom: aCollection size: anInteger [
 	<api>
-	<doc: 'Returns a subcollection randomly built from a collection (an item may be selected only once). If the collection is empty, or if the collection size is lower than the subcollection size, its returns aCollection randomly mixed.'>
+	<doc: 'Returns a new array with anInteger elements of aCollection picked at random, each at most once. If aCollection has fewer elements than that, returns all of them randomly mixed.'>
 	
 	| randomCollection |
-	anInteger < 1 ifTrue: [ ^ OrderedCollection new ].
+	anInteger < 1 ifTrue: [ ^ Array new ].
 	
 	randomCollection := self shuffled: aCollection.
 	randomCollection size <= anInteger ifTrue: [ ^ randomCollection ].
@@ -95,6 +95,6 @@ TCMRandom >> shuffled: aCollection [
 
 	<api>
 	<doc:
-	'Returns a copy of aCollection randomly mixed, of the same kind: the copy of a group, such as the answer of @@ or entitiesOfClass:, is a group, so a loop over it skips the entities that die before their turn. aCollection must be sequenceable: convert a Set or an Interval with asArray first.'>
-	^ aCollection shuffledBy: self randomNumberGenerator
+	'Returns a new array with the elements of aCollection randomly mixed. To give turns to entities in random order, use askAll:toDo: instead: it skips those that die before their turn.'>
+	^ aCollection asArray shuffledBy: self randomNumberGenerator
 ]
