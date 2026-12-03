@@ -5,7 +5,7 @@ To use me, create a subclass of me in your model, as with cells and agents.
 
 ## Responsibility:
 
-- Connect exactly two different things that exist in the model, such as cells, agents or aggregates, alive or dead.
+- Connect exactly two different things that exist in the model, such as cells, agents or aggregates, and are alive.
 - Know my two ends, and tell the other end from one of them.
 - Tell whether I have a direction. By default I go from my first end to my second one.
 
@@ -40,7 +40,7 @@ My ends never change. To connect something else, kill me and create a new link.
 
 An undirected link still has a `from` and a `to`, which are just the order given at creation.
 
-I do not know whether my ends are alive. I am removed when one of them is removed from the model, by any route, and not before. I have no dead state: `isDead` only answers false because the model asks it of every entity.
+I cannot exist without both of my ends, so I die at once when one of them dies.
 "
 Class {
 	#name : 'CMLink',

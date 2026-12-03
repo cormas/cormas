@@ -55,7 +55,7 @@ I store nothing about the shape of my links. Anything about their shape is worke
 
 I am never drawn as an element of my own: only my links are drawn, each once, so that I add nothing to the cost of the view. The container wins over what it contains: a city over its streets, and a street over its roads.
 
-I have no dead state: `isDead` only answers false because the model asks it of every entity. A link that is removed from the model leaves me at that moment, so I never hold a removed link unless it was added after its removal, which is not checked.
+A link or a network leaves me at once when it dies, and a dead one cannot be added, so all my members are alive.
 "
 Class {
 	#name : 'CMNetwork',

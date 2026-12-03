@@ -5,12 +5,12 @@ I give an entity the ability to be an end of a link, and to answer questions abo
 
 - Know the links that have this entity at one of their ends.
 - Answer what those links reach, one step away or by following them all the way.
-- Remove those links when this entity is removed from the model.
+- Kill those links when this entity dies, because a link cannot exist without both of its ends.
 
 ## Collaborators:
 
 - `CMLink`: tells me when it starts and stops connecting me, and tells me which way it goes.
-- `CMModel`: tells me when I have been removed.
+- `CMAgent` and `CMSpatialEntity`: use me, and kill my links when they die.
 - `CMNetwork`: tells me which links it includes, for the forms limited to a network.
 
 ## Public API and Key Messages
@@ -36,7 +36,7 @@ cellA nextEntitiesIn: mainStreet
 
 ### Implementation Points
 
-There is one list of links, filtered when asked, so that a direction that changes cannot leave stale lists. Every query answers a new collection, because links can be removed while a modeler loops over them.
+There is one list of links, filtered when asked, so that a direction that changes cannot leave stale lists. Every query answers a new collection, because links can die while a modeler loops over them.
 "
 Trait {
 	#name : 'TCMLinkable',
@@ -64,7 +64,7 @@ TCMLinkable >> allDownstreamEntities [
 	<doc:
 	'Answer a new collection with all the entities that can be reached from this one by following outgoing links repeatedly. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways.
 
-This follows every kind of link, so adding a new link class to a model changes the answer. Use allDownstreamEntitiesLinkedBy: to follow only one kind. Dead entities appear and are followed until they are removed from the model.'>
+This follows every kind of link, so adding a new link class to a model changes the answer. Use allDownstreamEntitiesLinkedBy: to follow only one kind.'>
 	<example: 'self allDownstreamEntities'>
 	<seeAlso: #( allDownstreamEntitiesLinkedBy:
 	   allUpstreamEntities allLinkedEntities nextEntities allDownstreamLinks )>
@@ -80,7 +80,7 @@ TCMLinkable >> allDownstreamEntitiesIn: aNetwork [
 	<returnType: #Array description:
 	'All the entities that can be reached following the direction of links inside the given network'>
 	<doc:
-	'Answer a new collection with all the entities that can be reached from this one by following outgoing links inside the given network, at any depth, repeatedly. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways. Two rivers of one class that cross stay separate, unlike with allDownstreamEntitiesLinkedBy:. Dead entities appear and are followed until they are removed from the model.'>
+	'Answer a new collection with all the entities that can be reached from this one by following outgoing links inside the given network, at any depth, repeatedly. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways. Two rivers of one class that cross stay separate, unlike with allDownstreamEntitiesLinkedBy:.'>
 	<example: 'self allDownstreamEntitiesIn: river'>
 	<example:
 	'(self allDownstreamEntitiesIn: river) do: [ :cell | cell receivePollution: amount ]'>
@@ -98,7 +98,7 @@ TCMLinkable >> allDownstreamEntitiesLinkedBy: aLinkClass [
 	<returnType: #Array description:
 	'All the entities that can be reached following the direction of links of the given class'>
 	<doc:
-	'Answer a new collection with all the entities that can be reached from this one by following outgoing links of the given class, or of its subclasses, repeatedly. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways. Dead entities appear and are followed until they are removed from the model.'>
+	'Answer a new collection with all the entities that can be reached from this one by following outgoing links of the given class, or of its subclasses, repeatedly. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways.'>
 	<example: 'self allDownstreamEntitiesLinkedBy: River'>
 	<example:
 	'(self allDownstreamEntitiesLinkedBy: River) do: [ :cell | cell receivePollution: amount ]'>
@@ -176,7 +176,7 @@ TCMLinkable >> allEntitiesLinkedBy: aLinkClass [
 	<returnType: #Array description:
 	'All the other entities reachable from this entity through links of the given class'>
 	<doc:
-	'Answer a new collection with all the entities that can be reached from this one by following links of the given class, or of its subclasses, repeatedly, ignoring their direction. The entity itself is not included. Each entity appears once, the nearest first. Dead entities appear and are followed until they are removed from the model.'>
+	'Answer a new collection with all the entities that can be reached from this one by following links of the given class, or of its subclasses, repeatedly, ignoring their direction. The entity itself is not included. Each entity appears once, the nearest first.'>
 	<example: 'self allEntitiesLinkedBy: River'>
 	<seeAlso: #( allLinkedEntities allDownstreamEntitiesLinkedBy:
 	   allUpstreamEntitiesLinkedBy: entitiesLinkedBy: allLinksOfClass: )>
@@ -193,7 +193,7 @@ TCMLinkable >> allLinkedEntities [
 	<doc:
 	'Answer a new collection with all the entities that can be reached from this one by following links repeatedly, ignoring their direction. The entity itself is not included. Each entity appears once, the nearest first.
 
-This follows every kind of link, so adding a new link class to a model changes the answer. Use allEntitiesLinkedBy: to follow only one kind. Dead entities appear and are followed until they are removed from the model.'>
+This follows every kind of link, so adding a new link class to a model changes the answer. Use allEntitiesLinkedBy: to follow only one kind.'>
 	<example: 'self allLinkedEntities'>
 	<seeAlso:
 	#( allEntitiesLinkedBy: allDownstreamEntities allUpstreamEntities
@@ -210,7 +210,7 @@ TCMLinkable >> allLinkedEntitiesIn: aNetwork [
 	<returnType: #Array description:
 	'All the other entities reachable from this entity through links inside the given network'>
 	<doc:
-	'Answer a new collection with all the entities that can be reached from this one by following links inside the given network, at any depth, repeatedly, ignoring their direction. The entity itself is not included. Each entity appears once, the nearest first. Dead entities appear and are followed until they are removed from the model.'>
+	'Answer a new collection with all the entities that can be reached from this one by following links inside the given network, at any depth, repeatedly, ignoring their direction. The entity itself is not included. Each entity appears once, the nearest first.'>
 	<example: 'self allLinkedEntitiesIn: river'>
 	<seeAlso:
 	#( allLinkedEntities allEntitiesLinkedBy: allDownstreamEntitiesIn:
@@ -282,7 +282,7 @@ TCMLinkable >> allUpstreamEntities [
 	<doc:
 	'Answer a new collection with all the entities from which this one can be reached by following links in their direction. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways.
 
-This follows every kind of link, so adding a new link class to a model changes the answer. Use allUpstreamEntitiesLinkedBy: to follow only one kind. Dead entities appear and are followed until they are removed from the model.'>
+This follows every kind of link, so adding a new link class to a model changes the answer. Use allUpstreamEntitiesLinkedBy: to follow only one kind.'>
 	<example: 'self allUpstreamEntities'>
 	<seeAlso: #( allUpstreamEntitiesLinkedBy:
 	   allDownstreamEntities allLinkedEntities previousEntities
@@ -299,7 +299,7 @@ TCMLinkable >> allUpstreamEntitiesIn: aNetwork [
 	<returnType: #Array description:
 	'All the entities that can reach this one following the direction of links inside the given network'>
 	<doc:
-	'Answer a new collection with all the entities from which this one can be reached by following links inside the given network, at any depth, in their direction. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways. Two rivers of one class that cross stay separate, unlike with allUpstreamEntitiesLinkedBy:. Dead entities appear and are followed until they are removed from the model.'>
+	'Answer a new collection with all the entities from which this one can be reached by following links inside the given network, at any depth, in their direction. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways. Two rivers of one class that cross stay separate, unlike with allUpstreamEntitiesLinkedBy:.'>
 	<example: 'self allUpstreamEntitiesIn: river'>
 	<seeAlso: #( allUpstreamEntities allUpstreamEntitiesLinkedBy:
 	   allDownstreamEntitiesIn: allLinkedEntitiesIn: previousEntitiesIn: allUpstreamLinksIn: )>
@@ -316,7 +316,7 @@ TCMLinkable >> allUpstreamEntitiesLinkedBy: aLinkClass [
 	<returnType: #Array description:
 	'All the entities that can reach this one following the direction of links of the given class'>
 	<doc:
-	'Answer a new collection with all the entities from which this one can be reached by following links of the given class, or of its subclasses, in their direction. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways. Dead entities appear and are followed until they are removed from the model.'>
+	'Answer a new collection with all the entities from which this one can be reached by following links of the given class, or of its subclasses, in their direction. Each entity appears once, the nearest first, and the entity itself is not included, even if a cycle leads back to it. Undirected links are followed both ways.'>
 	<example: 'self allUpstreamEntitiesLinkedBy: River'>
 	<seeAlso: #( allUpstreamEntities allDownstreamEntitiesLinkedBy:
 	   allEntitiesLinkedBy: previousEntitiesLinkedBy:
@@ -441,7 +441,7 @@ TCMLinkable >> entitiesLinkedBy: aLinkClass [
 	<returnType: #Array description:
 	'The entities directly linked to this one by links of the given class, in either direction'>
 	<doc:
-	'Answer a new collection with the entities at the other end of the links of the given class, or of its subclasses, in either direction. Each entity appears once, in the order its first link was created. Dead entities appear until they are removed from the model.'>
+	'Answer a new collection with the entities at the other end of the links of the given class, or of its subclasses, in either direction. Each entity appears once, in the order its first link was created.'>
 	<example: 'self entitiesLinkedBy: Trust'>
 	<seeAlso:
 	#( linkedEntities nextEntitiesLinkedBy: previousEntitiesLinkedBy:
@@ -536,7 +536,7 @@ TCMLinkable >> linkedEntities [
 	<doc:
 	'Answer a new collection with the entities at the other end of the links of this entity, in either direction. Each entity appears once, in the order its first link was created.
 
-This follows every kind of link, so adding a new link class to a model changes the answer. Use entitiesLinkedBy: to follow only one kind. Dead entities appear until they are removed from the model.'>
+This follows every kind of link, so adding a new link class to a model changes the answer. Use entitiesLinkedBy: to follow only one kind.'>
 	<example: 'self linkedEntities'>
 	<seeAlso:
 	#( entitiesLinkedBy: nextEntities previousEntities allLinkedEntities
@@ -553,7 +553,7 @@ TCMLinkable >> linkedEntitiesIn: aNetwork [
 	<returnType: #Array description:
 	'The entities directly linked to this one by links inside the given network, in either direction'>
 	<doc:
-	'Answer a new collection with the entities at the other end of the links inside the given network, at any depth, in either direction. Each entity appears once, in the order its first link was created. Dead entities appear until they are removed from the model.'>
+	'Answer a new collection with the entities at the other end of the links inside the given network, at any depth, in either direction. Each entity appears once, in the order its first link was created.'>
 	<example: 'self linkedEntitiesIn: river'>
 	<seeAlso:
 	#( linkedEntities entitiesLinkedBy: nextEntitiesIn: previousEntitiesIn:
@@ -630,7 +630,7 @@ TCMLinkable >> nextEntities [
 	<doc:
 	'Answer a new collection with the entities that the outgoing links of this entity lead to, one step away. Each entity appears once, in the order its first link was created.
 
-This follows every kind of link, so adding a new link class to a model changes the answer. Use nextEntitiesLinkedBy: to follow only one kind. Dead entities appear until they are removed from the model.'>
+This follows every kind of link, so adding a new link class to a model changes the answer. Use nextEntitiesLinkedBy: to follow only one kind.'>
 	<example: 'self nextEntities'>
 	<seeAlso: #( nextEntitiesLinkedBy: previousEntities linkedEntities
 	   allDownstreamEntities outgoingLinks )>
@@ -646,7 +646,7 @@ TCMLinkable >> nextEntitiesIn: aNetwork [
 	<returnType: #Array description:
 	'The entities that the links inside the given network lead to'>
 	<doc:
-	'Answer a new collection with the entities that the outgoing links inside the given network, at any depth, lead to, one step away. Each entity appears once, in the order its first link was created. Dead entities appear until they are removed from the model.'>
+	'Answer a new collection with the entities that the outgoing links inside the given network, at any depth, lead to, one step away. Each entity appears once, in the order its first link was created.'>
 	<example: 'self nextEntitiesIn: river'>
 	<seeAlso: #( nextEntities nextEntitiesLinkedBy: previousEntitiesIn:
 	   linkedEntitiesIn: outgoingLinksIn: )>
@@ -662,7 +662,7 @@ TCMLinkable >> nextEntitiesLinkedBy: aLinkClass [
 	<returnType: #Array description:
 	'The entities that the links of the given class lead to'>
 	<doc:
-	'Answer a new collection with the entities that the outgoing links of the given class, or of its subclasses, lead to, one step away. Each entity appears once, in the order its first link was created. Dead entities appear until they are removed from the model.'>
+	'Answer a new collection with the entities that the outgoing links of the given class, or of its subclasses, lead to, one step away. Each entity appears once, in the order its first link was created.'>
 	<example: 'self nextEntitiesLinkedBy: River'>
 	<seeAlso:
 	#( nextEntities previousEntitiesLinkedBy: entitiesLinkedBy:
@@ -738,7 +738,7 @@ TCMLinkable >> previousEntities [
 	<doc:
 	'Answer a new collection with the entities that the incoming links of this entity come from, one step away. Each entity appears once, in the order its first link was created.
 
-This follows every kind of link, so adding a new link class to a model changes the answer. Use previousEntitiesLinkedBy: to follow only one kind. Dead entities appear until they are removed from the model.'>
+This follows every kind of link, so adding a new link class to a model changes the answer. Use previousEntitiesLinkedBy: to follow only one kind.'>
 	<example: 'self previousEntities'>
 	<seeAlso: #( previousEntitiesLinkedBy: nextEntities linkedEntities
 	   allUpstreamEntities incomingLinks )>
@@ -754,7 +754,7 @@ TCMLinkable >> previousEntitiesIn: aNetwork [
 	<returnType: #Array description:
 	'The entities whose links inside the given network lead to this entity'>
 	<doc:
-	'Answer a new collection with the entities that the incoming links inside the given network, at any depth, come from, one step away. Each entity appears once, in the order its first link was created. Dead entities appear until they are removed from the model.'>
+	'Answer a new collection with the entities that the incoming links inside the given network, at any depth, come from, one step away. Each entity appears once, in the order its first link was created.'>
 	<example: 'self previousEntitiesIn: river'>
 	<seeAlso: #( previousEntities previousEntitiesLinkedBy:
 	   nextEntitiesIn: linkedEntitiesIn: incomingLinksIn: )>
@@ -770,7 +770,7 @@ TCMLinkable >> previousEntitiesLinkedBy: aLinkClass [
 	<returnType: #Array description:
 	'The entities whose links of the given class lead to this entity'>
 	<doc:
-	'Answer a new collection with the entities that the incoming links of the given class, or of its subclasses, come from, one step away. Each entity appears once, in the order its first link was created. Dead entities appear until they are removed from the model.'>
+	'Answer a new collection with the entities that the incoming links of the given class, or of its subclasses, come from, one step away. Each entity appears once, in the order its first link was created.'>
 	<example: 'self previousEntitiesLinkedBy: River'>
 	<seeAlso:
 	#( previousEntities nextEntitiesLinkedBy: entitiesLinkedBy:

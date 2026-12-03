@@ -1,27 +1,45 @@
 "
-The root class of the entities of the models.
-The Id of each instance of the subclass is defined at the level of the class (it is not an OID) and reset at each simulation initialisation.
+I represent anything that lives in a model: an agent, a cell, an aggregate, a link or a network. I am the superclass of them all.
 
+To use me, create a subclass of one of my subclasses, such as `CMAgent` or `CMCell`, and let the model create its instances.
 
-Subclasses must implement the following messages:
-	Instance protocol:
-		init
-			initId
-	Class protocol:
-		accessing
-			CurrentId
+## Responsibility:
 
+- Know who I am: my id, numbered within my class and never reused during a run.
+- Know whether I am dead, and leave the model at once when I die.
+- Give turns to the entities I have been given, such as my neighbours.
 
-Instance Variables:
-	id	<Integer>  The Id of each instance of the subclass is defined at the level of the class (it is not an OID) and reset at each simulation initialisation.
-	flag	<Boolean>  Used to perform some processes
-	request	<OrderedCollection>  Each element is an array made of three items: <Symbol> <Number> <Entity>. The first item is the name ot the common-pool resource stored by the entity, the second one is a quantity of CPR, the last one is the requester (an instance of Entity) of that amount of CPR
+## Collaborators:
 
+- `CMModel`: creates me, gives me my id and knows all the living entities.
+- `CMDeadEntityError`: signalled when something tries to kill me again or to put me back into the model after my death.
+- `TCMAsking`: gives me the `ask...` messages. I can only ask a collection, because only the model knows all the entities of a class.
+- `TCMRandom`: gives me random choices drawn from the generator of the simulation.
 
-Class Instance Variables:
-	isGeneric	<Boolean>  comment
-	image	<Image>  of the entity
-	activeProbes	<OrderedCollection>  ex: OrderedCollection (#isAlive)
+## Public API and Key Messages
+
+- `CMModel>>newEntity:` creates me.
+- `die` ends my life, and `isDead` tells whether it has ended. To change what dying means, override `die` and send `super die` first.
+- `askAll:toDo:`, `askInOrder:toDo:` and `askOneOf:toDo:` give turns to the entities of a collection.
+
+```
+Sheep >> step
+
+	self move.
+	energy <= 0 ifTrue: [ ^ self die ].
+	self reproduce
+```
+
+## Internal Representation
+
+- `id`: an Integer.
+- `isDead`: a Boolean.
+- `cormasModel`: the `CMModel` I live in, or nil if I was created on my own.
+- `context`: the simulation context, which holds the random generator and the current time step.
+
+### Implementation Points
+
+After my death I stay an ordinary object: whoever kept a reference to me can still read me. My methods still run, so a method that sends `self die` continues after it. Write `^ self die`, or send `die` last.
 "
 Class {
 	#name : 'CMEntity',
@@ -263,9 +281,12 @@ CMEntity >> die [
 
 The entity stays an ordinary object: it is readable, isDead answers true and it prints (dead). Putting it back on the grid or into a link, network, aggregate or population, or killing it again, signals CMDeadEntityError.
 
+The method that sends die continues after it, and Cormas does not stop what a dead entity does to others, such as giving birth. When an entity ends its own life, write ^ self die, or send die last.
+
 To change what dying means, override die and send super die first.'>
 	<example: 'sheep die'>
 	<example: 'road die'>
+	<example: 'energy <= 0 ifTrue: [ ^ self die ]'>
 	<seeAlso: #( isDead leave )>
 	self assertAliveTo: 'die'.
 	isDead := true

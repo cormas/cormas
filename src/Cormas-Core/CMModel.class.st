@@ -1,35 +1,50 @@
 "
-CormasModel is one of the main class of Cormas. It is the super class of your model class.
+I represent the world of a simulation: the grid and all the entities that live on it or outside it. I create the entities, and I decide who acts at each step.
 
-When you create a new model in Cormas (ex: MyModel), a sub class of CormasModel is created; its name is the name of your model. 
-For example:
-CormasNS.Models.MyModel defineClass: #MyModel
-	superclass: #{CormasNS.Kernel.CormasModel}
-	indexedType: #none
-	private: false
-	instanceVariableNames: ''
-	classInstanceVariableNames: ''
-	imports: ''
-	category: 'MyModelCategory'  
-This class allows to initiate a simulation and to schedule it.
-Your subclass will contain attributs like 'theCells' for example which are OrderedCollections storing the instances of your entities.
+To use me, create a subclass of me with its own init, control and probe methods.
 
-Instance Variables
-	activeControl	<Symbol>	it memorizes the name of the control method that have been selected by the user (ex: #stepSynchronously)
-	activeInit	<Symbol>	it memorizes the name of the control method that have been selected by the user (ex: #init)
-	channel	<Channel>	a channel for messages communication
-	data	<Dictionary of Dictionaries>	It stocks the values of the probes selected by the user.
-			The key of the first Dictionary is the name of the class contzining the probes. This key 			points to another Dictionary. Each key of this second dictionary is the name of the probe; 			it points to a List of values of the probe.
-			(ex: 
-			Dictionary (#Conway->Dictionary (#alive->List () 
-											 #dead->List () ) 
-					    #Cell->Dictionary (#isAlive->Dictionary () ) )
-	periodicity	<Integer>	It may be used into the step method by calling 'testPeriod' : it tests if the timeStep is at the begining of the periodicity
-	simManager	<SimulationsManager>	see description of SimManager
-	spaceModel	<SpaceModel>	see description of SpaceModel
-	timeStep	<Integer>	describes the current time step
+## Responsibility:
 
+- Create the grid and the entities.
+- Know all the living entities, and answer them by class.
+- Give turns to the entities at each step.
 
+## Collaborators:
+
+- `CMEntity`: the entities I create. A dead one is in none of my answers.
+- `CMSpaceModel`: the grid of cells.
+- `CMSimulation`: initialises me, runs my steps and records my probes.
+- `TCMAsking`: gives me the `ask...` messages. I can ask a class as well as a collection.
+- `TCMRandom`: gives me random choices drawn from the generator of the simulation.
+
+## Public API and Key Messages
+
+- `newEntity:`, `newEntity:locatedAt:` and `newEntity:from:to:` create entities.
+- `@@` answers the living entities of a class and its subclasses, and `entitiesOfClass:` those of the class only.
+- `entities`, `cells`, `agents` and `links` answer the living entities of each kind.
+- `askAll:toDo:`, `askInOrder:toDo:` and `askOneOf:toDo:` give turns to entities.
+- Methods with the pragma `<init>` prepare a simulation, those with `<control>` run a step, and those with `<probe>` measure something at each step.
+
+```
+SheepModel >> step
+
+	<control>
+	self askAll: Sheep toDo: #step.
+	self askAll: Wolf toDo: #step
+```
+
+## Internal Representation
+
+- `entities`: a Dictionary from each entity class to its population.
+- `entityIds`: the last id given in each class.
+- `spaceModel`: the `CMSpaceModel`.
+- `cellClass` and `agentClasses`: the classes of my cells and of my agents.
+- `areAgentsCenteredInCells`: whether agents are drawn at the centre of their cell or scattered in it.
+- `context`: the simulation context, which holds the random generator and the current time step.
+
+### Implementation Points
+
+Every answer is a new `Array` of the entities living at that moment. It does not change when entities die or are born afterwards, so entities can be killed while looping over it.
 "
 Class {
 	#name : 'CMModel',
@@ -380,9 +395,10 @@ CMModel >> @@ aClass [
 	'Answer a new array with all living entities of the given class and its subclasses.
 This method is a convenient shortcut for `#allEntitiesOfClass:` and can be used to write concise model code.'>
 	<example: 'self @@ Farmer'>
-	<example: '(self @@ Plot) do: #growCarrots'>
+	<example: '(self @@ Farmer) size'>
+	<example: 'self askAll: Farmer toDo: #step'>
 	<seeAlso:
-	#( allEntitiesOfClass: entitiesOfClass: entities agents cells )>
+	#( askAll:toDo: allEntitiesOfClass: entitiesOfClass: entities agents cells )>
 	^ self allEntitiesOfClass: aClass
 ]
 
@@ -415,7 +431,7 @@ CMModel >> agents [
 	'Answer a new array with all agents currently living in the model. Use this method when you need to iterate over all agents regardless of their class.'>
 	<example: 'self agents size'>
 	<example: 'self askAll: self agents toDo: #step'>
-	<seeAlso: #( cells entitiesOfClass: #'@@' )>
+	<seeAlso: #( askAll:toDo: cells entitiesOfClass: #'@@' )>
 	^ (self agentClasses flatCollect: [ :eachClass |
 		   self entitiesOfClass: eachClass ]) asArray
 ]
@@ -435,7 +451,7 @@ Unlike #entitiesOfClass:, which only returns direct instances of the specified c
 
 For example, if Forager has two subclasses, RestrainedForager and UnrestrainedForager, then `self allEntitiesOfClass: Forager` will return instances of both subclasses.'>
 	<example: 'self allEntitiesOfClass: Forager'>
-	<seeAlso: #( entitiesOfClass: #'@@' entities agents cells )>
+	<seeAlso: #( askAll:toDo: entitiesOfClass: #'@@' entities agents cells )>
 	^ (aClass withAllSubclasses flatCollect: [ :eachClass |
 		   self entitiesOfClass: eachClass ]) asArray
 ]
@@ -519,9 +535,9 @@ CMModel >> cells [
 	<returnType: #Array description: 'All cells in the model'>
 	<doc: 'Answer a new array with all cells in the spatial grid.'>
 	<example: 'self cells size'>
-	<example: 'self cells do: [ :cell | cell step ]'>
+	<example: 'self askAll: self cells toDo: #step'>
 	<example: '(self cells collect: #biomass) sum'>
-	<seeAlso: #( agents entitiesOfClass: #'@@' )>
+	<seeAlso: #( askAll:toDo: agents entitiesOfClass: #'@@' )>
 	^ self entitiesOfClass: self cellClass
 ]
 
@@ -867,9 +883,9 @@ CMModel >> entities [
 This method is useful when performing operations on all entities regardless of their specific type.'>
 	<example: 'self entities'>
 	<example: 'self entities size'>
-	<example: 'self entities do: [ :each | each step ]'>
+	<example: 'self askAll: self entities toDo: #step'>
 	<seeAlso:
-	#( entitiesOfClass: allEntitiesOfClass: #'@@' agents cells )>
+	#( askAll:toDo: entitiesOfClass: allEntitiesOfClass: #'@@' agents cells )>
 	^ (self class allEntityClasses flatCollect: [ :each |
 		   self entitiesOfClass: each ]) asArray
 ]
@@ -891,7 +907,7 @@ Unlike #allEntitiesOfClass:, this method does not include instances of subclasse
 	<example: 'self entitiesOfClass: Farmer'>
 	<example: 'self entitiesOfClass: Plot'>
 	<example: '(self entitiesOfClass: Farmer) size'>
-	<seeAlso: #( allEntitiesOfClass: #'@@' entities agents cells )>
+	<seeAlso: #( askAll:toDo: allEntitiesOfClass: #'@@' entities agents cells )>
 	| population |
 	population := self populationOf: aClass.
 	population removeAllSuchThat: [ :each | each isDead ].
@@ -994,8 +1010,8 @@ CMModel >> links [
 	<doc:
 	'Answer a new array with all links currently living in the model, of every class. Use this method when you need to iterate over all links regardless of their class. Use entitiesOfClass: to get the links of one class.'>
 	<example: 'self links size'>
-	<example: 'self links do: [ :link | link deteriorate ]'>
-	<seeAlso: #( agents cells entitiesOfClass: newEntity:from:to: )>
+	<example: 'self askAll: self links toDo: #deteriorate'>
+	<seeAlso: #( askAll:toDo: agents cells entitiesOfClass: newEntity:from:to: )>
 	^ self allEntitiesOfClass: CMLink
 ]
 
