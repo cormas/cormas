@@ -26,8 +26,8 @@ Class Instance Variables:
 Class {
 	#name : 'CMEntity',
 	#superclass : 'Object',
-	#traits : 'TCMRandom + TCMMath',
-	#classTraits : 'TCMRandom classTrait + TCMMath classTrait',
+	#traits : 'TCMRandom + TCMMath + TCMAsking',
+	#classTraits : 'TCMRandom classTrait + TCMMath classTrait + TCMAsking classTrait',
 	#instVars : [
 		'id',
 		'context',

@@ -8,6 +8,13 @@ Class >> concreteSubclasses [
 ]
 
 { #category : '*Cormas-Core' }
+Class >> entitiesAskedBy: anAsker [
+	"Private, used only by the ask messages of TCMAsking. Only the model understands allEntitiesOfClass:, so an entity cannot ask a class"
+
+	^ (anAsker allEntitiesOfClass: self) asArray
+]
+
+{ #category : '*Cormas-Core' }
 Class >> isCormasAgentClass [
 
 	^ false

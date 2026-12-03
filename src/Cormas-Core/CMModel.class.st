@@ -34,8 +34,8 @@ Instance Variables
 Class {
 	#name : 'CMModel',
 	#superclass : 'Object',
-	#traits : 'TCMRandom',
-	#classTraits : 'TCMRandom classTrait',
+	#traits : 'TCMRandom + TCMAsking',
+	#classTraits : 'TCMRandom classTrait + TCMAsking classTrait',
 	#instVars : [
 		'context',
 		'spaceModel',
