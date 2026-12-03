@@ -200,6 +200,22 @@ CMAskTest >> testAskingAClassAlsoAsksItsSubclasses [
 	self assert: (visited includes: goat)
 ]
 
+{ #category : 'tests - cellular automata' }
+CMAskTest >> testAsynchronousStepUpdatesEachCellOnceInRandomOrder [
+
+	| statesBefore nextNumber |
+	model cells do: [ :each | each initDead ].
+	self resetRandomSeed.
+	model shuffled: model cells.
+	nextNumber := model random.
+	self resetRandomSeed.
+
+	model stepAsynchronously.
+
+	self assert: (model cells allSatisfy: [ :each | each isAliveCell ]).
+	self assert: model random equals: nextNumber
+]
+
 { #category : 'tests - turns' }
 CMAskTest >> testCollectionCanChangeWhileItsEntitiesGetTurns [
 
@@ -272,4 +288,19 @@ CMAskTest >> testSymbolsWorkAsConditionAndAction [
 	self
 		assert: (cows select: [ :each | each isDead ])
 		equals: { cows second }
+]
+
+{ #category : 'tests - cellular automata' }
+CMAskTest >> testSynchronousStepDrawsNoRandomNumbers [
+
+	| nextNumber |
+	model cells do: [ :each | each initDead ].
+	self resetRandomSeed.
+	nextNumber := model random.
+	self resetRandomSeed.
+
+	model stepSynchronously.
+
+	self assert: (model cells allSatisfy: [ :each | each isAliveCell ]).
+	self assert: model random equals: nextNumber
 ]

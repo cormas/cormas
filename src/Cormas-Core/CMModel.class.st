@@ -1443,9 +1443,9 @@ CMModel >> spaceModel: aSpaceModel [
 { #category : 'control' }
 CMModel >> stepAsynchronously [
 	<api>
-	<doc: 'Purpose: To active the transition function and to update asynchronously a cellular automata'>
+	<doc: 'Purpose: To active the transition function and to update asynchronously a cellular automata: each cell in turn, in random order, computes its new state and takes it at once, so the next cells see it'>
 	
-	self askInOrder: self cells toDo: [ :each | 
+	self askAll: self cells toDo: [ :each | 
 		each newState.
 		each updateState ]
 ]
