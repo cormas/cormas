@@ -1120,6 +1120,13 @@ CMWorkspace >> installClone: aClone of: anAddress [
 CMWorkspace >> installModelFrom: aString [
 	"Clone a version of a model into Models and install it. aString is the address of a git repository, with SSH or HTTPS, followed by a colon and a branch, a tag or a commit, such as 'https://github.com/owner/repository:v1.0.0'. On a branch, the model can be changed. At a tag or a commit, it is read-only, in its own folder. Ask before replacing a folder or a version that is installed. Raise a CMWorkspaceError when the version cannot be downloaded or installed"
 
+	self installModelFrom: aString if: [ :folder | true ]
+]
+
+{ #category : 'git' }
+CMWorkspace >> installModelFrom: aString if: aBlock [
+	"Do as installModelFrom:, but once the model is downloaded, install it only if aBlock answers true for its folder, which is a temporary one. Otherwise change nothing"
+
 	| address |
 	address := CMGitAddress fromString: aString.
 	self inTemporaryFolderOf: self modelsFolder do: [ :temporary |
@@ -1130,7 +1137,8 @@ CMWorkspace >> installModelFrom: aString [
 			clone isModel ifFalse: [
 					CMWorkspaceError signal:
 						address url , ' holds no model (no cormas.json)' ].
-			self installClone: clone of: address ]
+			(aBlock value: clone) ifTrue: [
+				self installClone: clone of: address ] ]
 ]
 
 { #category : 'installing' }

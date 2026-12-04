@@ -71,6 +71,45 @@ CMGitAddressTest >> testAddressWithoutAVersionRaisesAnError [
 ]
 
 { #category : 'tests' }
+CMGitAddressTest >> testHostOfAnAddress [
+
+	#( #( 'https://github.com/owner/repo:main'
+	      'github.com' ) #( 'git@github.com:owner/repo:main'
+	      'github.com' )
+	   #( 'ssh://git@host:2222/owner/repo:main'
+	      'host:2222' ) ) do: [ :each |
+			self
+				assert: (CMGitAddress fromString: each first) host
+				equals: each last ]
+]
+
+{ #category : 'tests' }
+CMGitAddressTest >> testIncompleteAddressHasAnEmptyVersion [
+
+	#( 'https://github.com/owner/repo' 'git@github.com:owner/repo'
+	   'https://github.com/owner/repo:' ) do: [ :each |
+			| address |
+			address := CMGitAddress fromIncompleteString: each.
+			self assertEmpty: address version.
+			self assert: address owner equals: 'owner'.
+			self assert: address repositoryName equals: 'repo' ]
+]
+
+{ #category : 'tests' }
+CMGitAddressTest >> testProtocolOfAnAddress [
+
+	self assert:
+		(CMGitAddress fromString: 'https://host/owner/repo:main') isHttps.
+	self assert:
+		(CMGitAddress fromString: 'git@host:owner/repo:main') isSsh.
+	self assert:
+		(CMGitAddress fromString: 'ssh://git@host/owner/repo:main') isSsh.
+	self deny:
+		(CMGitAddress fromString: 'file:///owner/repo:main') isHttps.
+	self deny: (CMGitAddress fromString: 'file:///owner/repo:main') isSsh
+]
+
+{ #category : 'tests' }
 CMGitAddressTest >> testSpacesAroundAnAddressAreIgnored [
 
 	self

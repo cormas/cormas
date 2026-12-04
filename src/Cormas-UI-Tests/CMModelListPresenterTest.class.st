@@ -39,6 +39,29 @@ CMModelListPresenterTest >> labelsOf: actions [
 	^ (actions collect: [ :each | each label ]) asArray
 ]
 
+{ #category : 'helpers' }
+CMModelListPresenterTest >> openMenus [
+
+	^ self currentWorld submorphs select: [ :each |
+		  each isKindOf: MenuMorph ]
+]
+
+{ #category : 'helpers' }
+CMModelListPresenterTest >> press: aPoint [
+	"Press the mouse button there and release it, through the hand, as Morphic decides what gets the events"
+
+	| hand |
+	hand := self currentWorld activeHand.
+	#( mouseDown 4 mouseUp 0 ) pairsDo: [ :type :buttons |
+			hand handleEvent: (MouseButtonEvent new
+					 setType: type
+					 position: aPoint
+					 which: 4
+					 buttons: buttons
+					 hand: hand
+					 stamp: Time millisecondClockValue) ]
+]
+
 { #category : 'running' }
 CMModelListPresenterTest >> setUp [
 
@@ -63,6 +86,27 @@ CMModelListPresenterTest >> testActionsOfAModelThatIsNotInstalled [
 		assert: (self labelsOf: (CMModelAction secondaryFor: entry))
 		equals: #( 'Export…' 'Open folder' 'Delete…' ).
 	self assert: (CMModelAction fixesFor: entry) isEmpty
+]
+
+{ #category : 'tests' }
+CMModelListPresenterTest >> testClickingElsewhereClosesTheMenuOfLoad [
+	"As when the modeler takes the title bar to drag the window"
+
+	self withLoadButtonDo: [ :load |
+			self press: load.
+			self press: load - (200 @ 0).
+			self assertEmpty: self openMenus ]
+]
+
+{ #category : 'tests' }
+CMModelListPresenterTest >> testClickingLoadAgainClosesItsMenu [
+
+	self withLoadButtonDo: [ :load |
+			self press: load.
+			self press: load.
+			self assertEmpty: self openMenus.
+			self press: load.
+			self assert: self openMenus size equals: 1 ]
 ]
 
 { #category : 'tests' }
@@ -102,6 +146,26 @@ CMModelListPresenterTest >> testInfoLineJoinsVersionCormasAndNote [
 	self
 		assert: presenter examples items first infoLine
 		equals: 'Made with Cormas 1.0 · Example: read-only'
+]
+
+{ #category : 'tests' }
+CMModelListPresenterTest >> testInstalledModelIsSelectedWhateverItsFolderIsNamed [
+	"A model installed from git is in a folder named after its repository and its version. The preview needs a baseline that is in the image: use the one of Cormas"
+
+	| folder |
+	self writeModelNamed: 'Cormas' in: workspace modelsFolder.
+	folder := workspace modelsFolder / 'cormas-model v1.0.0'.
+	workspace modelsFolder / 'Cormas' renameTo: folder basename.
+	(workspace instVarNamed: 'installed')
+		at: 'Cormas'
+		put:
+		(CMInstalledModel
+			 in: workspace
+			 baselineName: 'Cormas'
+			 folder: folder).
+	presenter updateEntries.
+	presenter selectInstalledModelNamed: 'Cormas'.
+	self assert: presenter preview entry folder location equals: folder
 ]
 
 { #category : 'tests' }
@@ -167,6 +231,19 @@ CMModelListPresenterTest >> testModelsAndExamplesAreListedApart [
 	self
 		assert: presenter examples items first state
 		equals: 'Downloaded'
+]
+
+{ #category : 'tests' }
+CMModelListPresenterTest >> testModelsAreLoadedFromAZipOrFromGitWithOneButton [
+
+	self withLoadButtonDo: [ :load |
+			self press: load.
+			self assert: self openMenus size equals: 1.
+			self
+				assert:
+					(self openMenus first items collect: [ :each |
+						 each contents asString ]) asArray
+				equals: #( 'From zip…' 'From Git…' ) ]
 ]
 
 { #category : 'tests' }
@@ -256,6 +333,20 @@ CMModelListPresenterTest >> testWindowFollowsTheWorkspaceThatReplacesItsOwn [
 			identicalTo: teaching.
 		self assert: presenter myModels items isEmpty ] ensure: [
 		CMWorkspace instVarNamed: 'current' put: previous ]
+]
+
+{ #category : 'helpers' }
+CMModelListPresenterTest >> withLoadButtonDo: aBlock [
+	"Open the window and evaluate aBlock with the center of the button Load on the screen"
+
+	| window button |
+	window := presenter open.
+	[
+		self currentWorld doOneCycle.
+		button := presenter myModels headerButtons last.
+		aBlock value: button adapter widget boundsInWorld center ] ensure: [
+			self openMenus do: [ :each | each delete ].
+			window close ]
 ]
 
 { #category : 'helpers' }

@@ -12,6 +12,7 @@ I am the Cormas models window: my models and the examples in two lists, and a pr
 - `CMWorkspace` does the work and announces `CMWorkspaceChanged`, which I listen to.
 - `CMModelTablePresenter` shows each list, and `CMModelPreviewPresenter` the selected model.
 - `CMModelListEntry` gives each row, and `CMModelAction` the actions that apply to it.
+- `CMGitInstallationPresenter` asks which model to install from git.
 - `CMNewModelPresenter` creates a model; `CMWorkspaceChooser` changes the workspace.
 - `UIManager` asks the modeler simple questions.
 
@@ -415,11 +416,20 @@ CMModelListPresenter >> initializePresenters [
 		            icon: #smallNew
 		            help: 'Create a new model in Models'
 		            do: [ self newModel ];
-		            addAction: 'From zip'
-		            icon: #smallOpen
-		            help:
-			            'Add a model from a zip file to Models and install it'
-		            do: [ self installFromZip ];
+		            addMenu: 'Load'
+		            help: 'Add a model to Models and install it'
+		            with: [ :menu |
+				            menu
+					            addItem: [ :item |
+							            item
+								            name: 'From zip…';
+								            icon: (self iconNamed: #smallOpen);
+								            action: [ self installFromZip ] ];
+					            addItem: [ :item |
+							            item
+								            name: 'From Git…';
+								            icon: (self iconNamed: #smallLoadProject);
+								            action: [ self installFromGit ] ] ];
 		            yourself.
 	examples := (self instantiate: CMModelTablePresenter)
 		            title: 'Examples';
@@ -458,6 +468,29 @@ CMModelListPresenter >> install: anEntry [
 	UIManager default
 		informUser: 'Installing ' , anEntry name , '…'
 		during: [ workspace install: anEntry folder ]
+]
+
+{ #category : 'actions' }
+CMModelListPresenter >> installFrom: anAddress [
+	"Download the model from git, install it if the user accepts the warning about its Cormas, and select it"
+
+	| baselineName |
+	UIManager default
+		informUser: 'Installing ' , anAddress , '…'
+		during: [
+				workspace installModelFrom: anAddress if: [ :folder |
+						baselineName := folder baselineName.
+						self confirmInstalling: folder ] ].
+	self updateEntries.
+	self selectInstalledModelNamed: baselineName
+]
+
+{ #category : 'actions' }
+CMModelListPresenter >> installFromGit [
+
+	CMGitInstallationPresenter new
+		installDo: [ :address | self installFrom: address ];
+		openModal
 ]
 
 { #category : 'actions' }
@@ -620,6 +653,17 @@ CMModelListPresenter >> selectEntryNamed: aName [
 	myModels unselectAll.
 	examples unselectAll.
 	preview show: nil
+]
+
+{ #category : 'actions' }
+CMModelListPresenter >> selectInstalledModelNamed: aBaselineName [
+	"Select the row of the folder a model is installed from, which may be one of its versions. Keep the selection when it is not installed"
+
+	myModels items
+		detect: [ :each |
+				each installedModel notNil and: [
+					each installedModel baselineName = aBaselineName ] ]
+		ifFound: [ :entry | myModels selectItem: entry ]
 ]
 
 { #category : 'updating' }

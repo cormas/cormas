@@ -118,6 +118,21 @@ CMGitInstallationTest >> testAFailureAfterReplacingNamesTheBackup [
 						 workspace backupsFolder files first fullName) ]
 ]
 
+{ #category : 'tests - questions' }
+CMGitInstallationTest >> testAModelThatIsRefusedOnceDownloadedChangesNothing [
+	"The model list warns about the Cormas a model was made with once it is downloaded, before anything changes"
+
+	| refused |
+	workspace
+		installModelFrom: 'file://' , forest location fullName , ':dev'
+		if: [ :folder |
+				refused := folder baselineName.
+				false ].
+	self assert: refused equals: 'Forest'.
+	self assertEmpty: self modelFolders.
+	self deny: (workspace isInstalled: 'Forest')
+]
+
 { #category : 'tests - failures' }
 CMGitInstallationTest >> testARepositoryThatCannotBeClonedRaisesAnError [
 
