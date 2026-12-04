@@ -48,6 +48,23 @@ CMModelFolderTest >> folderNamed: aString withCormasJson: aJsonString [
 		  withCormasJson: aJsonString
 ]
 
+{ #category : 'helpers' }
+CMModelFolderTest >> forestIn: aFolder withHead: aString [
+	"Make the model Forest in aFolder, with a git repository whose HEAD is aString"
+
+	| folder |
+	folder := self
+		          folderNamed: 'Forest'
+		          in: aFolder
+		          withCormasJson: '{ "baseline": "Forest" }'.
+	(folder / '.git') ensureCreateDirectory.
+	folder / '.git' / 'HEAD' writeStreamDo: [ :stream |
+			stream
+				nextPutAll: aString;
+				lf ].
+	^ CMModelFolder in: workspace at: folder
+]
+
 { #category : 'running' }
 CMModelFolderTest >> setUp [
 
@@ -97,6 +114,16 @@ CMModelFolderTest >> testCormasJsonWithoutBaselineRaisesAnError [
 ]
 
 { #category : 'tests' }
+CMModelFolderTest >> testExampleAtACommitIsNotAReadOnlyVersion [
+	"Examples have their own rule: the catalog chooses their version"
+
+	self deny: (self
+			 forestIn: workspace examplesFolder
+			 withHead: '35a5ea5957e1378f7afe9ebab39a6f33d871b901')
+			isReadOnlyVersion
+]
+
+{ #category : 'tests' }
 CMModelFolderTest >> testFolderWithCormasJsonIsAModel [
 
 	self folderNamed: 'Forest' withCormasJson: '{ "baseline": "Forest" }'.
@@ -113,7 +140,7 @@ CMModelFolderTest >> testFolderWithoutGitHasNoVersions [
 	folder := self folderNamed: 'Forest'.
 	self assert: folder tags isEmpty.
 	self assert: folder chosenVersion isNil.
-	self deny: folder isOldVersion
+	self deny: folder isReadOnlyVersion
 ]
 
 { #category : 'tests' }
@@ -222,6 +249,15 @@ CMModelFolderTest >> testMadeWithThatIsNotAVersionRaisesAnError [
 ]
 
 { #category : 'tests' }
+CMModelFolderTest >> testModelAtACommitIsReadOnly [
+
+	self assert: (self
+			 forestIn: workspace modelsFolder
+			 withHead: '35a5ea5957e1378f7afe9ebab39a6f33d871b901')
+			isReadOnlyVersion
+]
+
+{ #category : 'tests' }
 CMModelFolderTest >> testModelMadeWithANewerMinorOrAnotherMajorIsNotChecked [
 
 	self
@@ -249,6 +285,14 @@ CMModelFolderTest >> testModelMadeWithTheSameMajorAndNoNewerMinorIsChecked [
 ]
 
 { #category : 'tests' }
+CMModelFolderTest >> testModelOnABranchIsNotReadOnly [
+
+	self deny: (self
+			 forestIn: workspace modelsFolder
+			 withHead: 'ref: refs/heads/main') isReadOnlyVersion
+]
+
+{ #category : 'tests' }
 CMModelFolderTest >> testModelOneLevelDown [
 
 	self
@@ -257,6 +301,24 @@ CMModelFolderTest >> testModelOneLevelDown [
 		withCormasJson: '{ "baseline": "Forest" }'.
 	self deny: (self folderNamed: 'Forest') isModel.
 	self assert: (self folderNamed: 'Forest') hasModelOneLevelDown
+]
+
+{ #category : 'tests' }
+CMModelFolderTest >> testModelSwitchedToABranchIsNotReadOnlyAnyMore [
+	"As with git checkout in Terminal"
+
+	| forest head |
+	forest := self
+		          forestIn: workspace modelsFolder
+		          withHead: '35a5ea5957e1378f7afe9ebab39a6f33d871b901'.
+	self assert: forest isReadOnlyVersion.
+	head := forest location / '.git' / 'HEAD'.
+	head ensureDelete.
+	head writeStreamDo: [ :stream |
+			stream
+				nextPutAll: 'ref: refs/heads/main';
+				lf ].
+	self deny: forest isReadOnlyVersion
 ]
 
 { #category : 'tests' }

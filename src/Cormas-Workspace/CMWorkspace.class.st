@@ -416,9 +416,9 @@ CMWorkspace >> checkCanRename: anInstalledModel to: aNewName [
 			CMWorkspaceError signal: anInstalledModel baselineName
 				,
 				' is an example, which cannot be changed: make your own copy to rename it' ].
-	folder isOldVersion ifTrue: [
+	folder isReadOnlyVersion ifTrue: [
 			CMWorkspaceError signal: anInstalledModel baselineName
-				, ' is an old version, which cannot be changed' ].
+				, ' is a read-only version, which cannot be changed' ].
 	anInstalledModel isSaved ifFalse: [
 			CMWorkspaceError signal: anInstalledModel baselineName
 				, ' is not saved: reload it from its folder before renaming it' ]
@@ -574,7 +574,7 @@ CMWorkspace >> chooseVersion: aVersion of: anExample [
 
 { #category : 'code changes' }
 CMWorkspace >> classChanged: anAnnouncement [
-	"Save the class in every package the change affected: a method moved from one package to another changes both. A question about an old version learns which change it is about, so that it can show it again"
+	"Save the class in every package the change affected: a method moved from one package to another changes both. A question about a read-only version learns which change it is about, so that it can show it again"
 
 	[
 		anAnnouncement packagesAffected do: [ :each |
@@ -653,8 +653,8 @@ CMWorkspace >> commitOf: aVersion in: aRepository [
 						CMWorkspaceError signal:
 							(aVersion at: 'url') , ' has no branch ' , ref ] ].
 	commitId := [
-		            (aRepository repositoryHandle revparse:
-			             'refs/tags/' , ref , '^{commit}') id hexString ]
+	            (CMModelFolder in: self at: aRepository location)
+		            commitOfTag: ref ]
 		            on: Error
 		            do: [
 			            CMWorkspaceError signal:
@@ -669,7 +669,7 @@ CMWorkspace >> commitOf: aVersion in: aRepository [
 
 { #category : 'examples' }
 CMWorkspace >> copyEditedExample: anInstalledModel [
-	"Ask whether to copy the example whose code changed to Models. With a copy, the installed model uses it from then on, so its changes are saved there and nothing is unloaded. Otherwise raise a CMWorkspaceError, which stops saving the model until it is reloaded from the example"
+	"Ask whether to copy the example whose code changed to Models. With a copy, the installed model uses it from then on, so its changes are saved there and nothing is unloaded. The copy of an example that is at a commit rather than on a branch leaves git behind, or it would be read-only. Otherwise raise a CMWorkspaceError, which stops saving the model until it is reloaded from the example"
 
 	| copy |
 	(CMExampleEdited signalFor: anInstalledModel) ifFalse: [
@@ -678,9 +678,10 @@ CMWorkspace >> copyEditedExample: anInstalledModel [
 	copy := self
 		        newFolderNamed: anInstalledModel folder basename
 		        in: self modelsFolder.
-	CMWorkspaceError
-		whileWritingIn: self modelsFolder
-		do: [ anInstalledModel folder copyAllTo: copy ].
+	CMWorkspaceError whileWritingIn: self modelsFolder do: [
+			anInstalledModel folder copyAllTo: copy.
+			(CMModelFolder in: self at: copy) isReadOnlyVersion ifTrue: [
+				(copy / '.git') ensureDeleteAll ] ].
 	self forgetIcebergRepositoriesAt: anInstalledModel folder.
 	anInstalledModel folder: copy.
 	self registerWithIceberg: anInstalledModel.
@@ -780,18 +781,19 @@ CMWorkspace >> download: aCatalogModel [
 
 { #category : 'versions' }
 CMWorkspace >> editOldVersion: anInstalledModel [
-	"An old version must stay as it was released. When the modeler makes a new model from it, copy its folder without git to a new folder of Models, such as 'Forest v1.0.0 copy': the installed model uses the copy from then on, so the change is saved there. Otherwise raise a CMWorkspaceError, which stops saving the old version"
+	"A read-only version must stay as it was committed. When the modeler makes a new model from it, copy its folder without git to a new folder of Models, such as 'Forest v1.0.0 copy': the installed model uses the copy from then on, so the change is saved there. Otherwise raise a CMWorkspaceError, which stops saving the version"
 
 	| copy |
 	(CMOldVersionEdited signalFor: anInstalledModel) ifFalse: [
 			CMWorkspaceError signal: anInstalledModel folder basename
-				, ' is an old version: its changes are not saved' ].
+				, ' is a read-only version: its changes are not saved' ].
 	copy := self
 		        newFolderNamed: anInstalledModel folder basename , ' copy'
 		        in: self modelsFolder.
 	CMWorkspaceError whileWritingIn: self modelsFolder do: [
 			anInstalledModel folder copyAllTo: copy.
 			(copy / '.git') ensureDeleteAll ].
+	self forgetIcebergRepositoriesAt: anInstalledModel folder.
 	anInstalledModel folder: copy.
 	self announceChange
 ]
@@ -869,14 +871,14 @@ CMWorkspace >> folderOf: aClass [
 
 { #category : 'versions' }
 CMWorkspace >> folderOfVersion: aTag of: aModelFolder [
-	"Return a folder of Models holding the version aTag of the model in aModelFolder, such as 'Forest v1.0.0'. The first time, clone aModelFolder at that tag and record the version in the clone, which makes it an old version that cannot be changed. Later, reuse that folder: it keeps the files simulations wrote in it. aModelFolder is never touched"
+	"Return a folder of Models holding the version aTag of the model in aModelFolder, such as 'Forest v1.0.0'. The first time, clone aModelFolder at that tag, on no branch, which makes it read-only. Later, reuse that folder while it is still at the commit of the tag: it keeps the files simulations wrote in it. aModelFolder is never touched"
 
 	| name temporaryName clone folder |
 	name := aModelFolder location basename , ' ' , aTag.
-	folder := self modelsFolder / name.
-	(folder exists and: [
-		 (CMModelFolder in: self at: folder) chosenVersion = aTag ])
-		ifTrue: [ ^ CMModelFolder in: self at: folder ].
+	folder := CMModelFolder in: self at: self modelsFolder / name.
+	(folder isReadOnlyVersion and: [
+		 folder commit = (aModelFolder commitOfTag: aTag) ]) ifTrue: [
+		^ folder ].
 	temporaryName := '.cormas-version-' , UUID new asString.
 	[
 		clone := CMModelFolder
@@ -884,14 +886,15 @@ CMWorkspace >> folderOfVersion: aTag of: aModelFolder [
 			         at: self modelsFolder / temporaryName.
 		self clone: aModelFolder location fullName to: clone location.
 		self checkOutTag: aTag in: clone.
-		clone recordChosenVersion: aTag.
-		folder := self newFolderNamed: name in: self modelsFolder.
+		folder := CMModelFolder
+			          in: self
+			          at: (self newFolderNamed: name in: self modelsFolder).
 		CMWorkspaceError
 			whileWritingIn: self modelsFolder
-			do: [ clone location moveTo: folder ] ] ensure: [
+			do: [ clone location moveTo: folder location ] ] ensure: [
 		(self modelsFolder / temporaryName) ensureDeleteAll ].
 	self announceChange.
-	^ CMModelFolder in: self at: folder
+	^ folder
 ]
 
 { #category : 'accessing' }
@@ -993,6 +996,14 @@ CMWorkspace >> isFound [
 	"Answer whether my folder is still a workspace. When it is not (a drive unplugged, a network share down), Cormas must change nothing rather than conclude that models were deleted"
 
 	^ self class isWorkspace: location
+]
+
+{ #category : 'iceberg' }
+CMWorkspace >> isIcebergLoading: anInstalledModel [
+	"Return whether Iceberg is loading the code of the model, as when it checks out another branch. Iceberg changes the folder by itself, after the image"
+
+	^ (self icebergRepositoriesAt: anInstalledModel folder) anySatisfy: [
+		  :each | each workingCopy shouldIgnoreNotifications ]
 ]
 
 { #category : 'installing' }
@@ -1191,11 +1202,9 @@ CMWorkspace >> refresh: anInstalledModel [
 
 { #category : 'iceberg' }
 CMWorkspace >> registerWithIceberg: anInstalledModel [
-	"When the folder of the model is a git repository, register it with Iceberg so that git users can commit from the image. Iceberg only reads the folder: Cormas loads the code itself, from the files rather than from the last commit. An old version is not registered: nothing is committed to it"
+	"When the folder of the model is a git repository, register it with Iceberg so that git users can commit from the image, or go back to a branch from a read-only version. Iceberg only reads the folder: Cormas loads the code itself, from the files rather than from the last commit"
 
 	(anInstalledModel folder / '.git') exists ifFalse: [ ^ self ].
-	(CMModelFolder in: self at: anInstalledModel folder) isOldVersion
-		ifTrue: [ ^ self ].
 	(self icebergRepositoriesAt: anInstalledModel folder) ifNotEmpty: [
 		^ self ].
 	(IceRepositoryCreator new
@@ -1244,23 +1253,24 @@ CMWorkspace >> rename: aBaselineName to: aNewName [
 
 { #category : 'installing' }
 CMWorkspace >> renameBaselineOf: anInstalledModel to: aClassName undoing: anUndoBlock [
-	"The modeler renamed the baseline of the model, or its package, to aClassName from a Pharo tool. Undo it, then treat it as renaming the model. An example or an old version cannot be changed, so offer to make a copy first, as for any other change, and rename the copy. A model of Models is renamed when the modeler confirms"
+	"The modeler renamed the baseline of the model, or its package, to aClassName from a Pharo tool. Undo it, then treat it as renaming the model. An example or a read-only version cannot be changed, so offer to make a copy first, as for any other change, and rename the copy. A model of Models is renamed when the modeler confirms"
 
 	| folder newName |
 	anUndoBlock value.
 	(aClassName beginsWith: 'BaselineOf') ifFalse: [
-		^ UIManager default inform:
-			  'A baseline is named BaselineOf followed by the name of its model, so '
-			  , aClassName , ' was renamed back to '
-			  , anInstalledModel baselinePackageName ].
+			^ UIManager default inform:
+				  'A baseline is named BaselineOf followed by the name of its model, so '
+				  , aClassName , ' was renamed back to '
+				  , anInstalledModel baselinePackageName ].
 	newName := aClassName allButFirst: 'BaselineOf' size.
 	folder := CMModelFolder in: self at: anInstalledModel folder.
 	[
 		folder isExample ifTrue: [ self copyEditedExample: anInstalledModel ].
-		folder isOldVersion ifTrue: [ self editOldVersion: anInstalledModel ] ]
+		folder isReadOnlyVersion ifTrue: [
+			self editOldVersion: anInstalledModel ] ]
 		on: CMWorkspaceError
 		do: [ ^ self ].
-	((folder isExample or: [ folder isOldVersion ]) or: [
+	((folder isExample or: [ folder isReadOnlyVersion ]) or: [
 		 CMModelRenamed signalFor: anInstalledModel to: newName ]) ifFalse: [
 		^ self ].
 	[ self rename: anInstalledModel baselineName to: newName ]

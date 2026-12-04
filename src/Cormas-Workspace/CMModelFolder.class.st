@@ -5,6 +5,7 @@ I represent one folder directly inside the `Models` or `Examples` folder of a wo
 
 - I tell whether my folder is a model: it is if and only if it contains `cormas.json`.
 - I read `cormas.json`: the name of the baseline that loads the model, which is its identity, and the summary shown in the catalog.
+- I tell whether my folder is at a tag or a commit of its git repository rather than on a branch, which makes the model read-only.
 - I recognise the usual mistake of a zip extracted into a folder of the same name, where the model is one level down.
 
 ## Collaborators:
@@ -17,6 +18,7 @@ I represent one folder directly inside the `Models` or `Examples` folder of a wo
 - `CMModelFolder in: aWorkspace at: aFileReference` creates an instance; usually `CMWorkspace>>folders` does it.
 - `isModel`, `isExample` and `hasModelOneLevelDown` describe the folder.
 - `baselineName` and `summary` read `cormas.json`; `hasBaselineNamed:` tells whether I am the folder of a given model, and is false when `cormas.json` cannot be read.
+- `isReadOnlyVersion` and `versionName` describe what is checked out in the git repository of the folder.
 - `name` is the name of the folder, which can be anything.
 
 For example, to list the models of the image's workspace with their baseline:
@@ -63,7 +65,7 @@ CMModelFolder >> baselineName [
 
 { #category : 'versions' }
 CMModelFolder >> chosenVersion [
-	"Return the version the modeler chose for my folder, recorded as cormas.version in its git configuration, or nil when none was chosen"
+	"Return the version the modeler chose for my example, which Update keeps, recorded as cormas.version in its git configuration, or nil when none was chosen"
 
 	self isGitRepository ifFalse: [ ^ nil ].
 	^ self gitConfig getString: 'cormas.version' ifAbsent: [ nil ]
@@ -73,18 +75,16 @@ CMModelFolder >> chosenVersion [
 CMModelFolder >> codeVersion [
 	"Return the version of my code as run.json writes it: under git, the commit checked out in my folder, its tag when it has one, and whether files differ from it, including new files that git does not ignore. Return nothing when my folder is not a git repository"
 
-	| repository head git |
+	| repository git |
 	self isGitRepository ifFalse: [ ^ OrderedDictionary new ].
 	repository := IceRepositoryCreator new
 		              location: location;
 		              createRepository.
-	head := repository headCommit.
 	git := OrderedDictionary new
-		       at: 'commit' put: head id;
+		       at: 'commit' put: repository headCommit id;
 		       yourself.
-	repository tags
-		detect: [ :each | each commit = head ]
-		ifFound: [ :each | git at: 'tag' put: each name ].
+	(self tagsOfHeadIn: repository) ifNotEmpty: [ :names |
+		git at: 'tag' put: names first ].
 	git
 		at: 'uncommittedChanges'
 		put: (self hasUncommittedChangesIn: repository).
@@ -101,6 +101,16 @@ CMModelFolder >> commit [
 	^ (IceRepositoryCreator new
 		   location: location;
 		   createRepository) headCommit id
+]
+
+{ #category : 'versions' }
+CMModelFolder >> commitOfTag: aTag [
+	"Return the id of the commit that aTag names in my git repository"
+
+	^ ((IceRepositoryCreator new
+		    location: location;
+		    createRepository) repositoryHandle revparse:
+		   'refs/tags/' , aTag , '^{commit}') id hexString
 ]
 
 { #category : 'private' }
@@ -211,10 +221,12 @@ CMModelFolder >> isModel [
 ]
 
 { #category : 'versions' }
-CMModelFolder >> isOldVersion [
-	"Return whether my folder in Models holds an old version of a model, which Cormas cloned to run it and which cannot be changed"
+CMModelFolder >> isReadOnlyVersion [
+	"Return whether my folder in Models is at a tag or a commit of its git repository rather than on a branch: it must stay as it was committed. HEAD is read every time, so switching to a branch with any git tool is enough to change the model. Examples have their own rule: the catalog chooses their version"
 
-	^ self isExample not and: [ self chosenVersion notNil ]
+	^ self isExample not and: [
+			  self isGitRepository and: [
+				  ((location / '.git' / 'HEAD') contents beginsWith: 'ref:') not ] ]
 ]
 
 { #category : 'accessing' }
@@ -264,7 +276,7 @@ CMModelFolder >> recordBaselineName: aBaselineName [
 
 { #category : 'versions' }
 CMModelFolder >> recordChosenVersion: aTag [
-	"Record in the git configuration of my folder that it holds the version aTag"
+	"Record in the git configuration of my example that the modeler chose the version aTag"
 
 	self gitConfig setString: 'cormas.version' to: aTag
 ]
@@ -307,6 +319,30 @@ CMModelFolder >> tags [
 		  :each | each name ]
 ]
 
+{ #category : 'private' }
+CMModelFolder >> tagsOfHeadIn: aRepository [
+	"Return the names of the tags of the commit checked out in aRepository"
+
+	| head |
+	head := aRepository headCommit.
+	^ aRepository tags
+		  select: [ :each | each commit = head ]
+		  thenCollect: [ :each | each name ]
+]
+
+{ #category : 'versions' }
+CMModelFolder >> versionName [
+	"Return the name of the version checked out in my git repository: its tag, or the short id of its commit when it has none"
+
+	| repository |
+	repository := IceRepositoryCreator new
+		              location: location;
+		              createRepository.
+	^ (self tagsOfHeadIn: repository)
+		  ifEmpty: [ repository headCommit id first: 7 ]
+		  ifNotEmpty: [ :names | names first ]
+]
+
 { #category : 'accessing' }
 CMModelFolder >> warningFrom: aCatalog [
 	"Return the warning shown before installing my model when aCatalog does not check it"
@@ -327,15 +363,16 @@ CMModelFolder >> warningFrom: aCatalog [
 
 { #category : 'versions' }
 CMModelFolder >> workingFolder [
-	"Return the folder of the model my old version was cloned from, or nil when it is gone"
+	"Return the model folder that mine was cloned from, or nil when it is gone or when I was not cloned from a model on this computer"
 
-	| origin |
-	origin := ((IceRepositoryCreator new
-		            location: location;
-		            createRepository) remoteNamed: 'origin') url
-		          asFileReference.
-	^ origin exists
-		  ifTrue: [ CMModelFolder in: workspace at: origin ]
+	| origin folder |
+	origin := (IceRepositoryCreator new
+		           location: location;
+		           createRepository) origin.
+	origin isUndefined ifTrue: [ ^ nil ].
+	folder := CMModelFolder in: workspace at: origin url asFileReference.
+	^ folder isModel
+		  ifTrue: [ folder ]
 		  ifFalse: [ nil ]
 ]
 

@@ -243,15 +243,16 @@ CMModelListPresenter >> chooseCatalogVersionOf: anEntry [
 
 { #category : 'actions' }
 CMModelListPresenter >> chooseTagOf: anEntry [
-	"Let the modeler choose between their working version and the tags of its folder, and install the chosen one in place of the installed one. An old version is cloned into its own folder of Models: the working folder is never touched"
+	"Let the modeler choose between their working version and the tags of its folder, and install the chosen one in place of the installed one. A version is cloned into its own read-only folder of Models: the working folder is never touched"
 
 	| working tags installedFolder labels index target |
-	working := anEntry folder isOldVersion
+	working := anEntry folder isReadOnlyVersion
 		           ifTrue: [ anEntry folder workingFolder ]
 		           ifFalse: [ anEntry folder ].
 	working ifNil: [
-			^ UIManager default alert: 'The working folder of ' , anEntry name
-				  , ' is gone, so there are no other versions to choose.' ].
+			^ UIManager default alert: anEntry name
+				  ,
+				  ' has no working folder on this computer to take other versions from. Check out another version or a branch with git.' ].
 	tags := working tags.
 	installedFolder := (workspace isInstalled: anEntry baseline)
 		                   ifTrue: [
@@ -291,7 +292,7 @@ CMModelListPresenter >> chooseTagOf: anEntry [
 	self updateEntries.
 	self selectEntryNamed: (index = 1
 			 ifTrue: [ anEntry baseline ]
-			 ifFalse: [ anEntry baseline , ' ' , (tags at: index - 1) ])
+			 ifFalse: [ anEntry baseline , ' ' , target versionName ])
 ]
 
 { #category : 'actions' }

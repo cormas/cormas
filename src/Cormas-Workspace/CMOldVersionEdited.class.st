@@ -1,15 +1,15 @@
 "
-I am signaled when a change to an installed old version of a model is about to be saved. An old version is a folder of `Models` that Cormas cloned at a tag of the modeler's repository, such as `Forest v1.0.0`: it must stay exactly as it was released, so its changes are never saved into it.
+I am signaled when a change to an installed read-only version of a model is about to be saved. A read-only version is a folder of `Models` that is at a tag or a commit of its git repository rather than on a branch, such as `Forest v1.0.0`, which Cormas cloned from the modeler's working folder: it must stay exactly as it was committed, so its changes are never saved into it.
 
 ## Responsibility:
 
-- I carry the installed old version whose code changed.
-- I ask the modeler, when nobody handles me: go back to the working version, make a new model from the old version, which a second question explains before making it, or stay on the old version.
-- Otherwise I have the change undone once the current change is over: going back installs the working version in place of the old one and shows what was being changed in the browser where it was changed; staying refreshes the workspace.
+- I carry the installed version whose code changed.
+- I ask the modeler, when nobody handles me: go back to the working version, make a new model from the read-only version, which a second question explains before making it, or stay on it. Without a working folder to go back to, I say to switch to a branch.
+- Otherwise I have the change undone once the current change is over: going back installs the working version in place of the read-only one and shows what was being changed in the browser where it was changed; staying refreshes the workspace.
 
 ## Collaborators:
 
-- `CMWorkspace` signals me before saving, and copies the old version into a new model when I answer `true`.
+- `CMWorkspace` signals me before saving, and copies the version into a new model when I answer `true`.
 - `UIManager` asks the modeler and runs the undo later.
 
 ## Public API and Key Messages
@@ -25,7 +25,7 @@ I am signaled when a change to an installed old version of a model is about to b
 
 ## Internal Representation
 
-- `model` is the `CMInstalledModel` of the old version.
+- `model` is the `CMInstalledModel` of the version.
 - `change` is the code change announcement, set by `CMWorkspace` when it is known.
 "
 Class {
@@ -45,6 +45,36 @@ CMOldVersionEdited class >> signalFor: anInstalledModel [
 	^ self new
 		  model: anInstalledModel;
 		  signal
+]
+
+{ #category : 'private' }
+CMOldVersionEdited >> askAbout: aVersionName [
+	"Ask when there is no working folder to go back to. Return #newModel or #stay"
+
+	^ (self uiManager
+		   confirm: self messageText
+		   trueChoice: 'Make a new model from ' , aVersionName , '…'
+		   falseChoice: 'Stay on ' , aVersionName , ' (read-only)') = true
+		  ifTrue: [ #newModel ]
+		  ifFalse: [ #stay ]
+]
+
+{ #category : 'private' }
+CMOldVersionEdited >> askAboutGoingBackFrom: aVersionName [
+	"Ask when the version was cloned from a working folder. Return #goBack, #newModel or #stay"
+
+	| answer |
+	answer := self uiManager
+		          confirm: self messageText
+		          trueChoice:
+		          'Go back to my working version of ' , model baselineName
+		          falseChoice: 'Make a new model from ' , aVersionName , '…'
+		          cancelChoice: 'Stay on ' , aVersionName , ' (read-only)'
+		          default: true.
+	answer ifNil: [ ^ #stay ].
+	^ answer
+		  ifTrue: [ #goBack ]
+		  ifFalse: [ #newModel ]
 ]
 
 { #category : 'accessing' }
@@ -90,56 +120,56 @@ CMOldVersionEdited >> change: aCodeChangeAnnouncement [
 	change := aCodeChangeAnnouncement
 ]
 
-{ #category : 'accessing' }
+{ #category : 'handling' }
 CMOldVersionEdited >> defaultAction [
-	"Ask the modeler. When they make a new model, answer true. Otherwise, once the current change is over rather than in the middle of a compilation or a refactoring, undo the change: by installing the working version in place of the old one and showing what was being changed in the browser where it was changed, or by refreshing the workspace to stay on the old version"
+	"Ask the modeler. When they make a new model, answer true. Otherwise, once the current change is over rather than in the middle of a compilation or a refactoring, undo the change: by installing the working version in place of the read-only one and showing what was being changed in the browser where it was changed, or by refreshing the workspace to stay on the read-only version"
 
-	| folder version goBack browser |
-	folder := CMModelFolder in: CMWorkspace current at: model folder.
-	version := folder chosenVersion.
+	| workingFolder version browser answer |
+	workingFolder := self folder workingFolder.
+	version := self folder versionName.
 	browser := self browserShowingChange.
 	[
-		goBack := self uiManager
-			          confirm: (self explanationOf: version)
-			          trueChoice:
-			          'Go back to my working version of ' , model baselineName
-			          falseChoice: 'Make a new model from ' , version , '…'
-			          cancelChoice: 'Stay on ' , version , ' (read-only)'
-			          default: true.
-		goBack = false and: [
-				(self uiManager
-					 confirm: (self newModelExplanationOf: version)
-					 trueChoice: 'Make the new model'
-					 falseChoice: 'Cancel') = true ifTrue: [ ^ true ].
-				true ] ] whileTrue.
+		answer := workingFolder
+			          ifNil: [ self askAbout: version ]
+			          ifNotNil: [ self askAboutGoingBackFrom: version ].
+		answer = #newModel ] whileTrue: [
+			(self uiManager
+				 confirm: (self newModelExplanationOf: version)
+				 trueChoice: 'Make the new model'
+				 falseChoice: 'Cancel') = true ifTrue: [ ^ true ] ].
 	self uiManager defer: [
-			(goBack = true and: [ folder workingFolder notNil ])
+			answer = #goBack
 				ifTrue: [
-						CMWorkspace current switchTo: folder workingFolder.
+						CMWorkspace current switchTo: workingFolder.
 						self browseChangeIn: browser ]
 				ifFalse: [ CMWorkspace current refresh ] ].
 	^ false
 ]
 
 { #category : 'accessing' }
-CMOldVersionEdited >> explanationOf: aTag [
+CMOldVersionEdited >> folder [
 
-	^ model baselineName , ' ' , aTag
-	  , ' is an old version and cannot be changed.' , String cr
-	  , String cr , 'You are looking at ' , model baselineName
-	  , ' as it was released in ' , aTag
-	  ,
-	  '. A released version must stay exactly as it was, so that anyone who uses it gets the same model.'
-	  , String cr , String cr
-	  ,
-	  'You probably want to go back to your working version. The change you just made is not kept, because it was made in '
-	  , aTag , '.'
+	^ CMModelFolder in: CMWorkspace current at: model folder
 ]
 
 { #category : 'accessing' }
 CMOldVersionEdited >> messageText [
 
-	^ model folder basename , ' is an old version and cannot be changed'
+	| version |
+	version := self folder versionName.
+	self folder workingFolder ifNil: [
+			^ model baselineName , ' is at ' , version
+			  , ', not on a branch. Switch to a branch to change it.' ].
+	^ model baselineName , ' ' , version
+	  , ' is an old version and cannot be changed.' , String cr
+	  , String cr , 'You are looking at ' , model baselineName
+	  , ' as it was released in ' , version
+	  ,
+	  '. A released version must stay exactly as it was, so that anyone who uses it gets the same model.'
+	  , String cr , String cr
+	  ,
+	  'You probably want to go back to your working version. The change you just made is not kept, because it was made in '
+	  , version , '.'
 ]
 
 { #category : 'accessing' }

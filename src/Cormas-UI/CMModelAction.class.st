@@ -207,7 +207,7 @@ CMModelAction class >> removeFromImage [
 
 { #category : 'actions' }
 CMModelAction class >> rename [
-	"Only a model of Models that is installed and saved can be renamed: examples and old versions cannot be changed"
+	"Only a model of Models that is installed and saved can be renamed: examples and read-only versions cannot be changed"
 
 	^ self
 		  label: 'Rename…'
@@ -215,7 +215,7 @@ CMModelAction class >> rename [
 		  if: [ :entry |
 				  entry state = 'Installed' and: [
 					  entry folder isExample not and: [
-						  entry folder isOldVersion not ] ] ]
+						  entry folder isReadOnlyVersion not ] ] ]
 		  do: [ :list :entry | list rename: entry ]
 ]
 

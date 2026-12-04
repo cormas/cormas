@@ -4,7 +4,7 @@ I am one row of the model list: a folder of the workspace, a model of the catalo
 ## Responsibility:
 
 - I know my folder, if any, and my catalog model, if any, and give the name, version and state of the row, and whether it belongs with the examples.
-- I explain my state in words, such as why a model is not saved, that a folder is an old version, or that an example is pinned to a version.
+- I explain my state in words, such as why a model is not saved, that a folder is at a version rather than on a branch, or that an example is pinned to a version.
 - I tell which choices make sense, such as whether the modeler can choose among versions, and in which order rows are listed.
 
 ## Collaborators:
@@ -144,13 +144,13 @@ CMModelListEntry >> folder [
 
 { #category : 'testing' }
 CMModelListEntry >> hasVersions [
-	"Return whether the modeler can choose among versions of my model: an example whose catalog line offers several versions to this Cormas, or a model of Models that is an old version or has tags"
+	"Return whether the modeler can choose among versions of my model: an example whose catalog line offers several versions to this Cormas, or a model of Models that is a read-only version or has tags"
 
 	(folder isNil or: [ self baseline isNil ]) ifTrue: [ ^ false ].
 	folder isExample ifTrue: [
 			^ catalogModel notNil and: [
 				  (workspace catalog versionsOf: catalogModel) size > 1 ] ].
-	^ folder isOldVersion or: [ folder tags notEmpty ]
+	^ folder isReadOnlyVersion or: [ folder tags notEmpty ]
 ]
 
 { #category : 'accessing' }
@@ -242,8 +242,8 @@ CMModelListEntry >> modelClasses [
 CMModelListEntry >> name [
 
 	self baseline ifNil: [ ^ folder name ].
-	^ (folder notNil and: [ folder isOldVersion ])
-		  ifTrue: [ self baseline , ' ' , folder chosenVersion ]
+	^ (folder notNil and: [ folder isReadOnlyVersion ])
+		  ifTrue: [ self baseline , ' ' , folder versionName ]
 		  ifFalse: [ self baseline ]
 ]
 
@@ -275,7 +275,7 @@ CMModelListEntry >> note [
 			  , (workspace installedModelNamed: self baseline) folder basename ].
 	self orphanPackageNames ifNotEmpty: [ :names |
 		^ 'Not saved: ' , (', ' join: names) , ' is not part of the model' ].
-	folder isOldVersion ifTrue: [ ^ 'Old version: read-only' ].
+	folder isReadOnlyVersion ifTrue: [ ^ 'Read-only: not on a branch' ].
 	folder isExample ifTrue: [
 			^ folder chosenVersion
 				  ifNil: [ 'Example: read-only' ]
@@ -404,23 +404,21 @@ CMModelListEntry >> title [
 
 { #category : 'accessing' }
 CMModelListEntry >> version [
-	"Return the version of my model: the version of an example, pinned or not, an old version of a model, working for the folder of a model under git, or an empty string"
+	"Return the version of my model: the version of an example, pinned or not, the tag or commit of a read-only version, working for the folder of a model under git, or an empty string"
 
-	| chosen |
 	folder ifNil: [
 			^ catalogModel
 				  ifNil: [ '' ]
 				  ifNotNil: [
 				  (workspace catalog offeredVersionOf: catalogModel) at: 'ref' ] ].
 	self baseline ifNil: [ ^ '' ].
-	chosen := folder chosenVersion.
 	folder isExample ifTrue: [
-			chosen ifNotNil: [ ^ chosen , ' (pinned)' ].
+			folder chosenVersion ifNotNil: [ :chosen | ^ chosen , ' (pinned)' ].
 			^ catalogModel
 				  ifNil: [ '' ]
 				  ifNotNil: [
 				  (workspace catalog offeredVersionOf: catalogModel) at: 'ref' ] ].
-	folder isOldVersion ifTrue: [ ^ chosen ].
+	folder isReadOnlyVersion ifTrue: [ ^ folder versionName ].
 	^ folder isGitRepository
 		  ifTrue: [ 'working' ]
 		  ifFalse: [ '' ]

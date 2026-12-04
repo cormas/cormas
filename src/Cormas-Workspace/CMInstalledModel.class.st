@@ -552,7 +552,7 @@ CMInstalledModel >> touchesBaseline: paths [
 
 { #category : 'private' }
 CMInstalledModel >> write: files over: paths [
-	"Check first that every file to touch is as Cormas last saw it, then write and delete. Before changing the folder of an example, which only Cormas changes, have the workspace copy it to Models or stop saving. An old version is never changed. When the modeler changed a baseline that Cormas manages, have the workspace ask whether they manage it from now on, which saves it, or stop saving. Before changing a model made with another major of Cormas, have the workspace migrate it or stop saving. Then record that the model is made with this Cormas"
+	"Check first that every file to touch is as Cormas last saw it, then write and delete. Before changing the folder of an example, which only Cormas changes, have the workspace copy it to Models or stop saving. A read-only version is never changed: ask what to do, unless it is Iceberg that loads other code, as when it goes back to a branch. When the modeler changed a baseline that Cormas manages, have the workspace ask whether they manage it from now on, which saves it, or stop saving. Before changing a model made with another major of Cormas, have the workspace migrate it or stop saving. Then record that the model is made with this Cormas"
 
 	| toWrite toDelete |
 	toWrite := files keys reject: [ :path |
@@ -566,8 +566,9 @@ CMInstalledModel >> write: files over: paths [
 	(toWrite isEmpty and: [ toDelete isEmpty ]) ifTrue: [ ^ self ].
 	(CMModelFolder in: workspace at: folder) isExample ifTrue: [
 		workspace copyEditedExample: self ].
-	(CMModelFolder in: workspace at: folder) isOldVersion ifTrue: [
-		workspace editOldVersion: self ].
+	(CMModelFolder in: workspace at: folder) isReadOnlyVersion ifTrue: [
+			(workspace isIcebergLoading: self) ifTrue: [ ^ self ].
+			workspace editOldVersion: self ].
 	((self touchesBaseline: toWrite , toDelete asArray) and: [
 		 self isBaselineEditedByHand ]) ifTrue: [
 		^ workspace manageBaselineOf: self ].
