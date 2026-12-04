@@ -28,22 +28,9 @@ CMGitUrlTest >> testHttpsIsTheDefaultProtocol [
 ]
 
 { #category : 'tests' }
-CMGitUrlTest >> testIncompleteUrlHasAnEmptyVersion [
-
-	#( 'https://github.com/owner/repo' 'git@github.com:owner/repo'
-	   'https://github.com/owner/repo:' ) do: [ :each |
-			| url |
-			url := CMGitUrl fromIncompleteString: each.
-			self assertEmpty: url version.
-			self assert: url owner equals: 'owner'.
-			self assert: url repository equals: 'repo' ]
-]
-
-{ #category : 'tests' }
 CMGitUrlTest >> testMissingPartRaisesAnError [
 
 	{
-		(self url version: '').
 		(self url owner: '').
 		(self url repository: '').
 		(self url host: '').
@@ -146,6 +133,15 @@ CMGitUrlTest >> testSpacesAroundAUrlAreIgnored [
 ]
 
 { #category : 'tests' }
+CMGitUrlTest >> testStringThatIsNoUrlRaisesAnError [
+	"A colon announces a version: without one after it, something was forgotten"
+
+	#( 'https://github.com/owner/repo:' 'git@github.com:'
+	   'https://github.com' 'repo' '' ) do: [ :each |
+		self should: [ CMGitUrl fromString: each ] raise: CMWorkspaceError ]
+]
+
+{ #category : 'tests' }
 CMGitUrlTest >> testUrlBuiltWithSsh [
 
 	self
@@ -168,6 +164,16 @@ CMGitUrlTest >> testUrlBuiltWithSshAndAPort [
 ]
 
 { #category : 'tests' }
+CMGitUrlTest >> testUrlBuiltWithoutAVersion [
+
+	self
+		assert: (self url
+				 version: '';
+				 buildUrl)
+		equals: 'https://github.com/JoaquinAmeller/amaea-model'
+]
+
+{ #category : 'tests' }
 CMGitUrlTest >> testUrlIsWrittenAsItWasRead [
 
 	#( 'https://github.com/owner/repo:main'
@@ -181,12 +187,16 @@ CMGitUrlTest >> testUrlIsWrittenAsItWasRead [
 ]
 
 { #category : 'tests' }
-CMGitUrlTest >> testUrlWithoutAVersionRaisesAnError [
+CMGitUrlTest >> testVersionIsOptional [
 
-	#( 'https://github.com/owner/repo' 'https://host:8080/owner/repo'
-	   'git@github.com:owner/repo' 'ssh://git@host:2222/owner/repo'
-	   'https://github.com/owner/repo:' 'repo' '' ) do: [ :each |
-		self should: [ CMGitUrl fromString: each ] raise: CMWorkspaceError ]
+	#( 'https://github.com/owner/repo.git'
+	   'https://host:8080/owner/repo' 'git@github.com:owner/repo.git'
+	   'ssh://git@host:2222/owner/repo' ) do: [ :each |
+			| url |
+			url := CMGitUrl fromString: each.
+			self assertEmpty: url version.
+			self assert: url owner equals: 'owner'.
+			self assert: url buildUrl equals: each ]
 ]
 
 { #category : 'tests' }

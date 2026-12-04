@@ -41,7 +41,7 @@ I represent a Cormas workspace: the folder on the modeler's computer where their
 - `export: aModelFolder to: aZipFile` zips the whole folder, as it is on disk.
 - `restoreFolderOf: anInstalledModel` writes the code of a model whose folder is gone, as it is in the image, into a new folder of `Models`, and uses it from then on.
 - `announcer` announces `CMWorkspaceChanged` whenever the installed models or the folders change, and `CMWorkspaceReplaced` when another workspace becomes the workspace of the image, so that every tool showing the workspace stays up to date.
-- `installModelFrom: aString` clones a branch, a tag or a commit of a git repository into `Models` and installs it, such as `'https://github.com/owner/repository:v1.0.0'`. `CMWorkspace currentOrChoose` gives the workspace to send it to, and asks for one when none was chosen yet.
+- `installModelFrom: aString` clones a git repository into `Models` and installs the model from it, such as `'https://github.com/owner/repository.git'` for its default branch, or `'https://github.com/owner/repository.git:v1.0.0'` for another branch, a tag or a commit. `CMWorkspace currentOrChoose` gives the workspace to send it to, and asks for one when none was chosen yet.
 - `addFromZip: aZipFile` extracts a zip into a new folder of `Models`, following single folders down to the one holding `cormas.json`, and returns that model folder, without installing it.
 - `install: aModelFolder` loads a model from the files in its folder and remembers the folder. It refuses, leaving the image as it was, to replace any code already in the image.
 - `uninstall: aBaselineName` backs up the code of a model as it is in the image, then removes it; the folder is left untouched.
@@ -576,10 +576,11 @@ CMWorkspace >> checkOutTag: aTag in: aModelFolder [
 
 { #category : 'private - git' }
 CMWorkspace >> checkOutVersionOf: aGitUrl in: aModelFolder [
-	"Put a fresh clone on the branch that aGitUrl names, or at its tag or commit, on no branch. Never guess: raise a CMWorkspaceError when the version is nothing in the repository, or both a branch and a tag"
+	"Put a fresh clone on the branch that aGitUrl names, or at its tag or commit, on no branch. Never guess: raise a CMWorkspaceError when the version is nothing in the repository, or both a branch and a tag. Without a version, leave the clone on the default branch, where git puts it"
 
 	| version isBranch isTag |
 	version := aGitUrl version.
+	version ifEmpty: [ ^ self ].
 	isBranch := aModelFolder hasBranchOfOriginNamed: version.
 	isTag := aModelFolder tags includes: version.
 	(isBranch and: [ isTag ]) ifTrue: [
@@ -1106,7 +1107,9 @@ CMWorkspace >> installClone: aClone of: aGitUrl [
 		(CMReplacementAsked signalFor: each) ifFalse: [ ^ self ] ].
 	installed at: aClone baselineName ifPresent: [ :model |
 			((replaceable anySatisfy: [ :each | each location = model folder ])
-				 or: [ CMSwitchAsked signalFor: model to: aGitUrl version ])
+				 or: [ CMSwitchAsked
+					 signalFor: model
+					 to: (self versionNameOf: aClone of: aGitUrl) ])
 				ifFalse: [ ^ self ] ].
 	replaceable
 		ifEmpty: [
@@ -1118,7 +1121,7 @@ CMWorkspace >> installClone: aClone of: aGitUrl [
 
 { #category : 'git' }
 CMWorkspace >> installModelFrom: aString [
-	"Clone a version of a model into Models and install it. aString is the URL of a git repository, with SSH or HTTPS, followed by a colon and a branch, a tag or a commit, such as 'https://github.com/owner/repository:v1.0.0'. CMGitUrl can build it. On a branch, the model can be changed. At a tag or a commit, it is read-only, in its own folder. Ask before replacing a folder or a version that is installed. Raise a CMWorkspaceError when the version cannot be downloaded or installed"
+	"Clone a version of a model into Models and install it. aString is the URL of a git repository, with SSH or HTTPS, such as 'https://github.com/owner/repository.git' for its default branch, or 'https://github.com/owner/repository.git:v1.0.0' for another branch, a tag or a commit. CMGitUrl can build it. On a branch, the model can be changed. At a tag or a commit, it is read-only, in its own folder. Ask before replacing a folder or a version that is installed. Raise a CMWorkspaceError when the version cannot be downloaded or installed"
 
 	self installModelFrom: aString if: [ :folder | true ]
 ]
@@ -1622,6 +1625,16 @@ CMWorkspace >> updateExamples [
 		do: [ :each | self update: each ].
 	self refresh.
 	self announceChange
+]
+
+{ #category : 'private - git' }
+CMWorkspace >> versionNameOf: aClone of: aGitUrl [
+	"Return what to call the version of the clone: as aGitUrl names it, or the default branch"
+
+	aGitUrl version ifNotEmpty: [ :version | ^ version ].
+	^ aClone isReadOnlyVersion
+		  ifTrue: [ aClone versionName ]
+		  ifFalse: [ aClone branchName ]
 ]
 
 { #category : 'private' }

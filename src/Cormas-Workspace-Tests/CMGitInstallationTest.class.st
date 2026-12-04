@@ -44,6 +44,20 @@ CMGitInstallationTest >> install: aVersion answering: aBoolean [
 ]
 
 { #category : 'helpers' }
+CMGitInstallationTest >> installWithoutAVersionAnswering: aBoolean [
+	"Return the questions asked"
+
+	| questions |
+	questions := OrderedCollection new.
+	[ workspace installModelFrom: 'file://' , forest location fullName ]
+		on: CMInstallationQuestion
+		do: [ :each |
+				questions add: each.
+				each resume: aBoolean ].
+	^ questions
+]
+
+{ #category : 'helpers' }
 CMGitInstallationTest >> installedFolder [
 
 	^ CMModelFolder
@@ -212,6 +226,18 @@ CMGitInstallationTest >> testInstallingAnotherVersionKeepsTheFolderOfTheInstalle
 ]
 
 { #category : 'tests - questions' }
+CMGitInstallationTest >> testQuestionNamesTheDefaultBranch [
+
+	| questions |
+	self install: 'v1.0.0'.
+	questions := self installWithoutAVersionAnswering: false.
+	self
+		assert: questions first messageText
+		equals:
+		'Forest is installed from Models/forest-model v1.0.0. Install dev instead? Your folder will not be changed.'
+]
+
+{ #category : 'tests - questions' }
 CMGitInstallationTest >> testRefusingAnotherVersionChangesNothing [
 
 	self install: 'dev'.
@@ -277,6 +303,16 @@ CMGitInstallationTest >> testSeveralFoldersThatCouldBeReplacedRaiseAnError [
 	self
 		assert: self modelFolders
 		equals: #( 'forest-model' 'my forest' )
+]
+
+{ #category : 'tests - versions' }
+CMGitInstallationTest >> testWithoutAVersionTheDefaultBranchIsInstalled [
+	"The default branch of the repository is dev, the one it is on"
+
+	self installWithoutAVersionAnswering: true.
+	self assert: self modelFolders equals: #( 'forest-model' ).
+	self assert: (self installedFolder isOnBranch: 'dev').
+	self deny: self installedFolder isReadOnlyVersion
 ]
 
 { #category : 'running' }

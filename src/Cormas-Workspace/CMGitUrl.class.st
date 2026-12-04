@@ -1,15 +1,15 @@
 "
-I represent a Git URL followed by a version: where to get a version of a model with git. I am read from a string or built from my parts, and I write the string that `CMWorkspace>>installModelFrom:` takes.
+I represent a Git URL, followed by a version or not: where to get a version of a model with git. I am read from a string or built from my parts, and I write the string that `CMWorkspace>>installModelFrom:` takes.
 
 ## Responsibility:
 
-- I know the protocol, the host, the owner, the repository and the version, which is a branch, a tag or a commit. I do not know which of the three: only a clone of the repository does.
+- I know the protocol, the host, the owner, the repository and the version, which is a branch, a tag or a commit. I do not know which of the three: only a clone of the repository does. Without a version, I mean the default branch of the repository.
 - I write a URL that I read as it was, because some servers accept no other: with or without `.git`, with another user than `git`, in the short or the long form of SSH.
 - I know which parts are missing, and refuse to write a URL without them.
 
 ## Collaborators:
 
-- `CMWorkspace` clones my `repositoryUrl` and checks out my `version` in `installModelFrom:`.
+- `CMWorkspace` clones my `repositoryUrl` and checks out my `version`, if I have one, in `installModelFrom:`.
 - `CMGitInstallationPresenter` shows my parts in its fields and changes them.
 - `CMWorkspaceError` is what I raise when I am not complete.
 
@@ -70,14 +70,15 @@ CMGitUrl class >> fromIncompleteString: aString [
 
 { #category : 'instance creation' }
 CMGitUrl class >> fromString: aString [
-	"Return the URL that aString writes. Raise a CMWorkspaceError when it is not the URL of a repository followed by a version, as when the version is missing"
+	"Return the URL that aString writes, with or without a version. Raise a CMWorkspaceError when it is not the URL of a repository, or when it ends with the colon that announces a version"
 
-	| url |
-	url := self fromIncompleteString: aString.
-	url isComplete ifFalse: [
-			CMWorkspaceError signal: '''' , aString trimBoth
+	| string url |
+	string := aString trimBoth.
+	url := self fromIncompleteString: string.
+	(url isComplete and: [ string last ~= $: ]) ifFalse: [
+			CMWorkspaceError signal: '''' , string
 				,
-				''' is not the URL of a git repository followed by a version. Add a branch, a tag or a commit, as in https://github.com/owner/repository:v1.0.0' ].
+				''' is not the URL of a git repository, such as https://github.com/owner/repository.git, or https://github.com/owner/repository.git:v1.0.0 for a branch, a tag or a commit' ].
 	^ url
 ]
 
@@ -116,12 +117,14 @@ CMGitUrl >> beSsh [
 
 { #category : 'writing' }
 CMGitUrl >> buildUrl [
-	"Return the URL of the repository followed by a colon and the version. Raise a CMWorkspaceError when a part is missing"
+	"Return the URL of the repository, followed by a colon and the version if I have one. Raise a CMWorkspaceError when a part is missing"
 
 	self isComplete ifFalse: [
 			CMWorkspaceError signal:
 				'A Git URL needs its ' , (' and its ' join: self missingParts) ].
-	^ self repositoryUrl , ':' , version
+	^ version
+		  ifEmpty: [ self repositoryUrl ]
+		  ifNotEmpty: [ self repositoryUrl , ':' , version ]
 ]
 
 { #category : 'accessing' }
@@ -176,7 +179,7 @@ CMGitUrl >> isVersionLikeACommit [
 
 { #category : 'testing' }
 CMGitUrl >> missingParts [
-	"Return the names of the parts I need and do not have. A file has no host, and only the usual hosts are known to have owners"
+	"Return the names of the parts I need and do not have. A file has no host, only the usual hosts are known to have owners, and the version is optional"
 
 	| parts |
 	parts := OrderedCollection new.
@@ -185,7 +188,6 @@ CMGitUrl >> missingParts [
 		 #( 'github.com' 'gitlab.com' 'bitbucket.org' ) includes: host ])
 		ifTrue: [ parts add: 'owner' ].
 	repository ifEmpty: [ parts add: 'repository' ].
-	version ifEmpty: [ parts add: 'version' ].
 	^ parts
 ]
 

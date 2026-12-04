@@ -29,26 +29,14 @@ CMGitInstallationPresenterTest >> testChangingAPartKeepsTheRestOfAnUnusualUrl [
 ]
 
 { #category : 'tests' }
-CMGitInstallationPresenterTest >> testClearedVersionCannotBeInstalled [
-
-	dialog urlInput text: 'https://github.com/owner/repo:main'.
-	dialog versionInput text: ''.
-	self deny: dialog installButton isEnabled
-]
-
-{ #category : 'tests' }
-CMGitInstallationPresenterTest >> testErrorSaysWhatTheUrlLacks [
+CMGitInstallationPresenterTest >> testErrorSaysThatATextIsNoUrl [
 
 	self assertEmpty: dialog urlError label.
-	dialog urlInput text: 'https://github.com/owner/repo'.
-	self
-		assert: dialog urlError label
-		equals: 'Add a version: a branch, a tag or a commit'.
 	dialog urlInput text: 'repo'.
 	self
 		assert: dialog urlError label
 		equals: 'Not the URL of a git repository'.
-	dialog urlInput text: ''.
+	dialog urlInput text: 'https://github.com/owner/repo'.
 	self assertEmpty: dialog urlError label
 ]
 
@@ -56,16 +44,37 @@ CMGitInstallationPresenterTest >> testErrorSaysWhatTheUrlLacks [
 CMGitInstallationPresenterTest >> testFieldsWriteTheUrl [
 
 	dialog ownerInput text: 'owner'.
-	dialog repositoryInput text: 'repo'.
 	self assertEmpty: dialog urlInput text.
-	dialog versionInput text: 'main'.
+	dialog repositoryInput text: 'repo'.
 	self
 		assert: dialog urlInput text
-		equals: 'https://github.com/owner/repo:main'.
+		equals: 'https://github.com/owner/repo'.
+	dialog versionInput text: 'main'.
 	dialog protocolList selectItem: 'SSH'.
 	self
 		assert: dialog urlInput text
 		equals: 'git@github.com:owner/repo:main'
+]
+
+{ #category : 'tests' }
+CMGitInstallationPresenterTest >> testHintFollowsTheProtocolAndTheHost [
+
+	self
+		assert: dialog urlInput placeholder
+		equals: 'https://github.com/owner/repository.git'.
+	dialog protocolList selectItem: 'SSH'.
+	self assertEmpty: dialog urlInput text.
+	self
+		assert: dialog urlInput placeholder
+		equals: 'git@github.com:owner/repository.git'.
+	dialog hostInput text: 'gitlab.com'.
+	self
+		assert: dialog urlInput placeholder
+		equals: 'git@gitlab.com:owner/repository.git'.
+	dialog protocolList selectItem: 'HTTPS'.
+	self
+		assert: dialog urlInput placeholder
+		equals: 'https://gitlab.com/owner/repository.git'
 ]
 
 { #category : 'tests' }
@@ -85,9 +94,11 @@ CMGitInstallationPresenterTest >> testInstallGivesTheUrlAndCloses [
 CMGitInstallationPresenterTest >> testInstallIsDisabledUntilTheUrlIsComplete [
 
 	self deny: dialog installButton isEnabled.
-	dialog urlInput text: 'https://github.com/owner/repo'.
+	dialog urlInput text: 'https://github.com/owner'.
 	self deny: dialog installButton isEnabled.
-	dialog urlInput text: 'https://github.com/owner/repo:main'.
+	dialog urlInput text: 'https://github.com/owner/repo.git'.
+	self assert: dialog installButton isEnabled.
+	dialog urlInput text: 'https://github.com/owner/repo.git:main'.
 	self assert: dialog installButton isEnabled
 ]
 
@@ -106,6 +117,20 @@ CMGitInstallationPresenterTest >> testPastedUrlFillsInTheOtherFields [
 ]
 
 { #category : 'tests' }
+CMGitInstallationPresenterTest >> testUrlStaysAboveItsPartsWhenItsHintChanges [
+	"Changing the hint of a text field on the screen moves it before the others of its box"
+
+	| window top |
+	window := dialog open.
+	[
+		top := dialog urlInput adapter widget top.
+		dialog protocolList selectItem: 'SSH'.
+		self currentWorld doOneCycle.
+		self assert: dialog urlInput adapter widget top equals: top ]
+		ensure: [ window close ]
+]
+
+{ #category : 'tests' }
 CMGitInstallationPresenterTest >> testUrlWithAnotherProtocolSelectsNone [
 
 	dialog urlInput text: 'file:///models/repo:main'.
@@ -115,13 +140,16 @@ CMGitInstallationPresenterTest >> testUrlWithAnotherProtocolSelectsNone [
 ]
 
 { #category : 'tests' }
-CMGitInstallationPresenterTest >> testVersionCompletesAPastedUrl [
+CMGitInstallationPresenterTest >> testVersionIsAddedToTheUrlAndRemovedFromIt [
 
-	dialog urlInput text: 'https://github.com/owner/repo'.
-	self assert: dialog ownerInput text equals: 'owner'.
+	dialog urlInput text: 'https://github.com/owner/repo.git'.
 	dialog versionInput text: 'main'.
 	self
 		assert: dialog urlInput text
-		equals: 'https://github.com/owner/repo:main'.
+		equals: 'https://github.com/owner/repo.git:main'.
+	dialog versionInput text: ''.
+	self
+		assert: dialog urlInput text
+		equals: 'https://github.com/owner/repo.git'.
 	self assert: dialog installButton isEnabled
 ]

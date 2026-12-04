@@ -86,6 +86,7 @@ CMGitInstallationPresenter >> connectPresenters [
 
 { #category : 'layout' }
 CMGitInstallationPresenter >> defaultLayout [
+	"The URL is alone in its box, because Pharo moves a text field before the others of its box when its hint changes"
 
 	^ SpBoxLayout newTopToBottom
 		  spacing: 8;
@@ -98,7 +99,10 @@ CMGitInstallationPresenter >> defaultLayout [
 						    yourself);
 				   yourself)
 		  expand: false;
-		  add: urlInput expand: false;
+		  add: (SpBoxLayout newTopToBottom
+				   add: urlInput expand: false;
+				   yourself)
+		  expand: false;
 		  add: (SpGridLayout new
 				   beColumnNotHomogeneous;
 				   column: 2 expand: true;
@@ -139,7 +143,17 @@ CMGitInstallationPresenter >> fill: aBlock [
 
 	isFilling := true.
 	aBlock ensure: [ isFilling := false ].
-	self updateInstallButton
+	self updateUrlLines
+]
+
+{ #category : 'private' }
+CMGitInstallationPresenter >> hint [
+	"Return a URL with the protocol and the host that are chosen"
+
+	^ url copy
+		  owner: 'owner';
+		  repository: 'repository.git';
+		  repositoryUrl
 ]
 
 { #category : 'accessing' }
@@ -160,8 +174,7 @@ CMGitInstallationPresenter >> initializePresenters [
 
 	isFilling := false.
 	url := self emptyUrl.
-	urlInput := self newTextInput placeholder:
-		            'https://github.com/owner/repository:v1.0.0'.
+	urlInput := self newTextInput.
 	urlError := self newLabel addStyle: 'headerError'.
 	protocolList := self newDropList
 		                items: #( 'HTTPS' 'SSH' );
@@ -170,7 +183,7 @@ CMGitInstallationPresenter >> initializePresenters [
 	ownerInput := self newTextInput placeholder: 'owner'.
 	repositoryInput := self newTextInput placeholder: 'repository'.
 	versionInput := self newTextInput placeholder:
-		                'Branch, tag or commit'.
+		                'Branch, tag or commit (optional)'.
 	installButton := self newButton
 		                 label: 'Install';
 		                 icon: (self iconNamed: #smallLoadProject);
@@ -179,7 +192,7 @@ CMGitInstallationPresenter >> initializePresenters [
 	cancelButton := self newButton
 		                label: 'Cancel';
 		                yourself.
-	self updateInstallButton
+	self updateUrlLines
 ]
 
 { #category : 'initialization' }
@@ -233,16 +246,14 @@ CMGitInstallationPresenter >> repositoryInput [
 ]
 
 { #category : 'updating' }
-CMGitInstallationPresenter >> updateInstallButton [
-	"Allow installing only a complete URL, and say what it lacks once something is typed"
+CMGitInstallationPresenter >> updateUrlLines [
+	"Show a URL like the one being written as a hint, allow installing only a complete one, and say when what is typed is none"
 
+	urlInput placeholder: self hint.
 	installButton enabled: url isComplete.
 	urlError label: ((urlInput text isEmpty or: [ url isComplete ])
 			 ifTrue: [ '' ]
-			 ifFalse: [
-					 url missingParts asArray = #( 'version' )
-						 ifTrue: [ 'Add a version: a branch, a tag or a commit' ]
-						 ifFalse: [ 'Not the URL of a git repository' ] ])
+			 ifFalse: [ 'Not the URL of a git repository' ])
 ]
 
 { #category : 'updating' }

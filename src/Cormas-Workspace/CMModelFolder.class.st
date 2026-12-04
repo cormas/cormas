@@ -64,6 +64,14 @@ CMModelFolder >> baselineName [
 ]
 
 { #category : 'versions' }
+CMModelFolder >> branchName [
+	"Return the name of the branch checked out in my git repository, which must be on one"
+
+	^ (location / '.git' / 'HEAD') contents trimBoth withoutPrefix:
+		  'ref: refs/heads/'
+]
+
+{ #category : 'versions' }
 CMModelFolder >> chosenVersion [
 	"Return the version the modeler chose for my example, which Update keeps, recorded as cormas.version in its git configuration, or nil when none was chosen"
 
@@ -237,8 +245,7 @@ CMModelFolder >> isOnBranch: aBranchName [
 	"Answer whether the branch checked out in my folder has that name"
 
 	^ self isGitRepository and: [
-			  (location / '.git' / 'HEAD') contents trimBoth
-			  = ('ref: refs/heads/' , aBranchName) ]
+		  self isReadOnlyVersion not and: [ self branchName = aBranchName ] ]
 ]
 
 { #category : 'versions' }
