@@ -126,20 +126,17 @@ CMExampleEdited >> model: anInstalledModel [
 
 { #category : 'private' }
 CMExampleEdited >> switchToDevelopment [
-	"Install the version in development in place of the example. When it cannot be downloaded or installed, say why and bring back the example"
+	"Install the version in development in place of the example. When it cannot be downloaded or installed, bring back the example as it is in its folder and say why"
 
-	| workspace example |
+	| workspace |
 	workspace := CMWorkspace current.
-	example := self folder.
 	[
 		self uiManager
 			informUser: 'Getting the latest dev of ' , model baselineName , '…'
 			during: [
-			workspace switchTo: (workspace developmentFolderOf: example) ] ]
+			workspace switchTo: (workspace developmentFolderOf: self folder) ] ]
 		on: CMWorkspaceError
 		do: [ :error |
-				(workspace isInstalled: model baselineName)
-					ifTrue: [ workspace refresh ]
-					ifFalse: [ workspace install: example ].
+				workspace refresh.
 				self uiManager alert: error messageText ]
 ]

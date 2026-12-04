@@ -206,6 +206,15 @@ CMWorkspaceTest >> testCurrentIsTheChosenWorkspace [
 ]
 
 { #category : 'tests' }
+CMWorkspaceTest >> testCurrentOrChooseIsTheChosenWorkspace [
+
+	| workspace |
+	workspace := CMWorkspace createAt: fileSystem / 'Cormas'.
+	CMWorkspace current: workspace.
+	self assert: CMWorkspace currentOrChoose identicalTo: workspace
+]
+
+{ #category : 'tests' }
 CMWorkspaceTest >> testCurrentWithoutAChoiceRaisesAnError [
 
 	CMWorkspace instVarNamed: 'current' put: nil.

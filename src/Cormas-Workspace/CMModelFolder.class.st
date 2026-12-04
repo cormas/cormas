@@ -145,6 +145,18 @@ CMModelFolder >> hasBaselineNamed: aBaselineName [
 				  do: [ false ] ]
 ]
 
+{ #category : 'versions' }
+CMModelFolder >> hasBranchOfOriginNamed: aBranchName [
+	"Answer whether the repository my folder was cloned from has that branch. HEAD is no branch: git only records there which one is the default"
+
+	aBranchName = 'HEAD' ifTrue: [ ^ false ].
+	(IceRepositoryCreator new
+		 location: location;
+		 createRepository) repositoryHandle remoteBranchesDo: [ :each |
+		each shortName = ('origin/' , aBranchName) ifTrue: [ ^ true ] ].
+	^ false
+]
+
 { #category : 'testing' }
 CMModelFolder >> hasModelOneLevelDown [
 	"Answer whether I am not a model but my only folder is one, as happens when a zip is extracted into a folder of the same name"
@@ -285,6 +297,13 @@ CMModelFolder >> originUrl [
 	^ origin isUndefined
 		  ifTrue: [ nil ]
 		  ifFalse: [ origin url ]
+]
+
+{ #category : 'accessing' }
+CMModelFolder >> pathInWorkspace [
+	"Return where I am in the workspace, such as Models/Forest, to show to the modeler"
+
+	^ location parent basename , '/' , location basename
 ]
 
 { #category : 'accessing' }

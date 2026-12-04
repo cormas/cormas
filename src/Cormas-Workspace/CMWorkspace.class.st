@@ -41,6 +41,7 @@ I represent a Cormas workspace: the folder on the modeler's computer where their
 - `export: aModelFolder to: aZipFile` zips the whole folder, as it is on disk.
 - `restoreFolderOf: anInstalledModel` writes the code of a model whose folder is gone, as it is in the image, into a new folder of `Models`, and uses it from then on.
 - `announcer` announces `CMWorkspaceChanged` whenever the installed models or the folders change, and `CMWorkspaceReplaced` when another workspace becomes the workspace of the image, so that every tool showing the workspace stays up to date.
+- `installModelFrom: aString` clones a branch, a tag or a commit of a git repository into `Models` and installs it, such as `'https://github.com/owner/repository:v1.0.0'`. `CMWorkspace currentOrChoose` gives the workspace to send it to, and asks for one when none was chosen yet.
 - `addFromZip: aZipFile` extracts a zip into a new folder of `Models`, following single folders down to the one holding `cormas.json`, and returns that model folder, without installing it.
 - `install: aModelFolder` loads a model from the files in its folder and remembers the folder. It refuses, leaving the image as it was, to replace any code already in the image.
 - `uninstall: aBaselineName` backs up the code of a model as it is in the image, then removes it; the folder is left untouched.
@@ -180,6 +181,15 @@ CMWorkspace class >> currentIfNone: aBlock [
 ]
 
 { #category : 'accessing' }
+CMWorkspace class >> currentOrChoose [
+	"Return the workspace of this image, for a script that a modeler runs: ask them to choose one if none was chosen yet. Raise a CMWorkspaceError if they cancel, or when there is nobody to ask"
+
+	^ self currentIfNone: [
+			  Smalltalk isInteractiveGraphic ifTrue: [ CMWorkspaceChooser open ].
+			  self current ]
+]
+
+{ #category : 'accessing' }
 CMWorkspace class >> defaultLocation [
 	"Return the folder suggested to the modeler when an image has no workspace yet"
 
@@ -262,24 +272,21 @@ CMWorkspace class >> startUp: resuming [
 CMWorkspace >> addFromZip: aZipFile [
 	"Extract a zip into a new folder of Models, never over another one, and return that model folder. Installing the model is a separate step"
 
-	| temporaryName model folder |
-	temporaryName := '.cormas-unzip-' , UUID new asString.
-	[
-		self extract: aZipFile to: self modelsFolder / temporaryName.
-		model := self
-			         modelFolderIn: self modelsFolder / temporaryName
-			         ifNone: [
+	| folder |
+	self inTemporaryFolderOf: self modelsFolder do: [ :temporary |
+			| model |
+			self extract: aZipFile to: temporary.
+			model := self modelFolderIn: temporary ifNone: [
 					         CMWorkspaceError signal:
 						         aZipFile basename , ' holds no model (no cormas.json)' ].
-		folder := self
-			          newFolderNamed: (model basename = temporaryName
-					           ifTrue: [ aZipFile basenameWithoutExtension ]
-					           ifFalse: [ model basename ])
-			          in: self modelsFolder.
-		CMWorkspaceError
-			whileWritingIn: self modelsFolder
-			do: [ model moveTo: folder ] ] ensure: [
-		(self modelsFolder / temporaryName) ensureDeleteAll ].
+			folder := self
+				          newFolderNamed: (model = temporary
+						           ifTrue: [ aZipFile basenameWithoutExtension ]
+						           ifFalse: [ model basename ])
+				          in: self modelsFolder.
+			CMWorkspaceError
+				whileWritingIn: self modelsFolder
+				do: [ model moveTo: folder ] ].
 	self announceChange.
 	^ CMModelFolder in: self at: folder
 ]
@@ -491,6 +498,21 @@ CMWorkspace >> checkOut: aVersion in: aFolder [
 ]
 
 { #category : 'private' }
+CMWorkspace >> checkOut: aRevision named: aName in: aModelFolder [
+	"Put the files of the commit aRevision names in a fresh clone, on its own, with no branch. Call it aName when this fails"
+
+	[
+		self checkOutDetached: aRevision in: (IceRepositoryCreator new
+				 location: aModelFolder location;
+				 createRepository) ]
+		on: IceError , LGitAbstractError
+		do: [ :error |
+				CMWorkspaceError signal:
+					'Cormas cannot check out ' , aName , ' of '
+					, aModelFolder originUrl , ' (' , error description , ')' ]
+]
+
+{ #category : 'private' }
 CMWorkspace >> checkOut: aCommit of: aVersion in: aRepository [
 	"Put the files of aCommit in the folder of aRepository. In the dev line, the local branch of the version follows its remote branch, so that Update brings its latest commit. In a released line, the commit is checked out on its own"
 
@@ -546,17 +568,31 @@ CMWorkspace >> checkOutLatestOf: aBranchName in: aFolder [
 CMWorkspace >> checkOutTag: aTag in: aModelFolder [
 	"Put the files of the commit of aTag in a fresh clone, on its own, with no branch"
 
-	[
-		self
-			checkOutDetached: 'refs/tags/' , aTag , '^{commit}'
-			in: (IceRepositoryCreator new
-					 location: aModelFolder location;
-					 createRepository) ]
-		on: IceError , LGitAbstractError
-		do: [ :error |
-				CMWorkspaceError signal:
-					'Cormas cannot check out ' , aTag , ' of '
-					, aModelFolder location fullName , ' (' , error description , ')' ]
+	self
+		checkOut: 'refs/tags/' , aTag , '^{commit}'
+		named: aTag
+		in: aModelFolder
+]
+
+{ #category : 'private - git' }
+CMWorkspace >> checkOutVersionOf: anAddress in: aModelFolder [
+	"Put a fresh clone on the branch that anAddress names, or at its tag or commit, on no branch. Never guess: raise a CMWorkspaceError when the version is nothing in the repository, or both a branch and a tag"
+
+	| version isBranch isTag |
+	version := anAddress version.
+	isBranch := aModelFolder hasBranchOfOriginNamed: version.
+	isTag := aModelFolder tags includes: version.
+	(isBranch and: [ isTag ]) ifTrue: [
+			CMWorkspaceError signal:
+				version , ' is both a branch and a tag of ' , anAddress url
+				, ': use the id of a commit instead' ].
+	isBranch ifTrue: [
+		^ self checkOutLatestOf: version in: aModelFolder location ].
+	isTag ifTrue: [ ^ self checkOutTag: version in: aModelFolder ].
+	anAddress isVersionLikeACommit ifFalse: [
+			CMWorkspaceError signal:
+				anAddress url , ' has no branch, tag or commit ' , version ].
+	self checkOut: version , '^{commit}' named: version in: aModelFolder
 ]
 
 { #category : 'private' }
@@ -754,25 +790,22 @@ CMWorkspace >> describePackageOf: aGlobal [
 CMWorkspace >> developmentFolderOf: anExample [
 	"Return the folder of Models to contribute to anExample from: a clone of its origin on the branch dev, where examples are developed. The first time, clone its latest commit. Later, reuse that folder as it is: it belongs to the modeler, who pulls when they want"
 
-	| url temporaryName clone folder |
+	| url folder |
 	url := anExample originUrl.
 	self folders
 		detect: [ :each |
 				each isExample not and: [
 					(each isOnBranch: 'dev') and: [ each originUrl = url ] ] ]
 		ifFound: [ :each | ^ each ].
-	temporaryName := '.cormas-dev-' , UUID new asString.
-	[
-		clone := self modelsFolder / temporaryName.
-		self clone: url to: clone.
-		self checkOutLatestOf: 'dev' in: clone.
-		folder := self
-			          newFolderNamed: anExample baselineName
-			          in: self modelsFolder.
-		CMWorkspaceError
-			whileWritingIn: self modelsFolder
-			do: [ clone moveTo: folder ] ] ensure: [
-		(self modelsFolder / temporaryName) ensureDeleteAll ].
+	self inTemporaryFolderOf: self modelsFolder do: [ :temporary |
+			self clone: url to: temporary.
+			self checkOutLatestOf: 'dev' in: temporary.
+			folder := self
+				          newFolderNamed: anExample baselineName
+				          in: self modelsFolder.
+			CMWorkspaceError
+				whileWritingIn: self modelsFolder
+				do: [ temporary moveTo: folder ] ].
 	self announceChange.
 	^ CMModelFolder in: self at: folder
 ]
@@ -781,35 +814,32 @@ CMWorkspace >> developmentFolderOf: anExample [
 CMWorkspace >> download: aCatalogModel [
 	"Clone the version of a catalog model that this Cormas offers into a new folder of Examples, named after its baseline, and return the folder. The model is not installed. Raise a CMWorkspaceError, leaving nothing in Examples, when the version cannot be cloned, holds no model, or when that example is already downloaded"
 
-	| version temporaryName clone folder |
+	| version folder |
 	version := (self catalog offeredVersionOf: aCatalogModel) ifNil: [
 			           CMWorkspaceError signal:
 				           (aCatalogModel at: 'baseline')
 				           , ' has no version for this Cormas' ].
-	temporaryName := '.cormas-download-' , UUID new asString.
-	[
-		clone := CMModelFolder
-			         in: self
-			         at: self examplesFolder / temporaryName.
-		self clone: (version at: 'url') to: clone location.
-		self checkOut: version in: clone location.
-		clone isModel ifFalse: [
-				CMWorkspaceError signal:
-					(version at: 'url') , ' holds no model (no cormas.json)' ].
-		self folders
-			detect: [ :each |
-				each isExample and: [ each hasBaselineNamed: clone baselineName ] ]
-			ifFound: [ :each |
+	self inTemporaryFolderOf: self examplesFolder do: [ :temporary |
+			| clone |
+			clone := CMModelFolder in: self at: temporary.
+			self clone: (version at: 'url') to: temporary.
+			self checkOut: version in: temporary.
+			clone isModel ifFalse: [
 					CMWorkspaceError signal:
-						clone baselineName , ' is already downloaded, in '
-						, each location fullName ].
-		folder := self
-			          newFolderNamed: clone baselineName
-			          in: self examplesFolder.
-		CMWorkspaceError
-			whileWritingIn: self examplesFolder
-			do: [ clone location moveTo: folder ] ] ensure: [
-		(self examplesFolder / temporaryName) ensureDeleteAll ].
+						(version at: 'url') , ' holds no model (no cormas.json)' ].
+			self folders
+				detect: [ :each |
+					each isExample and: [ each hasBaselineNamed: clone baselineName ] ]
+				ifFound: [ :each |
+						CMWorkspaceError signal:
+							clone baselineName , ' is already downloaded, in '
+							, each location fullName ].
+			folder := self
+				          newFolderNamed: clone baselineName
+				          in: self examplesFolder.
+			CMWorkspaceError
+				whileWritingIn: self examplesFolder
+				do: [ temporary moveTo: folder ] ].
 	self announceChange.
 	^ CMModelFolder in: self at: folder
 ]
@@ -891,6 +921,19 @@ CMWorkspace >> findFolderOf: anInstalledModel [
 	^ true
 ]
 
+{ #category : 'private - git' }
+CMWorkspace >> folderNameFor: aClone of: anAddress [
+	"Return the name of the repository, followed by the tag or the short id of the commit when the clone is on no branch"
+
+	| version |
+	aClone isReadOnlyVersion ifFalse: [ ^ anAddress repositoryName ].
+	version := (aClone tags includes: anAddress version)
+		           ifTrue: [ anAddress version ]
+		           ifFalse: [ aClone commit first: 7 ].
+	^ anAddress repositoryName , ' '
+	  , (version copyReplaceAll: '/' with: '-')
+]
+
 { #category : 'installing' }
 CMWorkspace >> folderOf: aClass [
 	"Return the folder of the installed model that the package of aClass belongs to"
@@ -908,26 +951,21 @@ CMWorkspace >> folderOf: aClass [
 CMWorkspace >> folderOfVersion: aTag of: aModelFolder [
 	"Return a folder of Models holding the version aTag of the model in aModelFolder, such as 'Forest v1.0.0'. The first time, clone aModelFolder at that tag, on no branch, which makes it read-only. Later, reuse that folder while it is still at the commit of the tag: it keeps the files simulations wrote in it. aModelFolder is never touched"
 
-	| name temporaryName clone folder |
+	| name folder |
 	name := aModelFolder location basename , ' ' , aTag.
 	folder := CMModelFolder in: self at: self modelsFolder / name.
 	(folder isReadOnlyVersion and: [
 		 folder commit = (aModelFolder commitOfTag: aTag) ]) ifTrue: [
 		^ folder ].
-	temporaryName := '.cormas-version-' , UUID new asString.
-	[
-		clone := CMModelFolder
-			         in: self
-			         at: self modelsFolder / temporaryName.
-		self clone: aModelFolder location fullName to: clone location.
-		self checkOutTag: aTag in: clone.
-		folder := CMModelFolder
-			          in: self
-			          at: (self newFolderNamed: name in: self modelsFolder).
-		CMWorkspaceError
-			whileWritingIn: self modelsFolder
-			do: [ clone location moveTo: folder location ] ] ensure: [
-		(self modelsFolder / temporaryName) ensureDeleteAll ].
+	self inTemporaryFolderOf: self modelsFolder do: [ :temporary |
+			self clone: aModelFolder location fullName to: temporary.
+			self checkOutTag: aTag in: (CMModelFolder in: self at: temporary).
+			folder := CMModelFolder
+				          in: self
+				          at: (self newFolderNamed: name in: self modelsFolder).
+			CMWorkspaceError
+				whileWritingIn: self modelsFolder
+				do: [ temporary moveTo: folder location ] ].
 	self announceChange.
 	^ folder
 ]
@@ -939,6 +977,20 @@ CMWorkspace >> folders [
 	^ (self modelsFolder directories , self exampleDirectories reject: [
 		   :each | each basename beginsWith: '.' ]) collect: [ :each |
 		  CMModelFolder in: self at: each ]
+]
+
+{ #category : 'private - git' }
+CMWorkspace >> foldersReplaceableBy: aClone [
+	"Return the folders of Models that hold what aClone holds: the folder of the same model that can be changed for a clone on a branch, or the read-only folder at the same commit for the others"
+
+	| baselineName |
+	baselineName := aClone baselineName.
+	^ self folders select: [ :each |
+			  each isExample not and: [
+					  (each hasBaselineNamed: baselineName) and: [
+							  each isReadOnlyVersion = aClone isReadOnlyVersion and: [
+								  aClone isReadOnlyVersion not or: [
+									  each commit = aClone commit ] ] ] ] ]
 ]
 
 { #category : 'iceberg' }
@@ -959,6 +1011,16 @@ CMWorkspace >> icebergRepositoryModified: anIceRepository [
 
 	(installed select: [ :each | each folder = anIceRepository location ])
 		do: [ :each | self refresh: each ]
+]
+
+{ #category : 'private - git' }
+CMWorkspace >> inTemporaryFolderOf: aFolder do: aBlock [
+	"Return the value of aBlock, given a hidden folder of aFolder that does not exist yet. Whatever is there in the end is deleted: what must stay is moved out of it once it is complete"
+
+	| name |
+	name := '.cormas-' , UUID new asString.
+	^ [ aBlock value: aFolder / name ] ensure: [
+		  (aFolder / name) ensureDeleteAll ]
 ]
 
 { #category : 'initialization' }
@@ -1009,6 +1071,66 @@ CMWorkspace >> install: aModelFolder [
 	installed at: model baselineName put: model.
 	self registerWithIceberg: model.
 	self announceChange
+]
+
+{ #category : 'private - git' }
+CMWorkspace >> installClone: aClone named: aName [
+	"Install the clone from a new folder of Models. When this fails, leave no folder there"
+
+	| folder |
+	folder := self newFolderNamed: aName in: self modelsFolder.
+	CMWorkspaceError
+		whileWritingIn: self modelsFolder
+		do: [ aClone location moveTo: folder ].
+	[ self switchTo: (CMModelFolder in: self at: folder) ]
+		on: CMWorkspaceError
+		do: [ :error |
+				folder ensureDeleteAll.
+				error pass ]
+]
+
+{ #category : 'private - git' }
+CMWorkspace >> installClone: aClone of: anAddress [
+	"Ask what must be asked before changing anything, then move the clone into Models and install it"
+
+	| replaceable |
+	replaceable := self foldersReplaceableBy: aClone.
+	replaceable size > 1 ifTrue: [
+			CMWorkspaceError signal: aClone baselineName
+				,
+				' is in several folders, and Cormas cannot know which one to replace: '
+				,
+				(', ' join:
+					 (replaceable collect: [ :each | each pathInWorkspace ])) ].
+	replaceable do: [ :each |
+		(CMReplacementAsked signalFor: each) ifFalse: [ ^ self ] ].
+	installed at: aClone baselineName ifPresent: [ :model |
+			((replaceable anySatisfy: [ :each | each location = model folder ])
+				 or: [ CMSwitchAsked signalFor: model to: anAddress version ])
+				ifFalse: [ ^ self ] ].
+	replaceable
+		ifEmpty: [
+				self
+					installClone: aClone
+					named: (self folderNameFor: aClone of: anAddress) ]
+		ifNotEmpty: [ self replace: replaceable first with: aClone ]
+]
+
+{ #category : 'git' }
+CMWorkspace >> installModelFrom: aString [
+	"Clone a version of a model into Models and install it. aString is the address of a git repository, with SSH or HTTPS, followed by a colon and a branch, a tag or a commit, such as 'https://github.com/owner/repository:v1.0.0'. On a branch, the model can be changed. At a tag or a commit, it is read-only, in its own folder. Ask before replacing a folder or a version that is installed. Raise a CMWorkspaceError when the version cannot be downloaded or installed"
+
+	| address |
+	address := CMGitAddress fromString: aString.
+	self inTemporaryFolderOf: self modelsFolder do: [ :temporary |
+			| clone |
+			clone := CMModelFolder in: self at: temporary.
+			self clone: address url to: temporary.
+			self checkOutVersionOf: address in: clone.
+			clone isModel ifFalse: [
+					CMWorkspaceError signal:
+						address url , ' holds no model (no cormas.json)' ].
+			self installClone: clone of: address ]
 ]
 
 { #category : 'installing' }
@@ -1346,6 +1468,32 @@ CMWorkspace >> renameFolderOf: anInstalledModel from: anOldName [
 	self registerWithIceberg: anInstalledModel
 ]
 
+{ #category : 'private - git' }
+CMWorkspace >> replace: aModelFolder with: aClone [
+	"Back up the folder with everything in it, put the clone in its place and install it. When this fails, say where the backup is"
+
+	| folder backup |
+	folder := aModelFolder location.
+	backup := self backUp: folder.
+	[
+		installed at: aModelFolder baselineName ifPresent: [ :model |
+			model folder = folder ifTrue: [ self uninstall: model baselineName ] ].
+		self forgetIcebergRepositoriesAt: folder.
+		self inTemporaryFolderOf: self modelsFolder do: [ :replaced |
+				CMWorkspaceError
+					whileWritingIn: self modelsFolder
+					do: [ "moveTo: changes the reference that it moves"
+							folder copy moveTo: replaced.
+							aClone location moveTo: folder ] ].
+		self switchTo: aModelFolder ]
+		on: CMWorkspaceError
+		do: [ :error |
+				CMWorkspaceError signal:
+					error messageText
+					, '. The folder that was replaced is backed up in '
+					, backup fullName ]
+]
+
 { #category : 'refreshing' }
 CMWorkspace >> restoreFolderOf: anInstalledModel [
 	"Write the code of a model whose folder is gone, as it is in the image, into a new folder of Models named like the lost one, and use that folder from then on. Return it. Only the code comes back: the README, data, outputs and git history were in the lost folder"
@@ -1397,11 +1545,22 @@ CMWorkspace >> setLocation: aFileReference [
 
 { #category : 'versions' }
 CMWorkspace >> switchTo: aModelFolder [
-	"Install the model of aModelFolder in place of the model installed with the same baseline, if any, which is uninstalled after its code is backed up"
+	"Install the model of aModelFolder in place of the model installed with the same baseline, if any, which is uninstalled after its code is backed up. When this fails, install again the one that was there"
 
-	(self isInstalled: aModelFolder baselineName) ifTrue: [
-		self uninstall: aModelFolder baselineName ].
-	self install: aModelFolder
+	| previous |
+	(self isInstalled: aModelFolder baselineName) ifFalse: [
+		^ self install: aModelFolder ].
+	previous := CMModelFolder
+		            in: self
+		            at:
+		            (self installedModelNamed: aModelFolder baselineName)
+			            folder.
+	self uninstall: aModelFolder baselineName.
+	[ self install: aModelFolder ]
+		on: CMWorkspaceError
+		do: [ :error |
+				previous isModel ifTrue: [ self install: previous ].
+				error pass ]
 ]
 
 { #category : 'installing' }
