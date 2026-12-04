@@ -338,6 +338,15 @@ CMInstalledModel >> libraries: aDictionary [
 ]
 
 { #category : 'libraries' }
+CMInstalledModel >> librariesNamed: names [
+	"Return only these of my libraries, each with its repository"
+
+	^ names
+		  collect: [ :each | each -> (self libraries at: each) ]
+		  as: Dictionary
+]
+
+{ #category : 'libraries' }
 CMInstalledModel >> librarySpecs [
 	"Return what my baseline declares about each library: its repository and what to load from it. Cormas is no library of a model"
 

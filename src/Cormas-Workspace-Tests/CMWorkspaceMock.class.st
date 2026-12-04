@@ -19,21 +19,19 @@ CMWorkspaceMock >> failToInstall: aFolderName [
 	failing := aFolderName
 ]
 
-{ #category : 'models' }
-CMWorkspaceMock >> install: aModelFolder [
+{ #category : 'installing' }
+CMWorkspaceMock >> install: aModelFolder replacing: libraryNames [
 
 	aModelFolder name = failing ifTrue: [
 		CMWorkspaceError signal: 'It could not be installed' ].
-	installed
-		at: aModelFolder baselineName
-		put: (CMInstalledModel
-				 in: self
-				 baselineName: aModelFolder baselineName
-				 folder: aModelFolder location)
+	installed at: aModelFolder baselineName put: (CMInstalledModel
+			 in: self
+			 baselineName: aModelFolder baselineName
+			 folder: aModelFolder location)
 ]
 
-{ #category : 'models' }
-CMWorkspaceMock >> uninstall: aBaselineName [
+{ #category : 'installing' }
+CMWorkspaceMock >> removeFromImage: anInstalledModel [
 
-	installed removeKey: aBaselineName
+	installed removeKey: anInstalledModel baselineName
 ]

@@ -13,7 +13,8 @@ I ask whether to download and load the libraries that the baseline of an install
 
 ## Public API and Key Messages
 
-- `CMLibrariesAsked signalFor: anInstalledModel needing: aDictionary` returns whether to load the libraries.
+- `CMLibrariesAsked for: anInstalledModel needing: aDictionary` creates the question, and `signal` returns whether to load the libraries.
+- `refusal` says what is wrong with the model when they are not loaded.
 - `model` and `libraries` return what I carry, for a script that handles me.
 
 ```smalltalk
@@ -38,20 +39,12 @@ Class {
 	#package : 'Cormas-Workspace'
 }
 
-{ #category : 'signalling' }
-CMLibrariesAsked class >> describe: aDictionary [
-	"Return the libraries in a sentence, each with its repository"
-
-	^ ' and ' join: (aDictionary keys sorted collect: [ :each |
-			   each , ' (' , (aDictionary at: each) , ')' ])
-]
-
-{ #category : 'signalling' }
-CMLibrariesAsked class >> signalFor: anInstalledModel needing: aDictionary [
+{ #category : 'instance creation' }
+CMLibrariesAsked class >> for: anInstalledModel needing: aDictionary [
 
 	^ self new
 		  setModel: anInstalledModel libraries: aDictionary;
-		  signal
+		  yourself
 ]
 
 { #category : 'accessing' }
@@ -60,18 +53,16 @@ CMLibrariesAsked >> acceptLabel [
 	^ 'Download'
 ]
 
+{ #category : 'exception description' }
+CMLibrariesAsked >> answerWithoutModeler [
+
+	^ false
+]
+
 { #category : 'accessing' }
 CMLibrariesAsked >> declineLabel [
 
 	^ 'Not now'
-]
-
-{ #category : 'handling' }
-CMLibrariesAsked >> defaultAction [
-	"Without anybody to ask, leave the code as it is rather than raise an error"
-
-	Smalltalk isInteractiveGraphic ifFalse: [ ^ false ].
-	^ super defaultAction
 ]
 
 { #category : 'accessing' }
@@ -83,9 +74,8 @@ CMLibrariesAsked >> libraries [
 { #category : 'accessing' }
 CMLibrariesAsked >> messageText [
 
-	^ model baselineName , ' now needs '
-	  , (self class describe: libraries) , '. Download and load '
-	  , (libraries size = 1
+	^ model baselineName , ' now needs ' , (self describe: libraries)
+	  , '. Download and load ' , (libraries size = 1
 			   ifTrue: [ 'it?' ]
 			   ifFalse: [ 'them?' ])
 ]
@@ -94,6 +84,16 @@ CMLibrariesAsked >> messageText [
 CMLibrariesAsked >> model [
 
 	^ model
+]
+
+{ #category : 'accessing' }
+CMLibrariesAsked >> refusal [
+	"Return why the model cannot be used as it is in its folder when the answer is no"
+
+	^ model baselineName , ' needs ' , (self describe: libraries)
+	  , (libraries size = 1
+			   ifTrue: [ ', which is not loaded' ]
+			   ifFalse: [ ', which are not loaded' ])
 ]
 
 { #category : 'initialization' }

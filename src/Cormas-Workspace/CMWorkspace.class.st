@@ -20,6 +20,7 @@ I represent a Cormas workspace: the folder on the modeler's computer where their
 - `CMModelLoader` loads a model from the Tonel files of its folder, with the libraries it needs, or leaves the image as it was.
 - `Iceberg` lists the folders that are git repositories; I never load code through it.
 - `FileReference` gives me my folder; I never assume it is on a particular disk, so tests use a memory file system.
+- `CMLoadedLibraries` knows which libraries Cormas loaded for my models, and which of them can be removed or replaced.
 - `CMExampleEdited` asks the modeler whether to copy an example they edited.
 - `CMWorkspaceError` is what I raise when a folder cannot be used.
 
@@ -45,7 +46,8 @@ I represent a Cormas workspace: the folder on the modeler's computer where their
 - `addFromZip: aZipFile` extracts a zip into a new folder of `Models`, following single folders down to the one holding `cormas.json`, and returns that model folder, without installing it.
 - `install: aModelFolder` loads a model from the files in its folder and remembers the folder. It refuses, leaving the image as it was, to replace any code already in the image.
 - `modelsUsing: aLibraryName` returns the installed models that need a library.
-- `uninstall: aBaselineName` backs up the code of a model as it is in the image, then removes it; the folder is left untouched.
+- `uninstall: aBaselineName` backs up the code of a model as it is in the image, then removes it; the folder is left untouched. It asks with `CMLibraryRemovalAsked` whether to remove the libraries that only this model used.
+- `switchTo: aModelFolder` installs another version of a model in place of the installed one, without a question: the libraries that only the outgoing version used are replaced or removed.
 - `delete: aModelFolder` backs up a folder, uninstalls its model if it is installed from there, then deletes it.
 - `saveClassNamed: aClassName inPackageNamed: aPackageName` and `savePackageNamed: aPackageName` write what changed into the folder of the installed model the package belongs to; `installedModelNamed:` tells whether that model is saved.
 - `orphanPackages` returns the loaded packages named like the packages of an installed model but outside its baseline, whose changes are saved nowhere, with the model they seem to belong to.
@@ -67,6 +69,7 @@ CMWorkspace current: ((CMWorkspace isWorkspace: location)
 
 - `location` is the `FileReference` of my folder.
 - `installed` maps the baseline name of each installed model to its `CMInstalledModel`.
+- `loadedLibraries` is the `CMLoadedLibraries` of my models.
 - The class-side `current` is the workspace of the image, or `nil` until one is chosen.
 
 ### Implementation Points
@@ -84,7 +87,8 @@ Class {
 	#instVars : [
 		'location',
 		'installed',
-		'announcer'
+		'announcer',
+		'loadedLibraries'
 	],
 	#classInstVars : [
 		'current'
@@ -1042,6 +1046,24 @@ CMWorkspace >> initialize [
 CMWorkspace >> install: aModelFolder [
 	"Load the model in aModelFolder into the image, from the files in its folder and with the libraries it needs, and remember that folder. Raise a CMWorkspaceError when the model cannot be installed, leaving the image as it was: an installation never replaces code that is already in the image"
 
+	self install: aModelFolder replacing: #(  )
+]
+
+{ #category : 'installing' }
+CMWorkspace >> install: aModelFolder inPlaceOf: anUninstalledModel [
+	"Install another version of a model that was just uninstalled. The libraries that only that model used are replaced, or removed when they are not needed any more"
+
+	self
+		install: aModelFolder
+		replacing: (self loadedLibraries removableWith: anUninstalledModel).
+	self loadedLibraries remove:
+		(self loadedLibraries removableWith: anUninstalledModel)
+]
+
+{ #category : 'installing' }
+CMWorkspace >> install: aModelFolder replacing: libraryNames [
+	"Do as install:, but the libraries with these names can be replaced by the versions that the model needs"
+
 	| model |
 	aModelFolder isModel ifFalse: [
 			CMWorkspaceError signal: aModelFolder location fullName
@@ -1051,7 +1073,7 @@ CMWorkspace >> install: aModelFolder [
 		         baselineName: aModelFolder baselineName
 		         folder: aModelFolder location.
 	self checkIsNotInImage: model.
-	CMModelLoader load: model in: self.
+	CMModelLoader load: model in: self replacing: libraryNames.
 	model
 		recordFiles;
 		recordLibraries.
@@ -1168,24 +1190,28 @@ CMWorkspace >> isInstalled: aBaselineName [
 
 { #category : 'refreshing' }
 CMWorkspace >> loadNewLibrariesOf: anInstalledModel [
-	"Ask whether to load the libraries that the baseline of the model declares since it was changed, then load them. Raise a CMWorkspaceError when they are not loaded. A library that is no longer declared stays in the image, without a question"
+	"Ask whether to load the libraries that the baseline of the model declares since it was changed, then load them, in place of the versions that only this model used. Raise a CMWorkspaceError when they are not loaded. A library that is no longer declared stays in the image, without a question"
 
-	| libraries |
+	| libraries question |
 	anInstalledModel areLibrariesRecorded ifTrue: [ ^ self ].
 	libraries := anInstalledModel newLibraries.
-	(libraries isEmpty or: [
-		 CMLibrariesAsked signalFor: anInstalledModel needing: libraries ])
-		ifFalse: [
-				CMWorkspaceError signal:
-					anInstalledModel baselineName , ' needs '
-					, (CMLibrariesAsked describe: libraries) , (libraries size = 1
-						 ifTrue: [ ', which is not loaded' ]
-						 ifFalse: [ ', which are not loaded' ]) ].
+	question := CMLibrariesAsked for: anInstalledModel needing: libraries.
+	(libraries isEmpty or: [ question signal ]) ifFalse: [
+		CMWorkspaceError signal: question refusal ].
 	CMModelLoader
 		loadLibraries: libraries keys
 		of: anInstalledModel
-		in: self.
+		in: self
+		replacing: (self loadedLibraries removableWith: anInstalledModel).
 	anInstalledModel recordLibraries
+]
+
+{ #category : 'accessing' }
+CMWorkspace >> loadedLibraries [
+	"Return the libraries that Cormas loaded for my models. A workspace that was opened before Cormas remembered them has none yet"
+
+	^ loadedLibraries ifNil: [
+		  loadedLibraries := CMLoadedLibraries in: self ]
 ]
 
 { #category : 'accessing' }
@@ -1441,6 +1467,39 @@ CMWorkspace >> reload: anInstalledModel [
 ]
 
 { #category : 'installing' }
+CMWorkspace >> removeFromImage: anInstalledModel [
+	"The code in the image is backed up first, so nothing is lost even if it differs from the folder or the folder is gone. The model is forgotten before its code is removed, so that the removal is not saved into its folder"
+
+	self backUpCodeOf: anInstalledModel baselineName.
+	installed removeKey: anInstalledModel baselineName.
+	self forgetIcebergRepositoriesAt: anInstalledModel folder.
+	anInstalledModel loadedPackages do: [ :each | each removeFromSystem ].
+	Metacello new
+		baseline: anInstalledModel baselineName;
+		unregister.
+	self announceChange
+]
+
+{ #category : 'installing' }
+CMWorkspace >> removeLibrariesOf: anUninstalledModel [
+	"Ask whether to remove the libraries that only this model used. Those with changes that are not committed stay, and the modeler is told"
+
+	| removable edited |
+	removable := anUninstalledModel librariesNamed:
+		             (self loadedLibraries removableWith: anUninstalledModel).
+	edited := self loadedLibraries editedWith: anUninstalledModel.
+	(removable isEmpty or: [
+			 CMLibraryRemovalAsked
+				 signalFor: anUninstalledModel
+				 libraries: removable ]) ifFalse: [ ^ self ].
+	self loadedLibraries remove: removable keys.
+	edited do: [ :each |
+			self inform: each
+				,
+				' stays in the image, because it has changes that are not committed.' ]
+]
+
+{ #category : 'installing' }
 CMWorkspace >> rename: aBaselineName to: aNewName [
 	"Rename an installed model of Models: its baseline class and package, its cormas.json, and its folder when the folder has the old name and the new one is free. The other packages and classes keep their names. The model is forgotten while it is renamed, so that the renaming is not saved under its old name"
 
@@ -1505,12 +1564,12 @@ CMWorkspace >> renameFolderOf: anInstalledModel from: anOldName [
 CMWorkspace >> replace: aModelFolder with: aClone [
 	"Back up the folder with everything in it, put the clone in its place and install it. When this fails, say where the backup is"
 
-	| folder backup |
+	| folder backup outgoing |
 	folder := aModelFolder location.
 	backup := self backUp: folder.
+	outgoing := installed values select: [ :each | each folder = folder ].
 	[
-		installed at: aModelFolder baselineName ifPresent: [ :model |
-			model folder = folder ifTrue: [ self uninstall: model baselineName ] ].
+		outgoing do: [ :each | self removeFromImage: each ].
 		self forgetIcebergRepositoriesAt: folder.
 		self inTemporaryFolderOf: self modelsFolder do: [ :replaced |
 				CMWorkspaceError
@@ -1518,7 +1577,9 @@ CMWorkspace >> replace: aModelFolder with: aClone [
 					do: [ "moveTo: changes the reference that it moves"
 							folder copy moveTo: replaced.
 							aClone location moveTo: folder ] ].
-		self switchTo: aModelFolder ]
+		outgoing
+			ifEmpty: [ self switchTo: aModelFolder ]
+			ifNotEmpty: [ self install: aModelFolder inPlaceOf: outgoing first ] ]
 		on: CMWorkspaceError
 		do: [ :error |
 				CMWorkspaceError signal:
@@ -1580,16 +1641,13 @@ CMWorkspace >> setLocation: aFileReference [
 CMWorkspace >> switchTo: aModelFolder [
 	"Install the model of aModelFolder in place of the model installed with the same baseline, if any, which is uninstalled after its code is backed up. When this fails, install again the one that was there"
 
-	| previous |
+	| model previous |
 	(self isInstalled: aModelFolder baselineName) ifFalse: [
 		^ self install: aModelFolder ].
-	previous := CMModelFolder
-		            in: self
-		            at:
-		            (self installedModelNamed: aModelFolder baselineName)
-			            folder.
-	self uninstall: aModelFolder baselineName.
-	[ self install: aModelFolder ]
+	model := self installedModelNamed: aModelFolder baselineName.
+	previous := CMModelFolder in: self at: model folder.
+	self removeFromImage: model.
+	[ self install: aModelFolder inPlaceOf: model ]
 		on: CMWorkspaceError
 		do: [ :error |
 				previous isModel ifTrue: [ self install: previous ].
@@ -1608,18 +1666,12 @@ CMWorkspace >> tellIfCormasIsDeclaredBy: anInstalledModel [
 
 { #category : 'installing' }
 CMWorkspace >> uninstall: aBaselineName [
-	"Remove the code of an installed model from the image and forget its folder, which is left untouched. The code in the image is backed up first, so nothing is lost even if it differs from the folder or the folder is gone. The model is forgotten before its code is removed, so that the removal is not saved into its folder"
+	"Remove the code of an installed model from the image and forget its folder, which is left untouched. Then ask whether to remove the libraries that only this model used"
 
 	| model |
 	model := self installedModelNamed: aBaselineName.
-	self backUpCodeOf: aBaselineName.
-	installed removeKey: aBaselineName.
-	self forgetIcebergRepositoriesAt: model folder.
-	model loadedPackages do: [ :each | each removeFromSystem ].
-	Metacello new
-		baseline: aBaselineName;
-		unregister.
-	self announceChange
+	self removeFromImage: model.
+	self removeLibrariesOf: model
 ]
 
 { #category : 'installing' }

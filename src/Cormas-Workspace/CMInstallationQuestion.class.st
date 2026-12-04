@@ -1,5 +1,5 @@
 "
-I am the abstract superclass of what Cormas asks before it installs a model from git over something that is already in the workspace, or downloads the libraries that an installed model newly needs. I answer whether to go on.
+I am the abstract superclass of what Cormas asks before it installs a model from git over something that is already in the workspace, downloads the libraries that an installed model newly needs, or removes those that an uninstalled model used. I answer whether to go on.
 
 ## Responsibility:
 
@@ -14,7 +14,7 @@ I am the abstract superclass of what Cormas asks before it installs a model from
 ## Public API and Key Messages
 
 - `resume: aBoolean` gives the answer when handling me, as a script does.
-- My subclasses define `messageText`, the question, and `acceptLabel`, the button to go on. `declineLabel` is the other button, Cancel by default.
+- My subclasses define `messageText`, the question, and `acceptLabel`, the button to go on. `declineLabel` is the other button, Cancel by default. They define `answerWithoutModeler` when an image without anybody to ask can go on.
 
 ```smalltalk
 [ CMWorkspace current installModelFrom: 'https://github.com/owner/repository:main' ]
@@ -37,6 +37,13 @@ CMInstallationQuestion >> acceptLabel [
 	^ self subclassResponsibility
 ]
 
+{ #category : 'exception description' }
+CMInstallationQuestion >> answerWithoutModeler [
+	"An image without anybody to ask cannot go on. My subclasses answer false when changing nothing is fine"
+
+	^ CMWorkspaceError signal: self messageText
+]
+
 { #category : 'accessing' }
 CMInstallationQuestion >> declineLabel [
 	"Return the label of the button to change nothing"
@@ -49,11 +56,19 @@ CMInstallationQuestion >> defaultAction [
 	"Ask the modeler. Closing the dialog does not go on"
 
 	Smalltalk isInteractiveGraphic ifFalse: [
-		^ CMWorkspaceError signal: self messageText ].
+		^ self answerWithoutModeler ].
 	^ (self uiManager
 		   confirm: self messageText
 		   trueChoice: self acceptLabel
 		   falseChoice: self declineLabel
 		   cancelChoice: nil
 		   default: false) = true
+]
+
+{ #category : 'private' }
+CMInstallationQuestion >> describe: libraries [
+	"Return the libraries in a sentence, each with its repository"
+
+	^ ' and ' join: (libraries keys sorted collect: [ :each |
+			   each , ' (' , (libraries at: each) , ')' ])
 ]
