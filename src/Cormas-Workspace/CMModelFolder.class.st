@@ -221,6 +221,15 @@ CMModelFolder >> isModel [
 ]
 
 { #category : 'versions' }
+CMModelFolder >> isOnBranch: aBranchName [
+	"Answer whether the branch checked out in my folder has that name"
+
+	^ self isGitRepository and: [
+			  (location / '.git' / 'HEAD') contents trimBoth
+			  = ('ref: refs/heads/' , aBranchName) ]
+]
+
+{ #category : 'versions' }
 CMModelFolder >> isReadOnlyVersion [
 	"Return whether my folder in Models is at a tag or a commit of its git repository rather than on a branch: it must stay as it was committed. HEAD is read every time, so switching to a branch with any git tool is enough to change the model. Examples have their own rule: the catalog chooses their version"
 
@@ -262,6 +271,20 @@ CMModelFolder >> metadata [
 CMModelFolder >> name [
 
 	^ location basename
+]
+
+{ #category : 'versions' }
+CMModelFolder >> originUrl [
+	"Return the address my folder was cloned from, or nil when it was not cloned"
+
+	| origin |
+	self isGitRepository ifFalse: [ ^ nil ].
+	origin := (IceRepositoryCreator new
+		           location: location;
+		           createRepository) origin.
+	^ origin isUndefined
+		  ifTrue: [ nil ]
+		  ifFalse: [ origin url ]
 ]
 
 { #category : 'accessing' }
@@ -365,12 +388,9 @@ CMModelFolder >> warningFrom: aCatalog [
 CMModelFolder >> workingFolder [
 	"Return the model folder that mine was cloned from, or nil when it is gone or when I was not cloned from a model on this computer"
 
-	| origin folder |
-	origin := (IceRepositoryCreator new
-		           location: location;
-		           createRepository) origin.
-	origin isUndefined ifTrue: [ ^ nil ].
-	folder := CMModelFolder in: workspace at: origin url asFileReference.
+	| folder |
+	self originUrl ifNil: [ ^ nil ] ifNotNil: [ :url |
+		folder := CMModelFolder in: workspace at: url asFileReference ].
 	^ folder isModel
 		  ifTrue: [ folder ]
 		  ifFalse: [ nil ]

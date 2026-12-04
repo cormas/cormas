@@ -37,6 +37,16 @@ CMReadOnlyVersionTest >> commit: parents [
 ]
 
 { #category : 'helpers' }
+CMReadOnlyVersionTest >> copyOf: anExample [
+	"Copy the example as when the modeler accepts to make their own copy, and return the folder of the copy"
+
+	[ workspace copyEditedExample: anExample ]
+		on: CMExampleEdited
+		do: [ :question | question resume: true ].
+	^ CMModelFolder in: workspace at: anExample folder
+]
+
+{ #category : 'helpers' }
 CMReadOnlyVersionTest >> detach: aModelFolder [
 	"Leave the branch, as git checkout --detach does"
 
@@ -44,6 +54,24 @@ CMReadOnlyVersionTest >> detach: aModelFolder [
 	repository := LGitRepository on: aModelFolder location.
 	repository open.
 	repository setHeadDetached: (repository revparse: 'HEAD^{commit}')
+]
+
+{ #category : 'helpers' }
+CMReadOnlyVersionTest >> exampleBehindDev [
+	"Return the model of an example cloned at the tag v1.0.0, as a released Cormas downloads it, while the branch dev of its origin has a later commit"
+
+	| origin example |
+	origin := self repositoryIn: workspace location / 'origin'.
+	git setHead: (git createBranch: 'dev' target: git head force: false).
+	origin location / 'later.txt' writeStreamDo: [ :stream |
+		stream nextPutAll: 'later' ].
+	self commit: { (git revparse: 'HEAD^{commit}') }.
+	example := CMModelFolder
+		           in: workspace
+		           at: workspace examplesFolder / 'Forest'.
+	workspace clone: origin location fullName to: example location.
+	workspace checkOutTag: 'v1.0.0' in: example.
+	^ self installedModelIn: example
 ]
 
 { #category : 'helpers' }
@@ -141,32 +169,66 @@ CMReadOnlyVersionTest >> testCodeThatIcebergLoadsIsNotAChangeToAVersion [
 ]
 
 { #category : 'tests' }
-CMReadOnlyVersionTest >> testCopyOfAnExampleAtACommitCanBeChanged [
-	"The examples of a released Cormas are at a commit: their copy would be read-only if it kept their git repository"
+CMReadOnlyVersionTest >> testCopyOfAnExampleLeavesGitBehind [
+	"The copy is for modelers who do not use git: contributing starts from the branch dev instead"
 
-	| example model |
-	example := self repositoryIn: workspace examplesFolder / 'Forest'.
-	self detach: example.
-	model := self installedModelIn: example.
-	[ workspace copyEditedExample: model ]
-		on: CMExampleEdited
-		do: [ :question | question resume: true ].
-	self assert: model folder parent equals: workspace modelsFolder.
-	self deny:
-		(CMModelFolder in: workspace at: model folder) isReadOnlyVersion
+	| copy |
+	copy := self copyOf: self exampleBehindDev.
+	self assert: copy location parent equals: workspace modelsFolder.
+	self deny: copy isGitRepository.
+	self deny: copy isReadOnlyVersion
 ]
 
 { #category : 'tests' }
-CMReadOnlyVersionTest >> testCopyOfAnExampleOnABranchKeepsItsRepository [
+CMReadOnlyVersionTest >> testDevelopmentFolderOfAnExampleIsAtTheLatestCommitOfDev [
 
-	| model |
-	model := self installedModelIn:
-		         (self repositoryIn: workspace examplesFolder / 'Forest').
-	[ workspace copyEditedExample: model ]
-		on: CMExampleEdited
-		do: [ :question | question resume: true ].
-	self assert:
-		(CMModelFolder in: workspace at: model folder) isGitRepository
+	| example folder repository |
+	example := CMModelFolder
+		           in: workspace
+		           at: self exampleBehindDev folder.
+	folder := workspace developmentFolderOf: example.
+	self assert: folder location parent equals: workspace modelsFolder.
+	self deny: folder isReadOnlyVersion.
+	self assert: (folder location / 'later.txt') exists.
+	self
+		assert: folder commit
+		equals: (git revparse: 'HEAD^{commit}') id hexString.
+	repository := IceRepositoryCreator new
+		              location: folder location;
+		              createRepository.
+	self assert: repository branch name equals: 'dev'.
+	self assert: repository branch upstream name equals: 'origin/dev'
+]
+
+{ #category : 'tests' }
+CMReadOnlyVersionTest >> testDevelopmentFolderOfAnExampleIsReusedAsItIs [
+
+	| example folder |
+	example := CMModelFolder
+		           in: workspace
+		           at: self exampleBehindDev folder.
+	folder := workspace developmentFolderOf: example.
+	(folder location / 'later.txt') ensureDelete.
+	self
+		assert: (workspace developmentFolderOf: example) location
+		equals: folder location.
+	self deny: (folder location / 'later.txt') exists
+]
+
+{ #category : 'tests' }
+CMReadOnlyVersionTest >> testExampleWithoutABranchDevHasNoDevelopmentFolder [
+
+	| example |
+	example := CMModelFolder
+		           in: workspace
+		           at: workspace examplesFolder / 'Forest'.
+	workspace clone: forest location fullName to: example location.
+	self
+		should: [ workspace developmentFolderOf: example ]
+		raise: CMWorkspaceError.
+	self
+		assertCollection: workspace modelsFolder directories
+		hasSameElements: { forest location }
 ]
 
 { #category : 'tests' }

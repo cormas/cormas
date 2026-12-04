@@ -494,22 +494,12 @@ CMWorkspace >> checkOut: aVersion in: aFolder [
 CMWorkspace >> checkOut: aCommit of: aVersion in: aRepository [
 	"Put the files of aCommit in the folder of aRepository. In the dev line, the local branch of the version follows its remote branch, so that Update brings its latest commit. In a released line, the commit is checked out on its own"
 
-	| ref branch |
+	| ref |
 	ref := aVersion at: 'ref'.
 	[
 		self catalog isReleasedLine
 			ifTrue: [ self checkOutDetached: aCommit id in: aRepository ]
-			ifFalse: [
-					branch := (aRepository hasLocalBranchNamed: ref)
-						          ifTrue: [
-								          (aRepository branchNamed: ref)
-									          switch;
-									          yourself ]
-						          ifFalse: [
-						          aRepository createBranch: ref inCommit: aCommit ].
-					branch setUpstream:
-						(aRepository remoteBranchNamed: 'origin/' , ref).
-					branch commit: aCommit ] ]
+			ifFalse: [ self put: aRepository onBranch: ref at: aCommit ] ]
 		on: IceError , LGitAbstractError
 		do: [ :error |
 				CMWorkspaceError signal:
@@ -530,6 +520,26 @@ CMWorkspace >> checkOutDetached: aRevision in: aRepository [
 				 checkoutStrategy: LGitCheckoutStrategyEnum git_checkout_force;
 				 yourself).
 	handle setHeadDetached: gitCommit
+]
+
+{ #category : 'private' }
+CMWorkspace >> checkOutLatestOf: aBranchName in: aFolder [
+	"Put a fresh clone on the latest commit of a branch of its origin"
+
+	| repository |
+	repository := IceRepositoryCreator new
+		              location: aFolder;
+		              createRepository.
+	[
+		self
+			put: repository
+			onBranch: aBranchName
+			at: (repository remoteBranchNamed: 'origin/' , aBranchName) commit ]
+		on: IceError , LGitAbstractError
+		do: [ :error |
+				CMWorkspaceError signal:
+					'Cormas cannot check out the branch ' , aBranchName , ' of '
+					, repository origin url , ' (' , error description , ')' ]
 ]
 
 { #category : 'private' }
@@ -669,7 +679,7 @@ CMWorkspace >> commitOf: aVersion in: aRepository [
 
 { #category : 'examples' }
 CMWorkspace >> copyEditedExample: anInstalledModel [
-	"Ask whether to copy the example whose code changed to Models. With a copy, the installed model uses it from then on, so its changes are saved there and nothing is unloaded. The copy of an example that is at a commit rather than on a branch leaves git behind, or it would be read-only. Otherwise raise a CMWorkspaceError, which stops saving the model until it is reloaded from the example"
+	"Ask what to do with the example whose code changed. With a copy, made in Models without git, the installed model uses it from then on, so its changes are saved there and nothing is unloaded. Otherwise raise a CMWorkspaceError, which stops saving the model until it is reloaded from the example, or replaced by its version in development"
 
 	| copy |
 	(CMExampleEdited signalFor: anInstalledModel) ifFalse: [
@@ -680,11 +690,9 @@ CMWorkspace >> copyEditedExample: anInstalledModel [
 		        in: self modelsFolder.
 	CMWorkspaceError whileWritingIn: self modelsFolder do: [
 			anInstalledModel folder copyAllTo: copy.
-			(CMModelFolder in: self at: copy) isReadOnlyVersion ifTrue: [
-				(copy / '.git') ensureDeleteAll ] ].
+			(copy / '.git') ensureDeleteAll ].
 	self forgetIcebergRepositoriesAt: anInstalledModel folder.
 	anInstalledModel folder: copy.
-	self registerWithIceberg: anInstalledModel.
 	self announceChange
 ]
 
@@ -740,6 +748,33 @@ CMWorkspace >> describePackageOf: aGlobal [
 		  detect: [ :each | each ownsPackageNamed: packageName ]
 		  ifFound: [ :model | packageName , ' of the model ' , model baselineName ]
 		  ifNone: [ packageName ]
+]
+
+{ #category : 'examples' }
+CMWorkspace >> developmentFolderOf: anExample [
+	"Return the folder of Models to contribute to anExample from: a clone of its origin on the branch dev, where examples are developed. The first time, clone its latest commit. Later, reuse that folder as it is: it belongs to the modeler, who pulls when they want"
+
+	| url temporaryName clone folder |
+	url := anExample originUrl.
+	self folders
+		detect: [ :each |
+				each isExample not and: [
+					(each isOnBranch: 'dev') and: [ each originUrl = url ] ] ]
+		ifFound: [ :each | ^ each ].
+	temporaryName := '.cormas-dev-' , UUID new asString.
+	[
+		clone := self modelsFolder / temporaryName.
+		self clone: url to: clone.
+		self checkOutLatestOf: 'dev' in: clone.
+		folder := self
+			          newFolderNamed: anExample baselineName
+			          in: self modelsFolder.
+		CMWorkspaceError
+			whileWritingIn: self modelsFolder
+			do: [ clone moveTo: folder ] ] ensure: [
+		(self modelsFolder / temporaryName) ensureDeleteAll ].
+	self announceChange.
+	^ CMModelFolder in: self at: folder
 ]
 
 { #category : 'examples' }
@@ -1181,6 +1216,23 @@ CMWorkspace >> packageRenamed: anAnnouncement [
 			model
 				renamePackageNamed: anAnnouncement oldName
 				to: anAnnouncement newName ]
+]
+
+{ #category : 'private' }
+CMWorkspace >> put: aRepository onBranch: aBranchName at: aCommit [
+	"Put the files of aCommit in the folder of aRepository, on the local branch that follows the branch of that name of its origin"
+
+	| branch |
+	branch := (aRepository hasLocalBranchNamed: aBranchName)
+		          ifTrue: [
+				          (aRepository branchNamed: aBranchName)
+					          switch;
+					          yourself ]
+		          ifFalse: [
+		          aRepository createBranch: aBranchName inCommit: aCommit ].
+	branch setUpstream:
+		(aRepository remoteBranchNamed: 'origin/' , aBranchName).
+	branch commit: aCommit
 ]
 
 { #category : 'refreshing' }
