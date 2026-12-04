@@ -196,7 +196,7 @@ CMLibraryTest >> testAFailedInstallationLeavesTheImageAsItWas [
 	(fire location / 'src' / 'CMTemporaryFire') deleteAll.
 	self
 		assertInstalling: fire
-		failsWith: #( 'CMTemporaryFire could not be installed' )
+		failsWith: #( 'CMTemporaryFire could not be loaded' )
 ]
 
 { #category : 'tests - refusing' }

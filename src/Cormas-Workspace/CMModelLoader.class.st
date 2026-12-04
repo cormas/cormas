@@ -9,7 +9,7 @@ I load a model into the image with the libraries that it needs, or leave the ima
 
 ## Collaborators:
 
-- `CMWorkspace` asks me to load a model that it installs, and tells me which models use a library.
+- `CMWorkspace` asks me to load a model that it installs, or the libraries that an installed model newly needs, and tells me which models use a library.
 - `CMInstalledModel` is what I load. I give it its libraries.
 - `Metacello` finds the libraries and loads the code. Its registry says which projects are in the image, and from where.
 - `Iceberg` clones the libraries. I check that it does not use the repository of somebody else.
@@ -17,6 +17,7 @@ I load a model into the image with the libraries that it needs, or leave the ima
 ## Public API and Key Messages
 
 - `CMModelLoader load: anInstalledModel in: aWorkspace` loads the model, or raises a `CMWorkspaceError` that says why it cannot be installed.
+- `CMModelLoader loadLibraries: projectNames of: anInstalledModel in: aWorkspace` loads only these libraries of a model that is already in the image.
 
 ```smalltalk
 CMModelLoader load: model in: CMWorkspace current.
@@ -25,6 +26,7 @@ model libraries ""a Dictionary('DataFrame'->'github://PolyMathOrg/DataFrame:v3.0
 
 ## Internal Representation
 
+- `libraries` maps the name of each library that the model needs to its repository.
 - `packagesBefore` and `registryBefore` are the names of the packages of the image and the registry of Metacello before I began, to put them back when I fail.
 - `packagesOfLibraries` maps the name of each library to the names of the packages that the model needs from it, with its baseline.
 
@@ -41,7 +43,8 @@ Class {
 		'model',
 		'packagesBefore',
 		'registryBefore',
-		'packagesOfLibraries'
+		'packagesOfLibraries',
+		'libraries'
 	],
 	#category : 'Cormas-Workspace',
 	#package : 'Cormas-Workspace'
@@ -56,12 +59,35 @@ CMModelLoader class >> load: anInstalledModel in: aWorkspace [
 		load
 ]
 
+{ #category : 'loading' }
+CMModelLoader class >> loadLibraries: projectNames of: anInstalledModel in: aWorkspace [
+	"Load these libraries, which the baseline of the model declares and which the model did not need until now, without loading the model. Raise a CMWorkspaceError when this is not possible, leaving the image as it was"
+
+	self new
+		setModel: anInstalledModel workspace: aWorkspace;
+		loadLibraries: projectNames
+]
+
+{ #category : 'loading' }
+CMModelLoader >> checkAndFind: projectNames thenLoad: aBlock [
+	"Check the libraries that the baseline declares before looking for what they need, which downloads them, then check everything again before evaluating aBlock, which loads them"
+
+	projectNames do: [ :each |
+		self checkLibrary: each withPackages: { ('BaselineOf' , each) } ].
+	self lockCormasWhile: [
+			self findLibraries.
+			packagesOfLibraries keysAndValuesDo: [ :name :packages |
+					self checkLibrary: name withPackages: packages.
+					(self isRegistered: name) ifFalse: [ self checkCloneOf: name ] ].
+			self lock: self librariesToKeep while: aBlock ]
+]
+
 { #category : 'checking' }
 CMModelLoader >> checkCloneOf: aName [
 	"Raise a CMWorkspaceError if Iceberg takes the library from a clone of another repository. It looks for a clone by the name of the repository, whoever owns it"
 
 	| description |
-	description := model libraries at: aName.
+	description := libraries at: aName.
 	(IceProviderRepositoryType allSubclasses select: [ :each |
 		 each isSuitableForLocation: description ]) do: [ :each |
 			| type path |
@@ -117,11 +143,11 @@ CMModelLoader >> checkNoPackageIsReplaced [
 
 { #category : 'loading' }
 CMModelLoader >> explain: anException [
-	"Return what to tell the modeler when the model cannot be loaded"
+	"Return what to tell the modeler when the model or its libraries cannot be loaded"
 
 	(anException isKindOf: CMWorkspaceError) ifTrue: [
 		^ anException messageText ].
-	^ model baselineName , ' could not be installed: '
+	^ model baselineName , ' could not be loaded: '
 	  , ((anException isKindOf: MCMergeOrLoadWarning)
 			   ifTrue: [
 					   'this would lose the changes made in the image to '
@@ -133,10 +159,8 @@ CMModelLoader >> explain: anException [
 
 { #category : 'libraries' }
 CMModelLoader >> findLibraries [
-	"Ask Metacello what it would load, and give the model its libraries"
+	"Ask Metacello what it would load, and keep what comes from the libraries"
 
-	| libraries |
-	libraries := Dictionary new.
 	self metacello record packageDirectivesDo: [ :each |
 			| baseline name |
 			baseline := each spec project label asString.
@@ -146,8 +170,7 @@ CMModelLoader >> findLibraries [
 					(packagesOfLibraries
 						 at: name
 						 ifAbsentPut: [ OrderedCollection with: baseline ]) add:
-						each spec name ] ].
-	model libraries: libraries
+						each spec name ] ]
 ]
 
 { #category : 'checking' }
@@ -172,44 +195,51 @@ CMModelLoader >> isRegistered: aProjectName [
 CMModelLoader >> librariesToKeep [
 	"Return the names of the libraries that were already in the image. When a package of theirs is missing, return none, because Metacello would not load it"
 
-	| libraries |
-	libraries := model libraries keys select: [ :each |
-		             self isRegistered: each ].
-	^ (libraries allSatisfy: [ :each |
+	| loaded |
+	loaded := libraries keys select: [ :each | self isRegistered: each ].
+	^ (loaded allSatisfy: [ :each |
 		   packagesBefore includesAll: (packagesOfLibraries at: each) ])
-		  ifTrue: [ libraries ]
+		  ifTrue: [ loaded ]
 		  ifFalse: [ #(  ) ]
 ]
 
 { #category : 'loading' }
 CMModelLoader >> load [
-	"Load everything or leave the image as it was. Monticello warns when loading a package would lose changes: refuse instead"
+	"Load the model and the libraries it needs"
 
-	| failure |
-	failure := [
-		           self loadModelAndLibraries.
-		           nil ]
-		           on: Error , MCMergeOrLoadWarning
-		           do: [ :error | error return: error ].
-	failure ifNil: [ ^ self ].
-	self restoreImage.
-	CMWorkspaceError signal: (self explain: failure)
+	self loadOrRestoreImage: [
+			self metacello get.
+			self checkNoPackageIsReplaced.
+			self
+				checkAndFind: (model librarySpecs collect: [ :each | each name ])
+				thenLoad: [ self metacello load ] ]
 ]
 
 { #category : 'loading' }
-CMModelLoader >> loadModelAndLibraries [
-	"Check all that can be before looking for the libraries, which downloads them"
+CMModelLoader >> loadLibraries: projectNames [
+	"Load these libraries only, and find again which ones the model needs"
 
-	self metacello get.
-	self checkNoPackageIsReplaced.
-	(model dependencyNames copyWithout: 'Cormas') do: [ :each |
-		self checkLibrary: each withPackages: { ('BaselineOf' , each) } ].
-	self lockCormasWhile: [
-			self findLibraries.
-			packagesOfLibraries keysAndValuesDo: [ :name :packages |
-					self checkLibrary: name withPackages: packages.
-					(self isRegistered: name) ifFalse: [ self checkCloneOf: name ] ].
-			self lock: self librariesToKeep while: [ self metacello load ] ]
+	self loadOrRestoreImage: [
+			self
+				checkAndFind: projectNames
+				thenLoad: [
+				projectNames ifNotEmpty: [ self metacello load: projectNames ] ] ]
+]
+
+{ #category : 'loading' }
+CMModelLoader >> loadOrRestoreImage: aBlock [
+	"Evaluate aBlock, which loads code, or leave the image as it was and raise a CMWorkspaceError. Monticello warns when loading a package would lose changes: refuse instead. The model knows its libraries once they are loaded"
+
+	| failure |
+	failure := [
+		           aBlock value.
+		           nil ]
+		           on: Error , MCMergeOrLoadWarning
+		           do: [ :error | error return: error ].
+	failure ifNotNil: [
+			self restoreImage.
+			CMWorkspaceError signal: (self explain: failure) ].
+	model libraries: libraries
 ]
 
 { #category : 'metacello' }
@@ -308,5 +338,6 @@ CMModelLoader >> setModel: anInstalledModel workspace: aWorkspace [
 	workspace := aWorkspace.
 	packagesBefore := self packageOrganizer packageNames asSet.
 	registryBefore := MetacelloProjectRegistration registry copy.
+	libraries := Dictionary new.
 	packagesOfLibraries := Dictionary new
 ]

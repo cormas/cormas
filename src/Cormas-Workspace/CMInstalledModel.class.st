@@ -5,7 +5,7 @@ I represent a model installed in the image from a folder of the workspace. I kee
 
 - I know the baseline of the model, which declares its packages, and the folder it was installed from.
 - I write what changed in the image into my folder: one class, or a whole package, touching only the files that differ, each through a temporary file.
-- I reload from my folder the packages whose files changed outside Cormas, or all of them when the image holds code that was not saved.
+- I reload from my folder the packages whose files changed outside Cormas, or all of them when the image holds code that was not saved. When my baseline declares new libraries, the workspace loads them first, or my code in the image stays as it was.
 - I remember the hash of every file as Cormas last loaded or wrote it. When a file to touch differs from it, someone else changed the folder: I stop saving and remember the problem, and the code stays in the image.
 
 ## Collaborators:
@@ -43,6 +43,7 @@ model isSaved
 - `fileHashes` maps the path of each file of `src`, relative to `folder`, to the SHA-256 of its content as Cormas last loaded or wrote it.
 - `problem` is `nil` while everything is saved, otherwise the reason why it is not.
 - `libraries` maps the name of each project that was needed to install me to its repository, as `CMModelLoader` found them. It is `nil` in a model installed before Cormas recorded them.
+- `declaredLibraries` is what my baseline declared about its libraries when they were loaded, to notice when this changes. It is `nil` in the same models.
 
 ### Implementation Points
 
@@ -59,7 +60,8 @@ Class {
 		'fileHashes',
 		'problem',
 		'workspace',
-		'libraries'
+		'libraries',
+		'declaredLibraries'
 	],
 	#category : 'Cormas-Workspace',
 	#package : 'Cormas-Workspace'
@@ -88,6 +90,14 @@ CMInstalledModel >> addPackageNamed: aPackageName [
 	self packageOrganizer ensurePackage: aPackageName.
 	self declarePackages: self packageNames asArray , { aPackageName }.
 	self savePackageNamed: aPackageName
+]
+
+{ #category : 'libraries' }
+CMInstalledModel >> areLibrariesRecorded [
+	"Answer whether my baseline still declares the same libraries as when they were loaded. A model installed before Cormas recorded them had none"
+
+	^ (self librarySpecs collect: [ :each | each printString ])
+	  = (declaredLibraries ifNil: [ #(  ) ])
 ]
 
 { #category : 'private' }
@@ -327,6 +337,14 @@ CMInstalledModel >> libraries: aDictionary [
 	libraries := aDictionary
 ]
 
+{ #category : 'libraries' }
+CMInstalledModel >> librarySpecs [
+	"Return what my baseline declares about each library: its repository and what to load from it. Cormas is no library of a model"
+
+	^ (self baselineClass project version projects reject: [ :each |
+		   each name = 'Cormas' ]) asArray
+]
+
 { #category : 'private' }
 CMInstalledModel >> loadPackageNamed: aPackageName [
 
@@ -351,6 +369,16 @@ CMInstalledModel >> methodsOf: aClass inPackageNamed: aPackageName [
 		  select: [ :each |
 			  each isFromTrait not and: [ each package name = aPackageName ] ]
 		  thenCollect: [ :each | each asMCMethodDefinition ]
+]
+
+{ #category : 'libraries' }
+CMInstalledModel >> newLibraries [
+	"Return the libraries that my baseline did not declare, or not in the same way, when they were loaded: the name of each with its repository"
+
+	^ (self librarySpecs reject: [ :each |
+		   (declaredLibraries ifNil: [ #(  ) ]) includes: each printString ])
+		  collect: [ :each | each name -> each repositoryDescriptions first ]
+		  as: Dictionary
 ]
 
 { #category : 'testing' }
@@ -415,16 +443,24 @@ CMInstalledModel >> recordFiles [
 	fileHashes := self hashesOnDisk
 ]
 
+{ #category : 'libraries' }
+CMInstalledModel >> recordLibraries [
+	"Remember what my baseline declares, now that it is loaded"
+
+	declaredLibraries := self librarySpecs collect: [ :each |
+		                     each printString ]
+]
+
 { #category : 'refreshing' }
 CMInstalledModel >> reload [
-	"Load from my folder the packages whose files changed since Cormas last loaded or wrote them, all of them when the image holds code that was not saved, and the packages my baseline declares that are not loaded yet. Monticello asks before replacing code it does not know about: the code in the image was backed up, so load. When loading fails, keep the problem"
+	"Load from my folder the packages whose files changed since Cormas last loaded or wrote them, all of them when the image holds code that was not saved, and the packages my baseline declares that are not loaded yet. Libraries come first, because the packages may need them. Monticello asks before replacing code it does not know about: the code in the image was backed up, so load. When loading fails, keep the problem"
 
 	| changed |
 	changed := self changedPackageNames.
 	[
 		[
 			(changed includes: self baselinePackageName) ifTrue: [
-				self loadPackageNamed: self baselinePackageName ].
+				self reloadBaseline ].
 			(self packageNames select: [ :each |
 					 (changed includes: each) or: [
 							 (self packageOrganizer hasPackage: each) not and: [
@@ -439,6 +475,21 @@ CMInstalledModel >> reload [
 				problem := baselineName
 				           , ' could not be reloaded from its folder: '
 				           , error messageText ]
+]
+
+{ #category : 'refreshing' }
+CMInstalledModel >> reloadBaseline [
+	"Load my baseline from my folder, then the libraries that it newly declares. When they are not loaded, put back the baseline that was in the image, so that all the code stays as it was"
+
+	| package previous |
+	package := MCPackage named: self baselinePackageName.
+	previous := package snapshot.
+	self loadPackageNamed: self baselinePackageName.
+	[ workspace loadNewLibrariesOf: self ]
+		on: CMWorkspaceError
+		do: [ :error |
+				MCPackageLoader updatePackage: package withSnapshot: previous.
+				error pass ]
 ]
 
 { #category : 'packages' }
@@ -567,7 +618,7 @@ CMInstalledModel >> touchesBaseline: paths [
 
 { #category : 'private' }
 CMInstalledModel >> write: files over: paths [
-	"Check first that every file to touch is as Cormas last saw it, then write and delete. Before changing the folder of an example, which only Cormas changes, have the workspace copy it to Models or stop saving. A read-only version is never changed: ask what to do, unless it is Iceberg that loads other code, as when it goes back to a branch. When the modeler changed a baseline that Cormas manages, have the workspace ask whether they manage it from now on, which saves it, or stop saving. Before changing a model made with another major of Cormas, have the workspace migrate it or stop saving. Then record that the model is made with this Cormas"
+	"Check first that every file to touch is as Cormas last saw it, then write and delete. Before changing the folder of an example, which only Cormas changes, have the workspace copy it to Models or stop saving. A read-only version is never changed: ask what to do, unless it is Iceberg that loads other code, as when it goes back to a branch. When the modeler changed a baseline that Cormas manages, have the workspace ask whether they manage it from now on, which saves it, or stop saving. Before changing a model made with another major of Cormas, have the workspace migrate it or stop saving. Then record that the model is made with this Cormas, and have the workspace load the libraries that a changed baseline newly declares"
 
 	| toWrite toDelete |
 	toWrite := files keys reject: [ :path |
@@ -598,7 +649,9 @@ CMInstalledModel >> write: files over: paths [
 					fileHashes removeKey: path ] ].
 	CMWorkspaceError whileWritingIn: folder do: [
 			(CMModelFolder in: workspace at: folder) recordMadeWith:
-				CMVersion current ]
+				CMVersion current ].
+	(self touchesBaseline: toWrite , toDelete asArray) ifTrue: [
+		workspace loadNewLibrariesOf: self ]
 ]
 
 { #category : 'private' }

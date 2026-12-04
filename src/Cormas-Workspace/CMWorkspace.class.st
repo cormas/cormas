@@ -50,7 +50,7 @@ I represent a Cormas workspace: the folder on the modeler's computer where their
 - `saveClassNamed: aClassName inPackageNamed: aPackageName` and `savePackageNamed: aPackageName` write what changed into the folder of the installed model the package belongs to; `installedModelNamed:` tells whether that model is saved.
 - `orphanPackages` returns the loaded packages named like the packages of an installed model but outside its baseline, whose changes are saved nowhere, with the model they seem to belong to.
 - `folderOf: aClass` returns the folder of the installed model that a class belongs to; `CMModel>>folder` uses it.
-- `refresh` finds the folder of every installed model and reloads what changed in it; the class side calls it on the current workspace when the image starts, says when that folder is not found, and opens `CMWorkspaceChooser` in an interactive image without a workspace.
+- `refresh` finds the folder of every installed model and reloads what changed in it, asking with `CMLibrariesAsked` before it downloads new libraries. The class side calls it on the current workspace when the image starts, asks once the image has started, says when that folder is not found, and opens `CMWorkspaceChooser` in an interactive image without a workspace.
 - `isFound` tells whether my folder is still there, so that an unplugged drive is never taken for deleted models.
 
 For example, the first time an image starts:
@@ -254,7 +254,7 @@ CMWorkspace class >> packageTagRenamed: anAnnouncement [
 
 { #category : 'system startup' }
 CMWorkspace class >> startUp: resuming [
-	"When the image starts, bring the models of the current workspace up to date with their folders, which may have changed while the image was closed. When the workspace folder is not there, as on an unplugged drive, say so and change nothing. An interactive image without a workspace asks the modeler to choose one"
+	"When the image starts, bring the models of the current workspace up to date with their folders, which may have changed while the image was closed. Ask about new libraries only once the image has started. When the workspace folder is not there, as on an unplugged drive, say so and change nothing. An interactive image without a workspace asks the modeler to choose one"
 
 	resuming ifFalse: [ ^ self ].
 	current ifNil: [
@@ -265,7 +265,8 @@ CMWorkspace class >> startUp: resuming [
 			^ UIManager default inform:
 				  'Cormas workspace not found: ' , current location fullName
 				  , '. Nothing was changed.' ].
-	current refresh
+	current refreshWithoutAsking ifTrue: [
+		UIManager default defer: [ current refresh ] ]
 ]
 
 { #category : 'sharing' }
@@ -1051,7 +1052,9 @@ CMWorkspace >> install: aModelFolder [
 		         folder: aModelFolder location.
 	self checkIsNotInImage: model.
 	CMModelLoader load: model in: self.
-	model recordFiles.
+	model
+		recordFiles;
+		recordLibraries.
 	installed at: model baselineName put: model.
 	self registerWithIceberg: model.
 	self announceChange.
@@ -1161,6 +1164,28 @@ CMWorkspace >> isIcebergLoading: anInstalledModel [
 CMWorkspace >> isInstalled: aBaselineName [
 
 	^ installed includesKey: aBaselineName
+]
+
+{ #category : 'refreshing' }
+CMWorkspace >> loadNewLibrariesOf: anInstalledModel [
+	"Ask whether to load the libraries that the baseline of the model declares since it was changed, then load them. Raise a CMWorkspaceError when they are not loaded. A library that is no longer declared stays in the image, without a question"
+
+	| libraries |
+	anInstalledModel areLibrariesRecorded ifTrue: [ ^ self ].
+	libraries := anInstalledModel newLibraries.
+	(libraries isEmpty or: [
+		 CMLibrariesAsked signalFor: anInstalledModel needing: libraries ])
+		ifFalse: [
+				CMWorkspaceError signal:
+					anInstalledModel baselineName , ' needs '
+					, (CMLibrariesAsked describe: libraries) , (libraries size = 1
+						 ifTrue: [ ', which is not loaded' ]
+						 ifFalse: [ ', which are not loaded' ]) ].
+	CMModelLoader
+		loadLibraries: libraries keys
+		of: anInstalledModel
+		in: self.
+	anInstalledModel recordLibraries
 ]
 
 { #category : 'accessing' }
@@ -1374,6 +1399,20 @@ CMWorkspace >> refresh: anInstalledModel [
 	(self findFolderOf: anInstalledModel) ifFalse: [ ^ self ].
 	anInstalledModel isUpToDate ifFalse: [ self reload: anInstalledModel ].
 	self registerWithIceberg: anInstalledModel
+]
+
+{ #category : 'refreshing' }
+CMWorkspace >> refreshWithoutAsking [
+	"Refresh while nobody can answer, as when the image starts: the models that need other libraries stay as they are. Return whether there are any, so that a later refresh asks about them"
+
+	| isAnyLeft |
+	isAnyLeft := false.
+	[ self refresh ]
+		on: CMLibrariesAsked
+		do: [ :question |
+				isAnyLeft := true.
+				question resume: false ].
+	^ isAnyLeft
 ]
 
 { #category : 'iceberg' }
