@@ -575,23 +575,23 @@ CMWorkspace >> checkOutTag: aTag in: aModelFolder [
 ]
 
 { #category : 'private - git' }
-CMWorkspace >> checkOutVersionOf: anAddress in: aModelFolder [
-	"Put a fresh clone on the branch that anAddress names, or at its tag or commit, on no branch. Never guess: raise a CMWorkspaceError when the version is nothing in the repository, or both a branch and a tag"
+CMWorkspace >> checkOutVersionOf: aGitUrl in: aModelFolder [
+	"Put a fresh clone on the branch that aGitUrl names, or at its tag or commit, on no branch. Never guess: raise a CMWorkspaceError when the version is nothing in the repository, or both a branch and a tag"
 
 	| version isBranch isTag |
-	version := anAddress version.
+	version := aGitUrl version.
 	isBranch := aModelFolder hasBranchOfOriginNamed: version.
 	isTag := aModelFolder tags includes: version.
 	(isBranch and: [ isTag ]) ifTrue: [
 			CMWorkspaceError signal:
-				version , ' is both a branch and a tag of ' , anAddress url
-				, ': use the id of a commit instead' ].
+				version , ' is both a branch and a tag of '
+				, aGitUrl repositoryUrl , ': use the id of a commit instead' ].
 	isBranch ifTrue: [
 		^ self checkOutLatestOf: version in: aModelFolder location ].
 	isTag ifTrue: [ ^ self checkOutTag: version in: aModelFolder ].
-	anAddress isVersionLikeACommit ifFalse: [
+	aGitUrl isVersionLikeACommit ifFalse: [
 			CMWorkspaceError signal:
-				anAddress url , ' has no branch, tag or commit ' , version ].
+				aGitUrl repositoryUrl , ' has no branch, tag or commit ' , version ].
 	self checkOut: version , '^{commit}' named: version in: aModelFolder
 ]
 
@@ -922,15 +922,15 @@ CMWorkspace >> findFolderOf: anInstalledModel [
 ]
 
 { #category : 'private - git' }
-CMWorkspace >> folderNameFor: aClone of: anAddress [
+CMWorkspace >> folderNameFor: aClone of: aGitUrl [
 	"Return the name of the repository, followed by the tag or the short id of the commit when the clone is on no branch"
 
 	| version |
-	aClone isReadOnlyVersion ifFalse: [ ^ anAddress repositoryName ].
-	version := (aClone tags includes: anAddress version)
-		           ifTrue: [ anAddress version ]
+	aClone isReadOnlyVersion ifFalse: [ ^ aGitUrl repositoryName ].
+	version := (aClone tags includes: aGitUrl version)
+		           ifTrue: [ aGitUrl version ]
 		           ifFalse: [ aClone commit first: 7 ].
-	^ anAddress repositoryName , ' '
+	^ aGitUrl repositoryName , ' '
 	  , (version copyReplaceAll: '/' with: '-')
 ]
 
@@ -1090,7 +1090,7 @@ CMWorkspace >> installClone: aClone named: aName [
 ]
 
 { #category : 'private - git' }
-CMWorkspace >> installClone: aClone of: anAddress [
+CMWorkspace >> installClone: aClone of: aGitUrl [
 	"Ask what must be asked before changing anything, then move the clone into Models and install it"
 
 	| replaceable |
@@ -1106,19 +1106,19 @@ CMWorkspace >> installClone: aClone of: anAddress [
 		(CMReplacementAsked signalFor: each) ifFalse: [ ^ self ] ].
 	installed at: aClone baselineName ifPresent: [ :model |
 			((replaceable anySatisfy: [ :each | each location = model folder ])
-				 or: [ CMSwitchAsked signalFor: model to: anAddress version ])
+				 or: [ CMSwitchAsked signalFor: model to: aGitUrl version ])
 				ifFalse: [ ^ self ] ].
 	replaceable
 		ifEmpty: [
 				self
 					installClone: aClone
-					named: (self folderNameFor: aClone of: anAddress) ]
+					named: (self folderNameFor: aClone of: aGitUrl) ]
 		ifNotEmpty: [ self replace: replaceable first with: aClone ]
 ]
 
 { #category : 'git' }
 CMWorkspace >> installModelFrom: aString [
-	"Clone a version of a model into Models and install it. aString is the address of a git repository, with SSH or HTTPS, followed by a colon and a branch, a tag or a commit, such as 'https://github.com/owner/repository:v1.0.0'. On a branch, the model can be changed. At a tag or a commit, it is read-only, in its own folder. Ask before replacing a folder or a version that is installed. Raise a CMWorkspaceError when the version cannot be downloaded or installed"
+	"Clone a version of a model into Models and install it. aString is the URL of a git repository, with SSH or HTTPS, followed by a colon and a branch, a tag or a commit, such as 'https://github.com/owner/repository:v1.0.0'. CMGitUrl can build it. On a branch, the model can be changed. At a tag or a commit, it is read-only, in its own folder. Ask before replacing a folder or a version that is installed. Raise a CMWorkspaceError when the version cannot be downloaded or installed"
 
 	self installModelFrom: aString if: [ :folder | true ]
 ]
@@ -1127,18 +1127,17 @@ CMWorkspace >> installModelFrom: aString [
 CMWorkspace >> installModelFrom: aString if: aBlock [
 	"Do as installModelFrom:, but once the model is downloaded, install it only if aBlock answers true for its folder, which is a temporary one. Otherwise change nothing"
 
-	| address |
-	address := CMGitAddress fromString: aString.
+	| url |
+	url := CMGitUrl fromString: aString.
 	self inTemporaryFolderOf: self modelsFolder do: [ :temporary |
 			| clone |
 			clone := CMModelFolder in: self at: temporary.
-			self clone: address url to: temporary.
-			self checkOutVersionOf: address in: clone.
+			self clone: url repositoryUrl to: temporary.
+			self checkOutVersionOf: url in: clone.
 			clone isModel ifFalse: [
 					CMWorkspaceError signal:
-						address url , ' holds no model (no cormas.json)' ].
-			(aBlock value: clone) ifTrue: [
-				self installClone: clone of: address ] ]
+						url repositoryUrl , ' holds no model (no cormas.json)' ].
+			(aBlock value: clone) ifTrue: [ self installClone: clone of: url ] ]
 ]
 
 { #category : 'installing' }

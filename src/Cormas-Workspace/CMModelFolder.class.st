@@ -287,7 +287,7 @@ CMModelFolder >> name [
 
 { #category : 'versions' }
 CMModelFolder >> originUrl [
-	"Return the address my folder was cloned from, or nil when it was not cloned"
+	"Return the URL my folder was cloned from, or nil when it was not cloned"
 
 	| origin |
 	self isGitRepository ifFalse: [ ^ nil ].

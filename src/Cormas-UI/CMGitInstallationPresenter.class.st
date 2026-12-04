@@ -1,41 +1,42 @@
 "
-I am the dialog that asks which model to install from git. The modeler pastes the address of a repository, or fills in its parts.
+I am the dialog that asks which model to install from git. The modeler pastes the URL of a repository, or fills in its parts.
 
 ## Responsibility:
 
-- I keep the address and its parts the same: pasting an address fills in the parts, and changing a part writes the address again.
-- I say in red next to the address what it lacks, and allow installing only a complete one.
-- I give the address to whoever opened me. I stay open when the installation fails, so that the modeler can correct the address.
+- I keep the URL and its parts the same: pasting a URL fills in the parts, and changing a part writes the URL again.
+- I say in red next to the URL what it lacks, and allow installing only a complete one.
+- I give the URL to whoever opened me. I stay open when the installation fails, so that the modeler can correct it.
 
 ## Collaborators:
 
-- `CMGitAddress` splits the address, and `CMGitUrlBuilder` builds it from its parts.
+- `CMGitUrl` is what I show. It reads the URL that is typed, and writes it when a part changes.
 - `CMModelListPresenter` opens me and installs the model.
 
 ## Public API and Key Messages
 
-- `installDo: aBlock` evaluates aBlock with the address when the modeler installs it. A `CMWorkspaceError` raised there is shown to the modeler.
+- `installDo: aBlock` evaluates aBlock with the URL, a string, when the modeler installs it. A `CMWorkspaceError` raised there is shown to the modeler.
 - `openModal` opens me.
 
 ```smalltalk
 CMGitInstallationPresenter new
-	installDo: [ :address | CMWorkspace current installModelFrom: address ];
+	installDo: [ :url | CMWorkspace current installModelFrom: url ];
 	openModal
 ```
 
 ## Internal Representation
 
-- `addressInput` holds what is installed. The other inputs only help to write it: they stay empty for an address with another protocol than HTTPS and SSH.
+- `url` is the `CMGitUrl` that my fields show.
 - `isFilling` is true while I change some fields to follow another, so that they do not change it in turn.
-- `installBlock` is evaluated with the address.
+- `installBlock` is evaluated with the URL.
 
 "
 Class {
 	#name : 'CMGitInstallationPresenter',
 	#superclass : 'SpPresenter',
 	#instVars : [
-		'addressInput',
-		'addressError',
+		'url',
+		'urlInput',
+		'urlError',
 		'protocolList',
 		'hostInput',
 		'ownerInput',
@@ -51,71 +52,34 @@ Class {
 }
 
 { #category : 'updating' }
-CMGitInstallationPresenter >> address [
+CMGitInstallationPresenter >> changePart: aBlock [
+	"Change a part of the URL and write it again, or empty it while a part is missing"
 
-	^ CMGitAddress fromIncompleteString: addressInput text
-]
-
-{ #category : 'updating' }
-CMGitInstallationPresenter >> addressChanged [
-	"Fill in the parts of the address, or empty them when it has no such parts"
-
-	| address |
-	address := self address.
+	isFilling ifTrue: [ ^ self ].
+	aBlock value.
 	self fill: [
-			(address isHttps or: [ address isSsh ])
-				ifTrue: [
-						protocolList selectItem: (address isSsh
-								 ifTrue: [ 'SSH' ]
-								 ifFalse: [ 'HTTPS' ]).
-						hostInput text: address host.
-						ownerInput text: address owner.
-						repositoryInput text: address repositoryName.
-						versionInput text: address version ]
-				ifFalse: [
-						{
-							ownerInput.
-							repositoryInput.
-							versionInput } do: [ :each | each text: '' ] ] ]
-]
-
-{ #category : 'accessing' }
-CMGitInstallationPresenter >> addressError [
-
-	^ addressError
-]
-
-{ #category : 'accessing' }
-CMGitInstallationPresenter >> addressInput [
-
-	^ addressInput
-]
-
-{ #category : 'updating' }
-CMGitInstallationPresenter >> builder [
-
-	| builder |
-	builder := CMGitUrlBuilder new
-		           host: hostInput text trimBoth;
-		           owner: ownerInput text trimBoth;
-		           repository: repositoryInput text trimBoth;
-		           version: versionInput text trimBoth;
-		           yourself.
-	protocolList selectedItem = 'SSH' ifTrue: [ builder beSsh ].
-	^ builder
+			urlInput text: (url isComplete
+					 ifTrue: [ url buildUrl ]
+					 ifFalse: [ '' ]) ]
 ]
 
 { #category : 'initialization' }
 CMGitInstallationPresenter >> connectPresenters [
 
-	addressInput whenTextChangedDo: [ self addressChanged ].
-	protocolList whenSelectedItemChangedDo: [ self partChanged ].
-	{
-		hostInput.
-		ownerInput.
-		repositoryInput.
-		versionInput } do: [ :each |
-		each whenTextChangedDo: [ self partChanged ] ].
+	urlInput whenTextChangedDo: [ self urlChanged ].
+	protocolList whenSelectedItemChangedDo: [ :protocol |
+			self changePart: [
+					protocol = 'SSH'
+						ifTrue: [ url beSsh ]
+						ifFalse: [ url beHttps ] ] ].
+	hostInput whenTextChangedDo: [ :text |
+		self changePart: [ url host: text trimBoth ] ].
+	ownerInput whenTextChangedDo: [ :text |
+		self changePart: [ url owner: text trimBoth ] ].
+	repositoryInput whenTextChangedDo: [ :text |
+		self changePart: [ url repository: text trimBoth ] ].
+	versionInput whenTextChangedDo: [ :text |
+		self changePart: [ url version: text trimBoth ] ].
 	installButton action: [ self install ].
 	cancelButton action: [ self window close ]
 ]
@@ -127,18 +91,17 @@ CMGitInstallationPresenter >> defaultLayout [
 		  spacing: 8;
 		  add: (SpBoxLayout newLeftToRight
 				   spacing: 10;
-				   add: 'Address' expand: false;
+				   add: 'URL' expand: false;
 				   add: (SpBoxLayout newLeftToRight
 						    hAlignEnd;
-						    add: addressError expand: false;
+						    add: urlError expand: false;
 						    yourself);
 				   yourself)
 		  expand: false;
-		  add: addressInput expand: false;
+		  add: urlInput expand: false;
 		  add: (SpGridLayout new
 				   beColumnNotHomogeneous;
 				   column: 2 expand: true;
-				   borderWidth: 0;
 				   rowSpacing: 6;
 				   columnSpacing: 10;
 				   add: 'Protocol' atPoint: 1 @ 1;
@@ -161,11 +124,19 @@ CMGitInstallationPresenter >> defaultLayout [
 		  yourself
 ]
 
+{ #category : 'private' }
+CMGitInstallationPresenter >> emptyUrl [
+	"Return what the dialog starts from: most models are on GitHub"
+
+	^ CMGitUrl new
+		  beGithub;
+		  yourself
+]
+
 { #category : 'updating' }
 CMGitInstallationPresenter >> fill: aBlock [
 	"Change some fields to follow the one that changed, without them changing it in turn"
 
-	isFilling ifTrue: [ ^ self ].
 	isFilling := true.
 	aBlock ensure: [ isFilling := false ].
 	self updateInstallButton
@@ -188,13 +159,14 @@ CMGitInstallationPresenter >> initializeDialogWindow: aDialogWindowPresenter [
 CMGitInstallationPresenter >> initializePresenters [
 
 	isFilling := false.
-	addressInput := self newTextInput placeholder:
-		                'https://github.com/owner/repository:v1.0.0'.
-	addressError := self newLabel addStyle: 'headerError'.
+	url := self emptyUrl.
+	urlInput := self newTextInput placeholder:
+		            'https://github.com/owner/repository:v1.0.0'.
+	urlError := self newLabel addStyle: 'headerError'.
 	protocolList := self newDropList
 		                items: #( 'HTTPS' 'SSH' );
 		                yourself.
-	hostInput := self newTextInput text: 'github.com'.
+	hostInput := self newTextInput text: url host.
 	ownerInput := self newTextInput placeholder: 'owner'.
 	repositoryInput := self newTextInput placeholder: 'repository'.
 	versionInput := self newTextInput placeholder:
@@ -221,9 +193,9 @@ CMGitInstallationPresenter >> initializeWindow: aWindowPresenter [
 
 { #category : 'actions' }
 CMGitInstallationPresenter >> install [
-	"Have the model installed, then close. Stay open when this fails, so that the modeler can correct the address"
+	"Have the model installed, then close. Stay open when this fails, so that the modeler can correct the URL"
 
-	[ installBlock value: addressInput text trimBoth ]
+	[ installBlock value: url buildUrl ]
 		on: CMWorkspaceError
 		do: [ :error | ^ UIManager default alert: error messageText ].
 	self window close
@@ -237,7 +209,7 @@ CMGitInstallationPresenter >> installButton [
 
 { #category : 'api' }
 CMGitInstallationPresenter >> installDo: aBlock [
-	"Evaluate aBlock with the address when the modeler installs it"
+	"Evaluate aBlock with the URL when the modeler installs it"
 
 	installBlock := aBlock
 ]
@@ -246,16 +218,6 @@ CMGitInstallationPresenter >> installDo: aBlock [
 CMGitInstallationPresenter >> ownerInput [
 
 	^ ownerInput
-]
-
-{ #category : 'updating' }
-CMGitInstallationPresenter >> partChanged [
-	"Write the address from its parts, or empty it while one is missing"
-
-	self fill: [
-			addressInput text: ([ self builder buildUrl ]
-					 on: CMWorkspaceError
-					 do: [ '' ]) ]
 ]
 
 { #category : 'accessing' }
@@ -272,18 +234,48 @@ CMGitInstallationPresenter >> repositoryInput [
 
 { #category : 'updating' }
 CMGitInstallationPresenter >> updateInstallButton [
-	"Allow installing only a complete address, and say what it lacks once something is typed"
+	"Allow installing only a complete URL, and say what it lacks once something is typed"
 
-	| address |
-	address := self address.
-	installButton enabled: address isComplete.
-	addressError label:
-		((addressInput text isEmpty or: [ address isComplete ])
+	installButton enabled: url isComplete.
+	urlError label: ((urlInput text isEmpty or: [ url isComplete ])
 			 ifTrue: [ '' ]
 			 ifFalse: [
-					 address hasRepository
+					 url missingParts asArray = #( 'version' )
 						 ifTrue: [ 'Add a version: a branch, a tag or a commit' ]
-						 ifFalse: [ 'Not the address of a git repository' ] ])
+						 ifFalse: [ 'Not the URL of a git repository' ] ])
+]
+
+{ #category : 'updating' }
+CMGitInstallationPresenter >> urlChanged [
+	"Read the URL that is typed and show its parts. A text without a colon is no URL yet"
+
+	isFilling ifTrue: [ ^ self ].
+	url := (urlInput text includes: $:)
+		       ifTrue: [ CMGitUrl fromIncompleteString: urlInput text ]
+		       ifFalse: [ self emptyUrl ].
+	self fill: [
+			protocolList selectIndex: (url isHttps
+					 ifTrue: [ 1 ]
+					 ifFalse: [
+							 url isSsh
+								 ifTrue: [ 2 ]
+								 ifFalse: [ 0 ] ]).
+			hostInput text: url host.
+			ownerInput text: url owner.
+			repositoryInput text: url repository.
+			versionInput text: url version ]
+]
+
+{ #category : 'accessing' }
+CMGitInstallationPresenter >> urlError [
+
+	^ urlError
+]
+
+{ #category : 'accessing' }
+CMGitInstallationPresenter >> urlInput [
+
+	^ urlInput
 ]
 
 { #category : 'accessing' }

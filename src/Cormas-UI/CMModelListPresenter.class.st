@@ -471,14 +471,14 @@ CMModelListPresenter >> install: anEntry [
 ]
 
 { #category : 'actions' }
-CMModelListPresenter >> installFrom: anAddress [
+CMModelListPresenter >> installFrom: aGitUrlString [
 	"Download the model from git, install it if the user accepts the warning about its Cormas, and select it"
 
 	| baselineName |
 	UIManager default
-		informUser: 'Installing ' , anAddress , '…'
+		informUser: 'Installing ' , aGitUrlString , '…'
 		during: [
-				workspace installModelFrom: anAddress if: [ :folder |
+				workspace installModelFrom: aGitUrlString if: [ :folder |
 						baselineName := folder baselineName.
 						self confirmInstalling: folder ] ].
 	self updateEntries.
@@ -489,7 +489,7 @@ CMModelListPresenter >> installFrom: anAddress [
 CMModelListPresenter >> installFromGit [
 
 	CMGitInstallationPresenter new
-		installDo: [ :address | self installFrom: address ];
+		installDo: [ :url | self installFrom: url ];
 		openModal
 ]
 
