@@ -42,6 +42,7 @@ model isSaved
 - `folder` is the `FileReference` of the model folder.
 - `fileHashes` maps the path of each file of `src`, relative to `folder`, to the SHA-256 of its content as Cormas last loaded or wrote it.
 - `problem` is `nil` while everything is saved, otherwise the reason why it is not.
+- `libraries` maps the name of each project that was needed to install me to its repository, as `CMModelLoader` found them. It is `nil` in a model installed before Cormas recorded them.
 
 ### Implementation Points
 
@@ -57,7 +58,8 @@ Class {
 		'folder',
 		'fileHashes',
 		'problem',
-		'workspace'
+		'workspace',
+		'libraries'
 	],
 	#category : 'Cormas-Workspace',
 	#package : 'Cormas-Workspace'
@@ -310,6 +312,19 @@ CMInstalledModel >> isUpToDate [
 	"Answer whether the image and my folder hold the same code: everything was saved, and no file changed since Cormas last loaded or wrote it"
 
 	^ self isSaved and: [ fileHashes = self hashesOnDisk ]
+]
+
+{ #category : 'accessing' }
+CMInstalledModel >> libraries [
+	"Return the projects that were needed to install me, directly or by one another: the name of each with the repository it comes from, which says its version. A model installed before Cormas recorded them has none"
+
+	^ libraries ifNil: [ Dictionary new ]
+]
+
+{ #category : 'accessing' }
+CMInstalledModel >> libraries: aDictionary [
+
+	libraries := aDictionary
 ]
 
 { #category : 'private' }

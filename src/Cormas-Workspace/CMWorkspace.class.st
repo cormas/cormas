@@ -17,7 +17,7 @@ I represent a Cormas workspace: the folder on the modeler's computer where their
 ## Collaborators:
 
 - `CMModelFolder` describes each folder in `Models` and `Examples`.
-- `Metacello` loads a model from the Tonel files of its folder.
+- `CMModelLoader` loads a model from the Tonel files of its folder, with the libraries it needs, or leaves the image as it was.
 - `Iceberg` lists the folders that are git repositories; I never load code through it.
 - `FileReference` gives me my folder; I never assume it is on a particular disk, so tests use a memory file system.
 - `CMExampleEdited` asks the modeler whether to copy an example they edited.
@@ -44,6 +44,7 @@ I represent a Cormas workspace: the folder on the modeler's computer where their
 - `installModelFrom: aString` clones a git repository into `Models` and installs the model from it, such as `'https://github.com/owner/repository.git'` for its default branch, or `'https://github.com/owner/repository.git:v1.0.0'` for another branch, a tag or a commit. `CMWorkspace currentOrChoose` gives the workspace to send it to, and asks for one when none was chosen yet.
 - `addFromZip: aZipFile` extracts a zip into a new folder of `Models`, following single folders down to the one holding `cormas.json`, and returns that model folder, without installing it.
 - `install: aModelFolder` loads a model from the files in its folder and remembers the folder. It refuses, leaving the image as it was, to replace any code already in the image.
+- `modelsUsing: aLibraryName` returns the installed models that need a library.
 - `uninstall: aBaselineName` backs up the code of a model as it is in the image, then removes it; the folder is left untouched.
 - `delete: aModelFolder` backs up a folder, uninstalls its model if it is installed from there, then deletes it.
 - `saveClassNamed: aClassName inPackageNamed: aPackageName` and `savePackageNamed: aPackageName` write what changed into the folder of the installed model the package belongs to; `installedModelNamed:` tells whether that model is saved.
@@ -73,7 +74,6 @@ CMWorkspace current: ((CMWorkspace isWorkspace: location)
 - A model is always loaded from its files with `tonel://`, even when its folder is a git repository: Iceberg would load the last commit instead of what is in the folder. Iceberg only registers the folder, with `src` as its source directory; a folder without `.project` shows in Iceberg as a project to commit.
 - The class side also listens to `IceRepositoryModified`, which Iceberg announces after a commit, a checkout or a pull, and when its working copy becomes dirty; the refresh that follows reloads only when files changed.
 - Examples are cloned and updated with libgit2 through Iceberg's classes, without registering them with Iceberg. Whether an example was edited by hand is found by comparing its files with those of its last commit.
-- A failed installation removes every package that appeared during it.
 - The class side listens to the code changes announced by `SystemAnnouncer` and passes them to the current workspace. Each change saves one class in the packages it affected. A removed or renamed class is saved in every package of the installed models, because Pharo does not announce that the extension methods of other packages went with it.
 - Uninstalling and reloading forget the model while its code is removed or loaded, so that this is not saved back into its folder.
 - A refresh uses the folder a model was installed from while its `cormas.json` names the same baseline. Otherwise it follows the only other folder with that baseline; with none or several, it keeps the code, stops saving and records the problem for the modeler to decide.
@@ -453,6 +453,29 @@ CMWorkspace >> checkClassesOf: anInstalledModel inPackages: packageNames [
 					, anInstalledModel baselineName , ' cannot be installed' ] ] ]
 ]
 
+{ #category : 'private' }
+CMWorkspace >> checkIsNotInImage: anInstalledModel [
+	"Raise a CMWorkspaceError if the model is already installed, or in the image for another reason, as when it is a library of another model"
+
+	| name users |
+	name := anInstalledModel baselineName.
+	installed at: name ifPresent: [ :other |
+			CMWorkspaceError signal:
+				name , ' is already installed from ' , other folder fullName ].
+	(self packageOrganizer hasPackage:
+		 anInstalledModel baselinePackageName) ifFalse: [ ^ self ].
+	users := self modelsUsing: name.
+	CMWorkspaceError signal: (users
+			 ifEmpty: [
+					 anInstalledModel baselinePackageName
+					 ,
+					 ' is already in this image, but not installed from the workspace' ]
+			 ifNotEmpty: [
+					 name , ' is already in this image, as a library of '
+					 , (', ' join: (users collect: [ :each | each baselineName ]))
+					 , ', so it cannot also be installed as a model' ])
+]
+
 { #category : 'checking' }
 CMWorkspace >> checkNameIsFree: aName [
 	"Raise a CMWorkspaceError if a model of the workspace or a baseline of the image already has that name"
@@ -463,24 +486,6 @@ CMWorkspace >> checkNameIsFree: aName [
 					 Smalltalk globals includesKey: ('BaselineOf' , aName) asSymbol ] ])
 		ifTrue: [
 		CMWorkspaceError signal: 'There is already a model named ' , aName ]
-]
-
-{ #category : 'private' }
-CMWorkspace >> checkNothingIsReplacedBy: anInstalledModel in: packageNames [
-	"Raise a CMWorkspaceError if loading the model would replace a package in packageNames or a model installed from the workspace"
-
-	anInstalledModel packageNames
-		detect: [ :each | packageNames includes: each ]
-		ifFound: [ :each |
-				CMWorkspaceError signal: each , ' is already in this image, so '
-					, anInstalledModel baselineName , ' cannot be installed' ].
-	anInstalledModel dependencyNames
-		detect: [ :each | installed includesKey: each ]
-		ifFound: [ :each |
-				CMWorkspaceError signal:
-					anInstalledModel baselineName , ' needs ' , each
-					,
-					', which is installed from the workspace. Models that depend on other models are not supported yet' ]
 ]
 
 { #category : 'private' }
@@ -1034,9 +1039,9 @@ CMWorkspace >> initialize [
 
 { #category : 'installing' }
 CMWorkspace >> install: aModelFolder [
-	"Load the model in aModelFolder into the image, from the files in its folder, and remember that folder. Raise a CMWorkspaceError when the model cannot be installed, leaving the image as it was: an installation never replaces code that is already in the image, packages or classes"
+	"Load the model in aModelFolder into the image, from the files in its folder and with the libraries it needs, and remember that folder. Raise a CMWorkspaceError when the model cannot be installed, leaving the image as it was: an installation never replaces code that is already in the image"
 
-	| model packagesBefore |
+	| model |
 	aModelFolder isModel ifFalse: [
 			CMWorkspaceError signal: aModelFolder location fullName
 				, ' is not a model (it has no cormas.json)' ].
@@ -1044,34 +1049,13 @@ CMWorkspace >> install: aModelFolder [
 		         in: self
 		         baselineName: aModelFolder baselineName
 		         folder: aModelFolder location.
-	installed at: model baselineName ifPresent: [ :other |
-			CMWorkspaceError signal:
-				model baselineName , ' is already installed from '
-				, other folder fullName ].
-	packagesBefore := self packageOrganizer packageNames asSet.
-	(packagesBefore includes: model baselinePackageName) ifTrue: [
-			CMWorkspaceError signal: model baselinePackageName
-				,
-				' is already in this image, but not installed from the workspace' ].
-	[
-		(self metacelloFor: aModelFolder) get.
-		self checkNothingIsReplacedBy: model in: packagesBefore.
-		self checkClassesOf: model inPackages: model packageNames.
-		(self metacelloFor: aModelFolder) load ]
-		on: Error
-		do: [ :error |
-				self removePackagesNotIn: packagesBefore.
-				Metacello new
-					baseline: model baselineName;
-					unregister.
-				(error isKindOf: CMWorkspaceError) ifTrue: [ error pass ].
-				CMWorkspaceError signal:
-					model baselineName , ' could not be installed: '
-					, error messageText ].
+	self checkIsNotInImage: model.
+	CMModelLoader load: model in: self.
 	model recordFiles.
 	installed at: model baselineName put: model.
 	self registerWithIceberg: model.
-	self announceChange
+	self announceChange.
+	self tellIfCormasIsDeclaredBy: model
 ]
 
 { #category : 'private - git' }
@@ -1248,6 +1232,14 @@ CMWorkspace >> modelsFolder [
 	^ location / 'Models'
 ]
 
+{ #category : 'accessing' }
+CMWorkspace >> modelsUsing: aLibraryName [
+	"Return the installed models that need the library, directly or through another one"
+
+	^ installed values select: [ :each |
+		  each libraries includesKey: aLibraryName ]
+]
+
 { #category : 'installing' }
 CMWorkspace >> nameOfModelClass: aClass [
 	"Return the name of the installed model that the package of aClass belongs to, or the name of aClass when it belongs to none"
@@ -1409,14 +1401,6 @@ CMWorkspace >> reload: anInstalledModel [
 			self announceChange ]
 ]
 
-{ #category : 'private' }
-CMWorkspace >> removePackagesNotIn: packageNames [
-
-	(self packageOrganizer packages reject: [ :each |
-		 packageNames includes: each name ]) do: [ :each |
-		each removeFromSystem ]
-]
-
 { #category : 'installing' }
 CMWorkspace >> rename: aBaselineName to: aNewName [
 	"Rename an installed model of Models: its baseline class and package, its cormas.json, and its folder when the folder has the old name and the new one is free. The other packages and classes keep their names. The model is forgotten while it is renamed, so that the renaming is not saved under its old name"
@@ -1571,6 +1555,16 @@ CMWorkspace >> switchTo: aModelFolder [
 		do: [ :error |
 				previous isModel ifTrue: [ self install: previous ].
 				error pass ]
+]
+
+{ #category : 'private' }
+CMWorkspace >> tellIfCormasIsDeclaredBy: anInstalledModel [
+
+	(anInstalledModel dependencyNames includes: 'Cormas') ifTrue: [
+			self inform: anInstalledModel baselineName
+				,
+				' declares Cormas as a dependency. Models should not do this: it is ignored, and the model uses the Cormas of this image, '
+				, CMVersion current printString , '.' ]
 ]
 
 { #category : 'installing' }
