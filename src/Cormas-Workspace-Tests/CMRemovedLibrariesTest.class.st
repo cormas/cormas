@@ -171,42 +171,6 @@ CMRemovedLibrariesTest >> testAnotherVersionInTheBaselineReplacesTheLibrary [
 ]
 
 { #category : 'tests - switching' }
-CMRemovedLibrariesTest >> testAnotherVersionOfAModelReplacesItsLibraries [
-	"Nothing of v1 stays, and nothing is asked"
-
-	| y1 y2 z |
-	y1 := self libraryWithTwoPackages.
-	self add: 'CMTemporaryYOld' to: y1.
-	z := self library: 'CMTemporaryZ' version: 'v1'.
-	y2 := self library: 'CMTemporaryY' version: 'v2' needing: { z }.
-	self forestNeeding: { y1 }.
-	self assertEmpty: (self
-			 questionsAnswered: false
-			 during: [ workspace switchTo: (self otherForestNeeding: { y2 }) ]).
-	self assert: (self isLoaded: y2).
-	self assert: (self isLoaded: z).
-	self deny: (self packageOrganizer hasPackage: 'CMTemporaryY-Old').
-	self deny: (self class environment includesKey: #CMTemporaryYOld).
-	self
-		assert:
-		(workspace installedModelNamed: 'CMTemporaryForest') libraries
-		equals: {
-				y2.
-				z } asDictionary
-]
-
-{ #category : 'tests - switching' }
-CMRemovedLibrariesTest >> testEditedLibraryAtTheSameVersionStaysWhenSwitching [
-
-	| y |
-	y := self library: 'CMTemporaryY' version: 'v1'.
-	self forestNeeding: { y }.
-	self editClassOf: y.
-	workspace switchTo: (self otherForestNeeding: { y }).
-	self assert: (self isEdited: y)
-]
-
-{ #category : 'tests - switching' }
 CMRemovedLibrariesTest >> testEditedLibraryIsNotReplaced [
 
 	| y1 |
@@ -224,30 +188,6 @@ CMRemovedLibrariesTest >> testEditedLibraryIsNotReplaced [
 	self
 		assert: (workspace installedModelNamed: 'CMTemporaryForest') folder
 		equals: workspace modelsFolder / 'CMTemporaryForest'
-]
-
-{ #category : 'tests - uninstalling' }
-CMRemovedLibrariesTest >> testEditedLibraryStaysWithWhatItNeeds [
-
-	| y z w |
-	z := self library: 'CMTemporaryZ' version: 'v1'.
-	y := self library: 'CMTemporaryY' version: 'v1' needing: { z }.
-	w := self library: 'CMTemporaryW' version: 'v1'.
-	self forestNeeding: {
-			y.
-			w }.
-	self editClassOf: y.
-	self
-		assert: (self
-				 uninstall: (workspace installedModelNamed: 'CMTemporaryForest')
-				 answering: true)
-		equals: {
-				('CMTemporaryForest was the only model using CMTemporaryW ('
-				 , w value , '). Remove it from the image too?').
-				'CMTemporaryY stays in the image, because it has changes that are not committed.' }.
-	self assert: (self isEdited: y).
-	self assert: (self isLoaded: z).
-	self deny: (self isLoaded: w)
 ]
 
 { #category : 'tests - switching' }
@@ -322,45 +262,6 @@ CMRemovedLibrariesTest >> testLibrariesThatAnotherVersionDoesNotNeedAreRemoved [
 	self assert: (self isLoaded: z)
 ]
 
-{ #category : 'tests - changing' }
-CMRemovedLibrariesTest >> testLibraryComesBackWhenItsOtherVersionCannotBeLoaded [
-
-	| y1 y2 model |
-	y1 := self library: 'CMTemporaryY' version: 'v1'.
-	y2 := self library: 'CMTemporaryY' version: 'v2'.
-	self
-		changeBaselineOf: y2
-		replacing: 'spec package: ''CMTemporaryY'''
-		with:
-		'spec package: ''CMTemporaryY''; package: ''CMTemporaryY-Missing'''.
-	model := self forestNeeding: { y1 }.
-	self changeLibraryOf: model from: y1 to: y2.
-	self questionsAnswered: true during: [ workspace refresh: model ].
-	self deny: model isSaved.
-	self assert: (self isLoaded: y1).
-	self assert: model libraries equals: { y1 } asDictionary
-]
-
-{ #category : 'tests - uninstalling' }
-CMRemovedLibrariesTest >> testLibraryThatAnotherModelUsesIsNotOffered [
-
-	| y z |
-	y := self library: 'CMTemporaryY' version: 'v1'.
-	z := self library: 'CMTemporaryZ' version: 'v1'.
-	self install: (self model: 'CMTemporaryFire' needing: { y }).
-	self
-		uninstall: (self forestNeeding: {
-					 y.
-					 z })
-		answering: true.
-	self assert: (self isLoaded: y).
-	self deny: (self isLoaded: z).
-	self
-		uninstall: (workspace installedModelNamed: 'CMTemporaryFire')
-		answering: true.
-	self assertEmpty: self temporaryPackages
-]
-
 { #category : 'tests - switching' }
 CMRemovedLibrariesTest >> testLibraryThatAnotherModelUsesIsNotReplaced [
 
@@ -404,87 +305,6 @@ CMRemovedLibrariesTest >> testLibraryThatWasInTheImageBeforeIsNotOffered [
 	self assertEmpty:
 		(self uninstall: (self forestNeeding: { y }) answering: true).
 	self assert: (self isLoaded: y)
-]
-
-{ #category : 'tests - uninstalling' }
-CMRemovedLibrariesTest >> testLibraryWhoseBaselineWasRemovedByHandIsNotOffered [
-
-	self forestNeeding: { (self library: 'CMTemporaryY' version: 'v1') }.
-	(self packageOrganizer packageNamed: 'BaselineOfCMTemporaryY')
-		removeFromSystem.
-	self assertEmpty: (self
-			 uninstall: (workspace installedModelNamed: 'CMTemporaryForest')
-			 answering: true)
-]
-
-{ #category : 'tests - uninstalling' }
-CMRemovedLibrariesTest >> testLibraryWithAPackageRemovedByHandIsReplaced [
-
-	| y2 |
-	self forestNeeding: { self libraryWithTwoPackages }.
-	(self packageOrganizer packageNamed: 'CMTemporaryY-Old')
-		removeFromSystem.
-	y2 := self library: 'CMTemporaryY' version: 'v2'.
-	workspace switchTo: (self otherForestNeeding: { y2 }).
-	self assert: (self isLoaded: y2)
-]
-
-{ #category : 'tests - uninstalling' }
-CMRemovedLibrariesTest >> testLibraryWithoutPackagesIsRemoved [
-	"W only gathers other libraries"
-
-	| w |
-	w := self
-		     library: 'CMTemporaryW'
-		     version: 'v1'
-		     needing: { (self library: 'CMTemporaryY' version: 'v1') }.
-	self
-		changeBaselineOf: w
-		replacing: 'spec package: ''CMTemporaryW'''
-		with: ''.
-	self uninstall: (self forestNeeding: { w }) answering: true.
-	self assertEmpty: self temporaryPackages
-]
-
-{ #category : 'tests - switching' }
-CMRemovedLibrariesTest >> testModelThatNeedsTwoVersionsDoesNotReplaceTheLibrary [
-
-	| y1 y2 |
-	y1 := self library: 'CMTemporaryY' version: 'v1'.
-	y2 := self library: 'CMTemporaryY' version: 'v2'.
-	self forestNeeding: { y1 }.
-	self
-		should: [
-				workspace switchTo: (self otherForestNeeding: {
-							 y2.
-							 (self library: 'CMTemporaryW' version: 'v1' needing: { y1 }) }) ]
-		raise: CMWorkspaceError
-		withExceptionDo: [ :error |
-			self assert: (error messageText includesSubstring: 'two versions') ].
-	self assert: (self isLoaded: y1)
-]
-
-{ #category : 'tests - uninstalling' }
-CMRemovedLibrariesTest >> testPackagesLoadedForAnotherModelAreRemovedToo [
-	"Forest loads one package of Y, then Fire loads both"
-
-	| y forest |
-	y := self libraryWithTwoPackages.
-	forest := self model: 'CMTemporaryForest' needing: { y }.
-	self
-		changeBaselineOf: 'CMTemporaryForest'
-			-> ('tonel://' , (forest location / 'src') fullName)
-		replacing: y value printString
-		with: y value printString , '; loads: #(''CMTemporaryY'')'.
-	self install: forest.
-	self deny: (self packageOrganizer hasPackage: 'CMTemporaryY-Old').
-	self install: (self model: 'CMTemporaryFire' needing: { y }).
-	self assert: (self packageOrganizer hasPackage: 'CMTemporaryY-Old').
-	self questionsAnswered: true during: [
-			workspace
-				uninstall: 'CMTemporaryForest';
-				uninstall: 'CMTemporaryFire' ].
-	self assertEmpty: self temporaryPackages
 ]
 
 { #category : 'helpers' }

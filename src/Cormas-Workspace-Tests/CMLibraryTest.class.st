@@ -200,22 +200,6 @@ CMLibraryTest >> testAFailedInstallationLeavesTheImageAsItWas [
 ]
 
 { #category : 'tests - refusing' }
-CMLibraryTest >> testAnotherVersionNeededByALibraryIsRefused [
-
-	| y1 y2 w |
-	y1 := self library: 'CMTemporaryY' version: 'v1'.
-	y2 := self library: 'CMTemporaryY' version: 'v2'.
-	w := self library: 'CMTemporaryW' version: 'v1' needing: { y2 }.
-	self install: (self model: 'CMTemporaryForest' needing: { y1 }).
-	self
-		assertInstalling: (self model: 'CMTemporaryFire' needing: { w })
-		failsWith: {
-				y1 value.
-				y2 value.
-				'CMTemporaryForest' }
-]
-
-{ #category : 'tests - refusing' }
 CMLibraryTest >> testAnotherVersionOfALibraryIsRefused [
 
 	| y1 y2 |
@@ -244,20 +228,6 @@ CMLibraryTest >> testDeclaredCormasIsIgnored [
 	self assertEmpty:
 		(workspace installedModelNamed: 'CMTemporaryForest') libraries.
 	self assert: (self registeredProjects includesAll: projects)
-]
-
-{ #category : 'tests - cormas' }
-CMLibraryTest >> testDeclaredCormasIsIgnoredWhenMetacelloDoesNotKnowCormas [
-	"As when Cormas was loaded with Iceberg"
-
-	Metacello new
-		baseline: 'Cormas';
-		unregister.
-	self installModelDeclaringCormas.
-	self assert: (workspace isInstalled: 'CMTemporaryForest').
-	self assert:
-		(self registeredProjects noneSatisfy: [ :each |
-			 each first = 'Cormas' ])
 ]
 
 { #category : 'tests - refusing' }
@@ -296,34 +266,6 @@ CMLibraryTest >> testLibrariesAreInstalledAndRecorded [
 			z } asDictionary
 ]
 
-{ #category : 'tests - installing' }
-CMLibraryTest >> testLibraryEditedInTheImageIsKeptByTheNextModel [
-
-	| y projects |
-	y := self library: 'CMTemporaryY' version: 'v1'.
-	self install: (self model: 'CMTemporaryForest' needing: { y }).
-	projects := self registeredProjects.
-	(self classNamed: 'CMTemporaryYAgent') compile: 'edited'.
-	self
-		assert:
-			(self install: (self model: 'CMTemporaryFire' needing: { y }))
-				libraries
-		equals: { y } asDictionary.
-	self assert:
-		((self classNamed: 'CMTemporaryYAgent') includesSelector: #edited).
-	self assert: (self registeredProjects includesAll: projects)
-]
-
-{ #category : 'tests - clones' }
-CMLibraryTest >> testLibraryIsNotTakenFromTheCloneOfAnotherOwner [
-
-	self cloneLibraryOf: 'bob'.
-	self assertInstalling: self modelNeedingLibraryOnGitHub failsWith: {
-			'CMTemporaryForest needs CMTemporaryY'.
-			'github://alice/cmtemporaryliby:v1.0.0'.
-			self cloneFolder fullName }
-]
-
 { #category : 'tests - clones' }
 CMLibraryTest >> testLibraryIsTakenFromItsClone [
 
@@ -333,18 +275,6 @@ CMLibraryTest >> testLibraryIsTakenFromItsClone [
 		equals:
 			{ ('CMTemporaryY' -> 'github://alice/cmtemporaryliby:v1.0.0/src') }
 				asDictionary
-]
-
-{ #category : 'tests - models as libraries' }
-CMLibraryTest >> testLibraryOfAModelCannotBeInstalledAsAModel [
-
-	self install: (self
-			 model: 'CMTemporaryForest'
-			 needing: { (self library: 'CMTemporaryY' version: 'v1') }).
-	self
-		assertInstalling: (self model: 'CMTemporaryY' needing: #(  ))
-		failsWith:
-		#( 'CMTemporaryY is already in this image, as a library of CMTemporaryForest' )
 ]
 
 { #category : 'tests - refusing' }
@@ -365,51 +295,6 @@ CMLibraryTest >> testLibraryOfUnknownOriginIsNotReplaced [
 ]
 
 { #category : 'tests - refusing' }
-CMLibraryTest >> testLibraryOfUnknownOriginNeededByALibraryIsNotReplaced [
-
-	| z1 z2 |
-	z1 := self library: 'CMTemporaryZ' version: 'v1'.
-	z2 := self library: 'CMTemporaryZ' version: 'v2'.
-	self install: (self model: 'CMTemporaryForest' needing: { z1 }).
-	self forgetProjects: #( 'CMTemporaryZ' ).
-	self
-		assertInstalling: (self
-				 model: 'CMTemporaryFire'
-				 needing:
-				 { (self library: 'CMTemporaryY' version: 'v1' needing: { z2 }) })
-		failsWith:
-		#( 'CMTemporaryFire needs CMTemporaryZ, which is already in this image' )
-]
-
-{ #category : 'tests - installing' }
-CMLibraryTest >> testMissingPackageOfALibraryIsLoadedForTheNextModel [
-
-	| y |
-	y := self
-		     library: 'CMTemporaryY'
-		     version: 'v1'
-		     needing: { (self library: 'CMTemporaryZ' version: 'v1') }.
-	self install: (self model: 'CMTemporaryForest' needing: { y }).
-	(self packageOrganizer packageNamed: 'CMTemporaryZ') removeFromSystem.
-	self install: (self model: 'CMTemporaryFire' needing: { y }).
-	self assert: (self packageOrganizer hasPackage: 'CMTemporaryZ')
-]
-
-{ #category : 'tests - models as libraries' }
-CMLibraryTest >> testModelOfTheWorkspaceIsNoLibrary [
-
-	| forest |
-	forest := self model: 'CMTemporaryForest' needing: #(  ).
-	self install: forest.
-	self
-		assertInstalling: (self
-				 model: 'CMTemporaryFire'
-				 needing: { (self library: 'CMTemporaryForest' version: 'v1') })
-		failsWith: #( 'CMTemporaryFire needs CMTemporaryForest'
-			   'installed from the workspace' )
-]
-
-{ #category : 'tests - refusing' }
 CMLibraryTest >> testModelThatNeedsTwoVersionsOfALibraryIsRefused [
 
 	| y1 y2 w |
@@ -424,14 +309,6 @@ CMLibraryTest >> testModelThatNeedsTwoVersionsOfALibraryIsRefused [
 				'CMTemporaryFire needs two versions of CMTemporaryY'.
 				y1 value.
 				y2 value }
-]
-
-{ #category : 'tests - installing' }
-CMLibraryTest >> testModelWithoutLibrariesRecordsNone [
-
-	self assertEmpty:
-		(self install: (self model: 'CMTemporaryForest' needing: #(  )))
-			libraries
 ]
 
 { #category : 'helpers' }

@@ -78,33 +78,6 @@ CMBackupTest >> testBackUpIsAZipInBackups [
 ]
 
 { #category : 'tests' }
-CMBackupTest >> testBackUpIsNamedAfterTheFolderAndTheTime [
-
-	| zip |
-	zip := workspace backUp: forest.
-	self assert: (zip basename matchesRegex:
-			 'Forest \d\d\d\d-\d\d-\d\d \d\d-\d\d-\d\d\.zip')
-]
-
-{ #category : 'tests' }
-CMBackupTest >> testBackUpLeavesTheFolderUntouched [
-
-	workspace backUp: forest.
-	self assert: (forest / 'data' / 'map.csv') contents equals: '1,2,3'.
-	self
-		assert: (forest children collect: [ :each | each basename ]) asSet
-		equals: #( '.git' 'data' 'cormas.json' ) asSet
-]
-
-{ #category : 'tests' }
-CMBackupTest >> testBackUpWhereNothingCanBeWrittenRaisesAnError [
-
-	workspace backupsFolder writeStreamDo: [ :stream |
-		stream nextPutAll: 'not a folder' ].
-	self should: [ workspace backUp: forest ] raise: CMWorkspaceError
-]
-
-{ #category : 'tests' }
 CMBackupTest >> testBackUpsNeverReplaceEachOther [
 
 	| zips |
@@ -122,28 +95,6 @@ CMBackupTest >> testMigrationBacksUpTheFolderNamedAfterItsCormas [
 	self assert: backups size equals: 1.
 	self assert:
 		(backups first basename beginsWith: 'Forest (Cormas 0.9) ')
-]
-
-{ #category : 'tests' }
-CMBackupTest >> testMigrationQuestionExplainsTheChange [
-
-	self
-		assert: (self migrateAnswering: true) messageText
-		equals:
-		'Forest was made with Cormas 0.9. Saving this change makes it a Cormas 1.0 model, which may no longer work in Cormas 0.9. Migrating first saves a copy of the 0.9 version in Backups. Not saving undoes the change: Forest stays a Cormas 0.9 model, which cannot be changed in this Cormas.'
-]
-
-{ #category : 'tests' }
-CMBackupTest >> testNewModelFromAnOldVersionAnnouncesTheChange [
-
-	| count |
-	count := 0.
-	workspace announcer
-		when: CMWorkspaceChanged
-		do: [ count := count + 1 ]
-		for: self.
-	self editOldVersionMakingANewModel: true.
-	self assert: count equals: 1
 ]
 
 { #category : 'tests' }

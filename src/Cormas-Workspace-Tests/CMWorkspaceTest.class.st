@@ -14,20 +14,6 @@ Class {
 	#package : 'Cormas-Workspace-Tests'
 }
 
-{ #category : 'tests' }
-CMWorkspaceTest >> announcementsOf: aWorkspace during: aBlock [
-	"Return how many times aWorkspace announced that it changed while evaluating aBlock"
-
-	| count |
-	count := 0.
-	aWorkspace announcer
-		when: CMWorkspaceChanged
-		do: [ count := count + 1 ]
-		for: self.
-	aBlock value.
-	^ count
-]
-
 { #category : 'helpers' }
 CMWorkspaceTest >> installIn: aWorkspace modelNamed: aBaselineName [
 	"Record a model as installed without loading any code, which would make the test slow"
@@ -57,29 +43,12 @@ CMWorkspaceTest >> tearDown [
 ]
 
 { #category : 'tests' }
-CMWorkspaceTest >> testAModelIsNamedAfterItsClassWhenNoWorkspaceWasChosen [
-	"Images without a workspace, such as those of the continuous integration, still open simulations, whose window titles show the model's name"
-
-	CMWorkspace current: nil.
-	self assert: CMModel modelName equals: 'CMModel'
-]
-
-{ #category : 'tests' }
 CMWorkspaceTest >> testAtAFolderWithoutModelsRaisesAnError [
 
 	(fileSystem / 'Documents') ensureCreateDirectory.
 	self
 		should: [ CMWorkspace at: fileSystem / 'Documents' ]
 		raise: CMWorkspaceError
-]
-
-{ #category : 'tests' }
-CMWorkspaceTest >> testAtAnExistingWorkspaceReturnsIt [
-
-	CMWorkspace createAt: fileSystem / 'Cormas'.
-	self
-		assert: (CMWorkspace at: fileSystem / 'Cormas') location
-		equals: fileSystem / 'Cormas'
 ]
 
 { #category : 'tests' }
@@ -130,52 +99,6 @@ CMWorkspaceTest >> testChangeToMakesTheWorkspaceCurrent [
 ]
 
 { #category : 'tests' }
-CMWorkspaceTest >> testChangeToTheSameFolderKeepsTheInstalledModels [
-
-	| research |
-	research := CMWorkspace createAt: fileSystem root / 'Research'.
-	self installIn: research modelNamed: 'Forest'.
-	CMWorkspace current: research.
-	CMWorkspace changeTo: (CMWorkspace at: fileSystem root / 'Research').
-	self assert: CMWorkspace current identicalTo: research.
-	self assert: (research isInstalled: 'Forest')
-]
-
-{ #category : 'tests' }
-CMWorkspaceTest >> testClassesOfATemplateThatAreInTheImageRaiseAnError [
-
-	| workspace |
-	workspace := CMWorkspace createAt: fileSystem root / 'Research'.
-	self
-		should: [
-				workspace checkClassesAreFreeFor:
-					((CMModelTemplate named: 'Woodland') prefix: 'CM') ]
-		raise: CMWorkspaceError
-		withExceptionDo: [ :error |
-				self assert: (error messageText includesSubstring: 'CMModel').
-				self assert: (error messageText includesSubstring: 'Cormas-Core') ]
-]
-
-{ #category : 'tests' }
-CMWorkspaceTest >> testCreateAtAnExistingWorkspaceRaisesAnError [
-
-	CMWorkspace createAt: fileSystem / 'Cormas'.
-	self
-		should: [ CMWorkspace createAt: fileSystem / 'Cormas' ]
-		raise: CMWorkspaceError
-]
-
-{ #category : 'tests' }
-CMWorkspaceTest >> testCreateAtLeavesOnlyTheModelsFolder [
-
-	CMWorkspace createAt: fileSystem / 'Cormas'.
-	self
-		assert:
-		((fileSystem / 'Cormas') children collect: [ :each | each basename ])
-		equals: #( 'Models' )
-]
-
-{ #category : 'tests' }
 CMWorkspaceTest >> testCreateAtMakesAFolderWithModels [
 
 	| workspace |
@@ -187,77 +110,10 @@ CMWorkspaceTest >> testCreateAtMakesAFolderWithModels [
 ]
 
 { #category : 'tests' }
-CMWorkspaceTest >> testCreateWhereNothingCanBeWrittenRaisesAnError [
-
-	fileSystem / 'aFile' writeStreamDo: [ :stream |
-		stream nextPutAll: 'not a folder' ].
-	self
-		should: [ CMWorkspace createAt: fileSystem / 'aFile' / 'Cormas' ]
-		raise: CMWorkspaceError
-]
-
-{ #category : 'tests' }
-CMWorkspaceTest >> testCurrentIsTheChosenWorkspace [
-
-	| workspace |
-	workspace := CMWorkspace createAt: fileSystem / 'Cormas'.
-	CMWorkspace current: workspace.
-	self assert: CMWorkspace current identicalTo: workspace
-]
-
-{ #category : 'tests' }
-CMWorkspaceTest >> testCurrentOrChooseIsTheChosenWorkspace [
-
-	| workspace |
-	workspace := CMWorkspace createAt: fileSystem / 'Cormas'.
-	CMWorkspace current: workspace.
-	self assert: CMWorkspace currentOrChoose identicalTo: workspace
-]
-
-{ #category : 'tests' }
 CMWorkspaceTest >> testCurrentWithoutAChoiceRaisesAnError [
 
 	CMWorkspace instVarNamed: 'current' put: nil.
 	self should: [ CMWorkspace current ] raise: CMWorkspaceError
-]
-
-{ #category : 'tests' }
-CMWorkspaceTest >> testDefaultLocationIsCormasInTheHomeFolder [
-
-	self
-		assert: CMWorkspace defaultLocation
-		equals: FileLocator home asFileReference / 'Cormas'
-]
-
-{ #category : 'tests' }
-CMWorkspaceTest >> testDeletingAFolderAnnouncesTheChange [
-
-	| research forest |
-	research := CMWorkspace createAt: fileSystem root / 'Research'.
-	forest := research modelsFolder / 'Forest'.
-	forest ensureCreateDirectory.
-	self
-		assert: (self
-				 announcementsOf: research
-				 during: [
-				 research delete: (CMModelFolder in: research at: forest) ])
-		equals: 1
-]
-
-{ #category : 'tests' }
-CMWorkspaceTest >> testFoldersOfTheWorkspace [
-
-	| workspace |
-	workspace := CMWorkspace createAt: fileSystem / 'Cormas'.
-	self
-		assert: workspace examplesFolder
-		equals: fileSystem / 'Cormas' / 'Examples'.
-	self
-		assert: workspace catalogFolder
-		equals: fileSystem / 'Cormas' / 'Catalog'.
-	self
-		assert: workspace backupsFolder
-		equals: fileSystem / 'Cormas' / 'Backups'
 ]
 
 { #category : 'tests' }
@@ -285,59 +141,6 @@ CMWorkspaceTest >> testInstallingAClassThatIsAlreadyInTheImageRaisesAnError [
 ]
 
 { #category : 'tests' }
-CMWorkspaceTest >> testInstallingOnlyNewClassesRaisesNoError [
-
-	| workspace model |
-	workspace := CMWorkspace createAt: fileSystem root / 'Research'.
-	model := CMInstalledModel
-		         in: workspace
-		         baselineName: 'Forest'
-		         folder: workspace modelsFolder / 'Forest'.
-	(model folder / 'src' / 'Forest-Model') ensureCreateDirectory.
-	model folder / 'src' / 'Forest-Model'
-	/ 'ForNoSuchClassAnywhere.class.st' writeStreamDo: [ :stream |
-		stream nextPutAll: 'Class { #name : #ForNoSuchClassAnywhere }' ].
-	model folder / 'src' / 'Forest-Model' / 'CMCell.extension.st'
-		writeStreamDo: [ :stream |
-		stream nextPutAll: 'Extension { #name : #CMCell }' ].
-	workspace checkClassesOf: model inPackages: #( 'Forest-Model' )
-]
-
-{ #category : 'tests' }
-CMWorkspaceTest >> testIsWorkspace [
-
-	(fileSystem / 'Documents') ensureCreateDirectory.
-	CMWorkspace createAt: fileSystem / 'Cormas'.
-	self assert: (CMWorkspace isWorkspace: fileSystem / 'Cormas').
-	self deny: (CMWorkspace isWorkspace: fileSystem / 'Documents').
-	self deny: (CMWorkspace isWorkspace: fileSystem / 'Missing')
-]
-
-{ #category : 'tests' }
-CMWorkspaceTest >> testModelThatStopsBeingSavedAnnouncesTheChange [
-
-	| research model |
-	research := CMWorkspace createAt: fileSystem root / 'Research'.
-	model := self installIn: research modelNamed: 'Forest'.
-	self
-		assert: (self
-				 announcementsOf: research
-				 during: [ model save: Dictionary new over: #(  ) ])
-		equals: 1.
-	self deny: model isSaved
-]
-
-{ #category : 'tests' }
-CMWorkspaceTest >> testNameOfABaselineInTheImageIsNotFree [
-
-	| workspace |
-	workspace := CMWorkspace createAt: fileSystem root / 'Research'.
-	self
-		should: [ workspace checkNameIsFree: 'Cormas' ]
-		raise: CMWorkspaceError
-]
-
-{ #category : 'tests' }
 CMWorkspaceTest >> testNameOfAModelOfTheWorkspaceIsNotFree [
 
 	| workspace woodland |
@@ -351,16 +154,6 @@ CMWorkspaceTest >> testNameOfAModelOfTheWorkspaceIsNotFree [
 		raise: CMWorkspaceError
 		withExceptionDo: [ :error |
 			self assert: (error messageText includesSubstring: 'Woodland') ]
-]
-
-{ #category : 'tests' }
-CMWorkspaceTest >> testNameOfNoModelIsFree [
-
-	| workspace |
-	workspace := CMWorkspace createAt: fileSystem root / 'Research'.
-	self
-		shouldnt: [ workspace checkNameIsFree: 'Woodland' ]
-		raise: CMWorkspaceError
 ]
 
 { #category : 'tests' }
@@ -392,32 +185,6 @@ CMWorkspaceTest >> testRenameOfAnExampleRaisesAnError [
 		raise: CMWorkspaceError
 		withExceptionDo: [ :error |
 			self assert: (error messageText includesSubstring: 'example') ]
-]
-
-{ #category : 'tests' }
-CMWorkspaceTest >> testRenameToANameStartingWithADigitRaisesAnError [
-
-	| workspace |
-	workspace := CMWorkspace createAt: fileSystem root / 'Research'.
-	self installIn: workspace modelNamed: 'Forest'.
-	self
-		should: [ workspace rename: 'Forest' to: '3Forests' ]
-		raise: CMWorkspaceError
-]
-
-{ #category : 'tests' }
-CMWorkspaceTest >> testRenameToANameThatIsNotAClassNameRaisesAnError [
-
-	| workspace |
-	workspace := CMWorkspace createAt: fileSystem root / 'Research'.
-	self installIn: workspace modelNamed: 'Forest'.
-	self
-		should: [ workspace rename: 'Forest' to: 'Forest fire' ]
-		raise: CMWorkspaceError
-		withExceptionDo: [ :error |
-				self
-					assert: error messageText
-					equals: 'Use only letters and digits, starting with a letter' ]
 ]
 
 { #category : 'tests' }

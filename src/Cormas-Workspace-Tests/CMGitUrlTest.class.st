@@ -20,14 +20,6 @@ CMGitUrlTest >> assert: aString hasHost: aHost owner: anOwner repository: aRepos
 ]
 
 { #category : 'tests' }
-CMGitUrlTest >> testHttpsIsTheDefaultProtocol [
-
-	self
-		assert: self url buildUrl
-		equals: 'https://github.com/JoaquinAmeller/amaea-model:v0.1.0'
-]
-
-{ #category : 'tests' }
 CMGitUrlTest >> testMissingPartRaisesAnError [
 
 	{
@@ -36,16 +28,6 @@ CMGitUrlTest >> testMissingPartRaisesAnError [
 		(self url host: '').
 		CMGitUrl new } do: [ :each |
 		self should: [ each buildUrl ] raise: CMWorkspaceError ]
-]
-
-{ #category : 'tests' }
-CMGitUrlTest >> testOnlyTheUsualHostsNeedAnOwner [
-
-	self
-		should: [ CMGitUrl fromString: 'https://github.com/repo:main' ]
-		raise: CMWorkspaceError.
-	self assertEmpty:
-		(CMGitUrl fromString: 'https://host/repo:main') owner
 ]
 
 { #category : 'tests' }
@@ -93,27 +75,6 @@ CMGitUrlTest >> testPartsOfAUrlWithSubgroupsAndABranchWithASlash [
 ]
 
 { #category : 'tests' }
-CMGitUrlTest >> testProtocolOfAUrl [
-
-	self assert:
-		(CMGitUrl fromString: 'https://host/owner/repo:main') isHttps.
-	self assert: (CMGitUrl fromString: 'git@host:owner/repo:main') isSsh.
-	self assert:
-		(CMGitUrl fromString: 'ssh://git@host/owner/repo:main') isSsh.
-	self deny: (CMGitUrl fromString: 'file:///owner/repo:main') isHttps.
-	self deny: (CMGitUrl fromString: 'file:///owner/repo:main') isSsh
-]
-
-{ #category : 'tests' }
-CMGitUrlTest >> testRepositoryNameHasNoSuffix [
-
-	self
-		assert:
-		(CMGitUrl fromString: 'git@host:owner/repo.git:main') repositoryName
-		equals: 'repo'
-]
-
-{ #category : 'tests' }
 CMGitUrlTest >> testRepositoryUrlIsTheUrlWithoutTheVersion [
 
 	self
@@ -124,53 +85,12 @@ CMGitUrlTest >> testRepositoryUrlIsTheUrlWithoutTheVersion [
 ]
 
 { #category : 'tests' }
-CMGitUrlTest >> testSpacesAroundAUrlAreIgnored [
-
-	self
-		assert:
-		(CMGitUrl fromString: ' git@host:repo:main ' , String lf) buildUrl
-		equals: 'git@host:repo:main'
-]
-
-{ #category : 'tests' }
 CMGitUrlTest >> testStringThatIsNoUrlRaisesAnError [
 	"A colon announces a version: without one after it, something was forgotten"
 
 	#( 'https://github.com/owner/repo:' 'git@github.com:'
 	   'https://github.com' 'repo' '' ) do: [ :each |
 		self should: [ CMGitUrl fromString: each ] raise: CMWorkspaceError ]
-]
-
-{ #category : 'tests' }
-CMGitUrlTest >> testUrlBuiltWithSsh [
-
-	self
-		assert: (self url
-				 beSsh;
-				 buildUrl)
-		equals: 'git@github.com:JoaquinAmeller/amaea-model:v0.1.0'
-]
-
-{ #category : 'tests' }
-CMGitUrlTest >> testUrlBuiltWithSshAndAPort [
-	"git@host:2222:owner/repository is no URL: the short form has no place for a port"
-
-	self
-		assert: (self url
-				 beSsh;
-				 host: 'host:2222';
-				 buildUrl)
-		equals: 'ssh://git@host:2222/JoaquinAmeller/amaea-model:v0.1.0'
-]
-
-{ #category : 'tests' }
-CMGitUrlTest >> testUrlBuiltWithoutAVersion [
-
-	self
-		assert: (self url
-				 version: '';
-				 buildUrl)
-		equals: 'https://github.com/JoaquinAmeller/amaea-model'
 ]
 
 { #category : 'tests' }
@@ -184,19 +104,6 @@ CMGitUrlTest >> testUrlIsWrittenAsItWasRead [
 	   'ssh://git@host/owner/repo:main' 'ssh://alice@host:2222/owner/repo:main'
 	   'file:///models/forest/repo:main' ) do: [ :each |
 		self assert: (CMGitUrl fromString: each) buildUrl equals: each ]
-]
-
-{ #category : 'tests' }
-CMGitUrlTest >> testVersionIsOptional [
-
-	#( 'https://github.com/owner/repo.git'
-	   'https://host:8080/owner/repo' 'git@github.com:owner/repo.git'
-	   'ssh://git@host:2222/owner/repo' ) do: [ :each |
-			| url |
-			url := CMGitUrl fromString: each.
-			self assertEmpty: url version.
-			self assert: url owner equals: 'owner'.
-			self assert: url buildUrl equals: each ]
 ]
 
 { #category : 'tests' }

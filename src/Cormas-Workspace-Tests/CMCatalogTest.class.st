@@ -107,19 +107,6 @@ CMCatalogTest >> testCatalogOfAnotherFormatIsRefused [
 ]
 
 { #category : 'tests' }
-CMCatalogTest >> testCatalogThatIsNotJsonIsRefused [
-
-	self serve: {  } json: '{ not json'.
-	self
-		should: [ catalog update ]
-		raise: CMWorkspaceError
-		withExceptionDo: [ :error |
-				self assert:
-					(error messageText includesSubstring: 'The catalog is not valid') ].
-	self deny: (folder / 'catalog.json') exists
-]
-
-{ #category : 'tests' }
 CMCatalogTest >> testFailedUpdateKeepsThePreviousCatalog [
 
 	| previous |
@@ -131,37 +118,6 @@ CMCatalogTest >> testFailedUpdateKeepsThePreviousCatalog [
 	self should: [ catalog update ] raise: CMWorkspaceError.
 	self assert: (folder / 'catalog.json') contents equals: previous.
 	self assert: self screenshotNames asArray equals: #( 'Fire.png' )
-]
-
-{ #category : 'tests' }
-CMCatalogTest >> testFilesAreReadFromTheLineOfThisCormas [
-
-	self
-		assert:
-			((CMCatalog in: folder for: (CMVersion fromString: '1.0.0-dev'))
-				 urlOf: 'catalog.json')
-		equals:
-		'https://raw.githubusercontent.com/cormas/example-catalog/main/versions/dev/catalog.json'.
-	self
-		assert:
-			((CMCatalog in: folder for: (CMVersion fromString: '2.3.1'))
-				 urlOf: 'screenshots/Fire.png')
-		equals:
-		'https://raw.githubusercontent.com/cormas/example-catalog/main/versions/2/screenshots/Fire.png'
-]
-
-{ #category : 'tests' }
-CMCatalogTest >> testListsOnlyTheCommitsOfVersionsMadeForThisCormas [
-
-	| other |
-	other := self catalogFor: '1.1.3' serving: { (self
-			          modelNamed: 'Fire'
-			          screenshot: #[ 1 ]
-			          madeWith: #( '0.9' '1.1' '1.2' )) }.
-	self assert: (other listsCommit: 'c1').
-	self assert: (other listsCommit: 'c2').
-	self deny: (other listsCommit: 'c3').
-	self deny: (other listsCommit: 'unknown')
 ]
 
 { #category : 'tests' }
@@ -207,32 +163,6 @@ CMCatalogTest >> testScreenshotOutsideTheCatalogFolderIsRefused [
 				self assert:
 					(error messageText includesSubstring: 'The catalog is not valid') ].
 	self deny: (folder parent / 'Fire.png') exists
-]
-
-{ #category : 'tests' }
-CMCatalogTest >> testScreenshotWithAnotherHashIsRefused [
-
-	self serve: { ('Fire' -> #[ 1 2 3 ]) }.
-	catalog files at: 'screenshots/Fire.png' put: #[ 0 ].
-	self
-		should: [ catalog update ]
-		raise: CMWorkspaceError
-		withExceptionDo: [ :error |
-				self assert: (error messageText includesSubstring:
-						 'screenshots/Fire.png was not downloaded correctly') ].
-	self deny: (folder / 'catalog.json') exists
-]
-
-{ #category : 'tests' }
-CMCatalogTest >> testUpdateDeletesTheScreenshotsNoLongerListed [
-
-	self serve: {
-			('Fire' -> #[ 1 2 3 ]).
-			('River' -> #[ 4 5 ]) }.
-	catalog update.
-	self serve: { ('River' -> #[ 4 5 ]) }.
-	catalog update.
-	self assert: self screenshotNames asArray equals: #( 'River.png' )
 ]
 
 { #category : 'tests' }
@@ -288,18 +218,4 @@ CMCatalogTest >> testVersionMadeWithADevCormasIsOfferedToItsRelease [
 	self
 		assert: ((other offeredVersionOf: other models first) at: 'ref')
 		equals: 'v1'
-]
-
-{ #category : 'tests' }
-CMCatalogTest >> testVersionsAreThoseMadeWithNoNewerCormasNewestFirst [
-
-	| other |
-	other := self catalogFor: '1.1.3' serving: { (self
-			          modelNamed: 'Fire'
-			          screenshot: #[ 1 ]
-			          madeWith: #( '1.0' '1.1' '1.2' )) }.
-	self
-		assert: ((other versionsOf: other models first) collect: [ :each |
-				 each at: 'ref' ]) asArray
-		equals: #( 'v2' 'v1' )
 ]

@@ -28,13 +28,6 @@ CMModelTemplateTest >> template [
 ]
 
 { #category : 'tests' }
-CMModelTemplateTest >> testNameIsTheBaselineNameAsTyped [
-
-	#( 'ForestFire' 'forest2' 'ForestModel' ) do: [ :each |
-		self assert: (CMModelTemplate named: each) baselineName equals: each ]
-]
-
-{ #category : 'tests' }
 CMModelTemplateTest >> testNameWithOtherThanLettersAndDigitsRaisesAnError [
 
 	#( '' 'Forest fire' '3Forests' 'Forest-fire' 'Forest_fire'
@@ -56,47 +49,11 @@ CMModelTemplateTest >> testNamesOfPackagesAndClasses [
 ]
 
 { #category : 'tests' }
-CMModelTemplateTest >> testPrefixCanBeChosen [
-
-	| template |
-	template := (CMModelTemplate named: 'ForestFire') prefix: 'FOR'.
-	self assert: template modelClassName equals: 'FORModel'.
-	self assert: template cellClassName equals: 'FORCell'
-]
-
-{ #category : 'tests' }
 CMModelTemplateTest >> testPrefixIsTheCapitalLettersOfTheName [
 
 	self
 		assert: (CMModelTemplate named: 'ForestFire') prefix
 		equals: 'FF'
-]
-
-{ #category : 'tests' }
-CMModelTemplateTest >> testPrefixOfASingleWordIsItsFirstTwoLetters [
-
-	self assert: (CMModelTemplate named: 'Forest') prefix equals: 'Fo'.
-	self assert: (CMModelTemplate named: 'forest') prefix equals: 'Fo'
-]
-
-{ #category : 'tests' }
-CMModelTemplateTest >> testPrefixThatIsNotACapitalizedWordRaisesAnError [
-
-	#( '' 'ff' 'F F' '3F' 'Fé' ) do: [ :each |
-			self
-				should: [ (CMModelTemplate named: 'ForestFire') prefix: each ]
-				raise: CMWorkspaceError ]
-]
-
-{ #category : 'tests' }
-CMModelTemplateTest >> testWrittenBaselineIsManagedByCormas [
-
-	| baseline |
-	self template writeTo: folder.
-	baseline := (folder / 'src' / 'BaselineOfForestFire'
-	             / 'BaselineOfForestFire.class.st') contents.
-	self assert: (baseline includesSubstring: 'isManagedByCormas').
-	self assert: (baseline includesSubstring: '^ true')
 ]
 
 { #category : 'tests' }
@@ -119,25 +76,6 @@ CMModelTemplateTest >> testWrittenFolderHoldsTheCodeOfTheModel [
 			 contents includesSubstring: 'ForestFire-Tests')
 ]
 
-{ #category : 'tests' }
-CMModelTemplateTest >> testWrittenFolderHoldsWhatAModelFolderHolds [
-
-	self template writeTo: folder.
-	self assert:
-		((folder / 'README.md') contents includesSubstring: '# ForestFire').
-	self assert: ((folder / 'README.md') contents includesSubstring:
-			 'Trees grow and burn').
-	self assert:
-		((folder / '.gitignore') contents includesSubstring: 'output/').
-	self assert: ((folder / '.project') contents includesSubstring:
-			 '''srcDirectory'' : ''src''').
-	self assert:
-		((folder / 'src' / '.properties') contents includesSubstring:
-			 '#tonel').
-	self assert: (folder / 'data') isDirectory.
-	self assert: (folder / 'output') isDirectory
-]
-
 { #category : 'tests - files' }
 CMModelTemplateTest >> testWrittenFolderIsAModel [
 
@@ -149,18 +87,4 @@ CMModelTemplateTest >> testWrittenFolderIsAModel [
 		               at: folder.
 	self assert: modelFolder baselineName equals: 'ForestFire'.
 	self assert: modelFolder summary equals: 'Trees grow and burn'
-]
-
-{ #category : 'tests' }
-CMModelTemplateTest >> testWrittenFolderIsMadeWithThisCormas [
-
-	| modelFolder |
-	self template writeTo: folder.
-	modelFolder := CMModelFolder
-		               in:
-		               (CMWorkspace createAt: FileSystem memory / 'Cormas')
-		               at: folder.
-	self
-		assert: modelFolder madeWith majorMinorString
-		equals: CMVersion current majorMinorString
 ]

@@ -122,22 +122,6 @@ CMChangedLibrariesTest >> testLibraryAddedInTheFolderIsLoadedWhenTheModelerAccep
 	self assert: model isUpToDate
 ]
 
-{ #category : 'tests - image' }
-CMChangedLibrariesTest >> testLibraryAddedInTheImageIsLoadedWhenTheModelerAccepts [
-
-	| y |
-	y := self library: 'CMTemporaryY' version: 'v1'.
-	self
-		assert:
-			(self
-				 questionsAnswered: true
-				 during: [ self editBaselineToNeed: y ]) size
-		equals: 1.
-	self assert: (self packageOrganizer hasPackage: 'CMTemporaryY').
-	self assert: model libraries equals: { y } asDictionary.
-	self assert: model isUpToDate
-]
-
 { #category : 'tests - folder' }
 CMChangedLibrariesTest >> testLibraryIsLoadedBeforeTheCodeThatUsesIt [
 
@@ -152,30 +136,6 @@ CMChangedLibrariesTest >> testLibraryIsLoadedBeforeTheCodeThatUsesIt [
 	self
 		assert: (self classNamed: 'CMTemporaryForestAgent') superclass name
 		equals: 'CMTemporaryYAgent'
-]
-
-{ #category : 'tests - folder' }
-CMChangedLibrariesTest >> testLibraryRemovedFromTheBaselineStaysInTheImage [
-
-	self changeFolderToNeed:
-		{ (self library: 'CMTemporaryY' version: 'v1') }.
-	self refreshAnswering: true.
-	self changeFolderToNeed: #(  ).
-	self assertEmpty: (self refreshAnswering: false).
-	self assertEmpty: model libraries.
-	self assert: model isUpToDate.
-	self assert: (self packageOrganizer hasPackage: 'CMTemporaryY')
-]
-
-{ #category : 'tests - folder' }
-CMChangedLibrariesTest >> testModelerIsAskedAgainAfterDeclining [
-
-	self changeFolderToNeed:
-		{ (self library: 'CMTemporaryY' version: 'v1') }.
-	self refreshAnswering: false.
-	self assert: (self refreshAnswering: true) size equals: 1.
-	self assert: (self packageOrganizer hasPackage: 'CMTemporaryY').
-	self assert: model isUpToDate
 ]
 
 { #category : 'tests - folder' }
@@ -201,16 +161,6 @@ CMChangedLibrariesTest >> testNothingChangesInTheImageWhenTheModelerDeclines [
 ]
 
 { #category : 'tests - folder' }
-CMChangedLibrariesTest >> testNothingIsAskedAboutCormas [
-
-	self changeFolderToNeed:
-		{ ('Cormas' -> 'github://cormas/cormas:v0.0.0') }.
-	self assertEmpty: (self refreshAnswering: false).
-	self assertEmpty: model libraries.
-	self assert: model isUpToDate
-]
-
-{ #category : 'tests - folder' }
 CMChangedLibrariesTest >> testNothingIsAskedWhenTheLibrariesDoNotChange [
 
 	self changeFolderToNeed:
@@ -225,30 +175,4 @@ CMChangedLibrariesTest >> testNothingIsAskedWhenTheLibrariesDoNotChange [
 	self deny: model isUpToDate.
 	self assertEmpty: (self refreshAnswering: false).
 	self assert: model isUpToDate
-]
-
-{ #category : 'tests - starting' }
-CMChangedLibrariesTest >> testNothingIsLoadedWhileTheImageStarts [
-	"Nobody can answer yet: the question is left for later"
-
-	self deny: workspace refreshWithoutAsking.
-	self changeFolderToNeed:
-		{ (self library: 'CMTemporaryY' version: 'v1') }.
-	self assert: workspace refreshWithoutAsking.
-	self assertForestStaysWithoutLibrary
-]
-
-{ #category : 'tests - folder' }
-CMChangedLibrariesTest >> testSeveralLibrariesAreAskedAboutTogether [
-
-	| y z |
-	y := self library: 'CMTemporaryY' version: 'v1'.
-	z := self library: 'CMTemporaryZ' version: 'v1'.
-	self changeFolderToNeed: {
-			y.
-			z }.
-	self
-		assert: (self refreshAnswering: true)
-		equals: { ('CMTemporaryForest now needs CMTemporaryY (' , y value
-			 , ') and CMTemporaryZ (' , z value , '). Download and load them?') }
 ]

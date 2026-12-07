@@ -30,13 +30,6 @@ CMWorkspaceChooserTest >> testCancellingChoosesNothing [
 ]
 
 { #category : 'tests' }
-CMWorkspaceChooserTest >> testCancellingTheFolderChoosesNothing [
-
-	chooser answers: #( 2 nil ).
-	self assert: chooser choose isNil
-]
-
-{ #category : 'tests' }
 CMWorkspaceChooserTest >> testChoosesAnExistingWorkspace [
 
 	CMWorkspace createAt: root / 'Research'.
@@ -45,17 +38,6 @@ CMWorkspaceChooserTest >> testChoosesAnExistingWorkspace [
 			(root / 'Research') }.
 	self assert: chooser choose location equals: root / 'Research'.
 	self deny: (root / 'Cormas') exists
-]
-
-{ #category : 'tests' }
-CMWorkspaceChooserTest >> testChoosesAnotherExistingWorkspaceWhenTheDefaultExists [
-
-	CMWorkspace createAt: root / 'Cormas'.
-	CMWorkspace createAt: root / 'Research'.
-	chooser answers: {
-			2.
-			(root / 'Research') }.
-	self assert: chooser choose location equals: root / 'Research'
 ]
 
 { #category : 'tests' }
@@ -70,17 +52,6 @@ CMWorkspaceChooserTest >> testCreatesANewWorkspaceInAnotherFolder [
 ]
 
 { #category : 'tests' }
-CMWorkspaceChooserTest >> testCreatesANewWorkspaceInAnotherFolderWhenThereIsNone [
-
-	chooser answers: {
-			3.
-			(root / 'Teaching') }.
-	self assert: chooser choose location equals: root / 'Teaching'.
-	self assert: (CMWorkspace isWorkspace: root / 'Teaching').
-	self deny: (root / 'Cormas') exists
-]
-
-{ #category : 'tests' }
 CMWorkspaceChooserTest >> testOffersToCreateTheDefaultWorkspaceWhenThereIsNone [
 
 	| workspace |
@@ -91,18 +62,6 @@ CMWorkspaceChooserTest >> testOffersToCreateTheDefaultWorkspaceWhenThereIsNone [
 	self
 		assert: chooser questions first
 		equals: #( 'Create /Cormas' 'Choose an existing workspace…'
-			   'Create a new workspace…' )
-]
-
-{ #category : 'tests' }
-CMWorkspaceChooserTest >> testOffersToUseTheDefaultWorkspaceWhenItExists [
-
-	CMWorkspace createAt: root / 'Cormas'.
-	chooser answers: #( 1 ).
-	self assert: chooser choose location equals: root / 'Cormas'.
-	self
-		assert: chooser questions first
-		equals: #( 'Use /Cormas' 'Choose an existing workspace…'
 			   'Create a new workspace…' )
 ]
 

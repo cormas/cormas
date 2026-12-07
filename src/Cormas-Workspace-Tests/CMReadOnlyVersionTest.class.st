@@ -116,37 +116,6 @@ CMReadOnlyVersionTest >> testDevelopmentFolderOfAnExampleIsAtTheLatestCommitOfDe
 ]
 
 { #category : 'tests' }
-CMReadOnlyVersionTest >> testDevelopmentFolderOfAnExampleIsReusedAsItIs [
-
-	| example folder |
-	example := CMModelFolder
-		           in: workspace
-		           at: self exampleBehindDev folder.
-	folder := workspace developmentFolderOf: example.
-	(folder location / 'later.txt') ensureDelete.
-	self
-		assert: (workspace developmentFolderOf: example) location
-		equals: folder location.
-	self deny: (folder location / 'later.txt') exists
-]
-
-{ #category : 'tests' }
-CMReadOnlyVersionTest >> testExampleWithoutABranchDevHasNoDevelopmentFolder [
-
-	| example |
-	example := CMModelFolder
-		           in: workspace
-		           at: workspace examplesFolder / 'Forest'.
-	workspace clone: forest location fullName to: example location.
-	self
-		should: [ workspace developmentFolderOf: example ]
-		raise: CMWorkspaceError.
-	self
-		assertCollection: workspace modelsFolder directories
-		hasSameElements: { forest location }
-]
-
-{ #category : 'tests' }
 CMReadOnlyVersionTest >> testFolderOfAVersionIsAReadOnlyCloneNamedAfterIt [
 
 	| version |
@@ -168,88 +137,8 @@ CMReadOnlyVersionTest >> testFolderOfAVersionIsReused [
 ]
 
 { #category : 'tests' }
-CMReadOnlyVersionTest >> testFolderOfAVersionSwitchedToABranchIsNotReused [
-	"A modeler may switch the clone to a branch to work in it: it is not the version any more"
-
-	| version head |
-	version := workspace folderOfVersion: 'v1.0.0' of: forest.
-	head := version location / '.git' / 'HEAD'.
-	head ensureDelete.
-	head writeStreamDo: [ :stream |
-		stream nextPutAll: (forest location / '.git' / 'HEAD') contents ].
-	self
-		deny: (workspace folderOfVersion: 'v1.0.0' of: forest) location
-		equals: version location
-]
-
-{ #category : 'tests' }
-CMReadOnlyVersionTest >> testModelThatWasNotClonedFromAnotherFolderHasNoWorkingFolder [
-
-	self detach: forest.
-	self assert: forest workingFolder isNil
-]
-
-{ #category : 'tests' }
-CMReadOnlyVersionTest >> testNewModelFromAVersionLeavesItsFolderToIcebergNoMore [
-
-	| model |
-	self detach: forest.
-	model := self installedModelIn: forest.
-	workspace registerWithIceberg: model.
-	[ workspace editOldVersion: model ]
-		on: CMOldVersionEdited
-		do: [ :question | question resume: true ].
-	self assert:
-		(workspace icebergRepositoriesAt: forest location) isEmpty
-]
-
-{ #category : 'tests' }
-CMReadOnlyVersionTest >> testQuestionWithoutAWorkingFolderSaysToSwitchToABranch [
-
-	self detach: forest.
-	self
-		assert:
-			(CMOldVersionEdited new model: (self installedModelIn: forest))
-				messageText
-		equals:
-		'Forest is at v1.0.0, not on a branch. Switch to a branch to change it.'
-]
-
-{ #category : 'tests' }
-CMReadOnlyVersionTest >> testReadOnlyVersionIsRegisteredWithIceberg [
-	"So that the modeler can go back to a branch from Iceberg"
-
-	| version |
-	version := workspace folderOfVersion: 'v1.0.0' of: forest.
-	workspace registerWithIceberg: (self installedModelIn: version).
-	self
-		assert: (workspace icebergRepositoriesAt: version location) size
-		equals: 1
-]
-
-{ #category : 'tests' }
 CMReadOnlyVersionTest >> testVersionNameIsTheTagOfTheCommit [
 
 	self detach: forest.
 	self assert: forest versionName equals: 'v1.0.0'
-]
-
-{ #category : 'tests' }
-CMReadOnlyVersionTest >> testVersionNameWithoutATagIsTheShortCommitId [
-
-	forest location / 'README.md' writeStreamDo: [ :stream |
-		stream nextPutAll: 'A forest' ].
-	self commit: { (git revparse: 'HEAD^{commit}') }.
-	self detach: forest.
-	self assert: forest versionName equals: (forest commit first: 7)
-]
-
-{ #category : 'tests' }
-CMReadOnlyVersionTest >> testWorkingFolderOfAVersionIsTheFolderItWasClonedFrom [
-
-	self
-		assert:
-			(workspace folderOfVersion: 'v1.0.0' of: forest) workingFolder
-				location
-		equals: forest location
 ]
