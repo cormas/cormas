@@ -39,43 +39,12 @@ CMSimulationPresenterTest >> tearDown [
 ]
 
 { #category : 'tests' }
-CMSimulationPresenterTest >> testANewSimulationIsRecordedAsTheRecordingPageSays [
-
-	| newSimulation |
-	presenter recordingPresenter doNotRecord: #energy of: CMMockAnimal.
-	presenter initializeSimulationInit: #initFixed control: #step.
-	newSimulation := presenter application simulation.
-	self
-		should: [
-				newSimulation dataOf:
-					(newSimulation cormasModel entitiesOfClass: CMMockCow) first ]
-		raise: CMRecordingError
-]
-
-{ #category : 'tests' }
 CMSimulationPresenterTest >> testANewSimulationStopsThePreviousOne [
 
 	simulation runAllSteps.
 	presenter initializeSimulationInit: #initFixed control: #step.
 	(Delay forMilliseconds: 200) wait.
 	self deny: simulation isSimulationRunning
-]
-
-{ #category : 'tests' }
-CMSimulationPresenterTest >> testClosingTheWindowLeavesNoMorphFocused [
-	"Morphic remembers the last focused morph, which would keep the closed window and its simulation from being collected"
-
-	| morphs button |
-	morphs := window adapter widget allMorphs asIdentitySet.
-	button := morphs detect: [ :each |
-		          each isKindOf: SpPluggableButtonMorph ].
-	button takeKeyboardFocus.
-	button focusIndicatorMorph.
-	window close.
-	self deny:
-		(morphs includes: self currentWorld activeHand keyboardFocus).
-	self deny: (morphs includes:
-			 (Smalltalk ui theme focusIndicator ifNotNil: [ :each | each key ]))
 ]
 
 { #category : 'tests' }

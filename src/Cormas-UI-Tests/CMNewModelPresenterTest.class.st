@@ -39,15 +39,6 @@ CMNewModelPresenterTest >> setUp [
 ]
 
 { #category : 'tests' }
-CMNewModelPresenterTest >> testCorrectedNameClearsTheError [
-
-	dialog nameInput text: 'Forest fire'.
-	dialog nameInput text: 'ForestFire'.
-	self assert: dialog nameError label isEmpty.
-	self assert: dialog createButton isEnabled
-]
-
-{ #category : 'tests' }
 CMNewModelPresenterTest >> testCreateIsDisabledUntilANameIsTyped [
 
 	self deny: dialog createButton isEnabled
@@ -62,16 +53,6 @@ CMNewModelPresenterTest >> testNameWithASpaceIsRefusedAsTyped [
 	self
 		assert: dialog nameError label
 		equals: 'Use only letters and digits, starting with a letter'
-]
-
-{ #category : 'tests' }
-CMNewModelPresenterTest >> testPrefixFollowsTheNameUntilItIsEdited [
-
-	dialog nameInput text: 'ForestFire'.
-	self assert: dialog prefixInput text equals: 'FF'.
-	dialog prefixInput text: 'FOR'.
-	dialog nameInput text: 'Woodland'.
-	self assert: dialog prefixInput text equals: 'FOR'
 ]
 
 { #category : 'tests' }

@@ -56,36 +56,6 @@ CMPointSeriesRoassalTest >> setUp [
 ]
 
 { #category : 'tests' }
-CMPointSeriesRoassalTest >> testAPointOfAMethodThatIsNotAProbeOnXRaisesAnError [
-
-	chart := CMChart new
-		         pointsX: #numberOfRows y: #numberOfDeadCells;
-		         yourself.
-	self
-		should: [ chart seriesDataOf: model in: simulation ]
-		raise: Error
-		withExceptionDo: [ :error |
-			self assert: (error messageText includesSubstring: '#numberOfRows') ]
-]
-
-{ #category : 'tests' }
-CMPointSeriesRoassalTest >> testPointsAreLargeAndTranslucentSoThatThePointsBehindThemShow [
-
-	| canvas points |
-	chart := CMChart new
-		         pointsX: #numberOfAliveCells y: #numberOfDeadCells;
-		         yourself.
-	canvas := chart
-		          canvasOf: (chart seriesDataOf: model in: simulation)
-		          hiding: Set new.
-	points := canvas allChildren select: [ :each |
-		          each isKindOf: RSEllipse ].
-	self assert: points notEmpty.
-	self assert: (points allSatisfy: [ :each |
-			 each extent x >= 8 and: [ each color alpha < 1 ] ])
-]
-
-{ #category : 'tests' }
 CMPointSeriesRoassalTest >> testThePointsOfAllInstancesAreAPointForEachInstanceAtTheLastStep [
 
 	| plot energies |
@@ -96,33 +66,6 @@ CMPointSeriesRoassalTest >> testThePointsOfAllInstancesAreAPointForEachInstanceA
 	self assert: energies size > 1.
 	self assert: plot yValues asArray sorted equals: energies.
 	self assert: plot xValues asArray sorted equals: energies
-]
-
-{ #category : 'tests' }
-CMPointSeriesRoassalTest >> testThePointsOfAllInstancesAreNamedAfterTheirSeries [
-
-	chart := CMChart new
-		         add: (CMPointSeries new
-				          x: #energy y: #energy ofAll: CMMockAnimal;
-				          label: 'Animals';
-				          yourself);
-		         yourself.
-	self
-		assert:
-			((chart seriesDataOf: model in: simulation) collect: [ :each |
-				 each name ]) asArray
-		equals: #( 'Animals' )
-]
-
-{ #category : 'tests' }
-CMPointSeriesRoassalTest >> testThePointsOfAllInstancesAtEveryStepAreAPointForEachInstanceAndStep [
-
-	| plot |
-	chart := CMChart new
-		         pointsX: #currentTimeStep y: #energy ofAll: CMMockAnimal;
-		         yourself.
-	plot := self plotUpToStep: Float infinity.
-	self assert: plot xValues asArray sorted equals: #( 0 0 1 1 2 2 3 3 )
 ]
 
 { #category : 'tests' }

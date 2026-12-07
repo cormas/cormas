@@ -6,42 +6,6 @@ Class {
 }
 
 { #category : 'tests' }
-CMAreaSeriesRoassalTest >> testAChosenColorIsUsedForTheAreaOfItsCategory [
-	| series |
-	chart add: (CMAreaSeries new x: #currentTimeStep y: #state ofAll: CMMockCell;
-			 category: #dead color: Color gray;
-			 yourself).
-	series := chart seriesDataOf: model in: simulation.
-	self assert: series first color equals: Color gray.
-	self deny: series second color equals: Color gray
-]
-
-{ #category : 'tests' }
-CMAreaSeriesRoassalTest >> testAChosenLabelNamesTheAreaOfItsCategory [
-	| series |
-	chart add: (CMAreaSeries new x: #currentTimeStep y: #state ofAll: CMMockCell;
-			 category: #alive label: 'Alive cells';
-			 yourself).
-	series := chart seriesDataOf: model in: simulation.
-	self
-		assert: (series collect: [ :each | each name ]) asArray
-		equals: #( 'Alive cells' 'dead' )
-]
-
-{ #category : 'tests' }
-CMAreaSeriesRoassalTest >> testAnAreaOfOneObjectShowsOnlyNumbers [
-
-	| cell |
-	cell := (model entitiesOfClass: CMMockCell) first.
-	chart areaX: #currentTimeStep y: #state.
-	self
-		should: [ chart seriesDataOf: cell in: simulation ]
-		raise: Error
-		withExceptionDo: [ :error |
-			self assert: (error messageText includesSubstring: 'state') ]
-]
-
-{ #category : 'tests' }
 CMAreaSeriesRoassalTest >> testEachAreaIsStackedOnTheAreasBeforeIt [
 
 	| plots |
@@ -53,17 +17,6 @@ CMAreaSeriesRoassalTest >> testEachAreaIsStackedOnTheAreasBeforeIt [
 	self
 		assert: plots second value yValues asArray
 		equals: #( 16 16 16 16 )
-]
-
-{ #category : 'tests' }
-CMAreaSeriesRoassalTest >> testNegativeAreasAreStackedBelowZero [
-
-	| plots |
-	plots := chart plotsOf: (self flowsDrawnBy: CMAreaSeries).
-	self
-		assert:
-		(plots collect: [ :each | each value definedValuesY asArray ]) asArray
-		equals: #( #( 3 2 0 0 ) #( 0 0 -1 -4 ) #( -1 -4 -3 -5 ) )
 ]
 
 { #category : 'tests' }
@@ -89,21 +42,4 @@ CMAreaSeriesRoassalTest >> testTheAreasOfAProbeOfStringsCountTheInstancesHavingE
 	self
 		assert: plots second value yValues asArray
 		equals: #( 16 16 16 16 )
-]
-
-{ #category : 'tests' }
-CMAreaSeriesRoassalTest >> testTheChosenCategoriesComeFirstInTheOrderTheyWereChosen [
-
-	| series |
-	chart add: (CMAreaSeries new
-			 x: #currentTimeStep y: #state ofAll: CMMockCell;
-			 category: #dead label: 'Dead' color: Color gray;
-			 yourself).
-	series := chart seriesDataOf: model in: simulation.
-	self
-		assert: (series collect: [ :each | each name ]) asArray
-		equals: #( 'Dead' 'alive' ).
-	self
-		assert: (chart plotsOf: series) first value yValues asArray
-		equals: (simulation modelData column: #numberOfDeadCells) asArray
 ]

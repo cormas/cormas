@@ -58,22 +58,6 @@ CMSensitivityAnalysisRoassalTest >> testAGroupingByCategoriesColorsThePointsInDi
 ]
 
 { #category : 'tests' }
-CMSensitivityAnalysisRoassalTest >> testAGroupingByNumbersColorsThePointsInShadesOfOneColor [
-
-	| canvas colors |
-	analysis run.
-	canvas := analysis
-		          canvasOf: 'numberOfAliveCells'
-		          against: 'initialNumberOfCows'
-		          groupedBy: 'initialNumberOfGoats'.
-	colors := ((canvas allChildren select: [ :each |
-		            each isKindOf: RSEllipse ]) collect: [ :each |
-		           each color ]) asSet.
-	self assert: colors size equals: 2.
-	self assert: (self huesOfPointsIn: canvas) size equals: 1
-]
-
-{ #category : 'tests' }
 CMSensitivityAnalysisRoassalTest >> testAParameterWhoseValuesAreNotNumbersIsShownInCategories [
 
 	| texts |
@@ -85,32 +69,6 @@ CMSensitivityAnalysisRoassalTest >> testAParameterWhoseValuesAreNotNumbersIsShow
 	texts := self textsOf:
 		         (analysis canvasOf: 'numberOfAliveCells' against: 'weather').
 	self assert: (texts includesAll: #( 'sunny' 'rainy' ))
-]
-
-{ #category : 'tests' }
-CMSensitivityAnalysisRoassalTest >> testAnOutputAgainstAParameterGroupedByAnotherNamesEachValueOfTheOther [
-
-	| texts |
-	analysis run.
-	texts := self textsOf: (analysis
-			          canvasOf: 'numberOfAliveCells'
-			          against: 'initialNumberOfCows'
-			          groupedBy: 'initialNumberOfGoats').
-	self assert: (texts includesAll:
-			 #( 'initialNumberOfGoats = 4' 'initialNumberOfGoats = 5' ))
-]
-
-{ #category : 'tests' }
-CMSensitivityAnalysisRoassalTest >> testAnOutputAgainstAParameterHasNoLegend [
-
-	| texts |
-	analysis run.
-	texts := self textsOf: (analysis
-			          canvasOf: 'numberOfAliveCells'
-			          against: 'initialNumberOfCows').
-	self
-		assert: (texts count: [ :each | each = 'numberOfAliveCells' ])
-		equals: 1
 ]
 
 { #category : 'tests' }

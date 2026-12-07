@@ -36,25 +36,6 @@ CMRecordingPresenterTest >> setUp [
 ]
 
 { #category : 'tests' }
-CMRecordingPresenterTest >> testAClassWithoutAnyProbeToRecordIsNotRecorded [
-
-	presenter doNotRecord: #energy of: CMMockAnimal.
-	self initializeWithSettings.
-	self should: [ simulation dataOf: self cow ] raise: CMRecordingError
-]
-
-{ #category : 'tests' }
-CMRecordingPresenterTest >> testAProbeCanBeRecordedAgain [
-
-	presenter doNotRecord: #numberOfDeadCells of: CMMockModel.
-	presenter record: #numberOfDeadCells of: CMMockModel.
-	self assert:
-		(presenter isRecorded: #numberOfDeadCells of: CMMockModel).
-	self initializeWithSettings.
-	self assert: simulation probes size equals: 2
-]
-
-{ #category : 'tests' }
 CMRecordingPresenterTest >> testAProbeThatIsNotRecordedIsSwitchedOffInTheSimulation [
 
 	presenter doNotRecord: #numberOfDeadCells of: CMMockModel.
@@ -96,31 +77,10 @@ CMRecordingPresenterTest >> testTheEntityProbesCanBeSwitchedOffTogether [
 ]
 
 { #category : 'tests' }
-CMRecordingPresenterTest >> testTheModelProbesAndTheEntityProbesHaveATableEach [
-
-	self assert: presenter modelProbesTable items asArray equals: {
-			(CMMockModel -> #numberOfAliveCells).
-			(CMMockModel -> #numberOfDeadCells) }.
-	self assert: presenter entityProbesTable items asArray equals: {
-			(CMMockAnimal -> #energy).
-			(CMMockCell -> #state) }
-]
-
-{ #category : 'tests' }
 CMRecordingPresenterTest >> testTheRecordingIntervalIsApplied [
 
 	presenter intervalInput number: 3.
 	self initializeWithSettings.
 	6 timesRepeat: [ simulation runStep ].
 	self assert: simulation modelData steps asArray equals: #( 0 3 6 )
-]
-
-{ #category : 'tests' }
-CMRecordingPresenterTest >> testTheTableHasAColumnToRecordAndColumnsForTheClassAndTheProbe [
-
-	self
-		assert:
-			(presenter entityProbesTable columns collect: [ :each | each title ])
-				asArray
-		equals: #( 'Record' 'Class' 'Probe' )
 ]

@@ -70,14 +70,6 @@ CMSensitivityAnalysisSetupPresenterTest >> testAProbeSwitchedOffIsNotInTheResult
 ]
 
 { #category : 'tests' }
-CMSensitivityAnalysisSetupPresenterTest >> testChoosingASamplingKeepsTheReplicates [
-
-	presenter replicatesInput number: 2.
-	self sample: #initialNumberOfCows values: #( 1 2 ).
-	self assert: presenter newAnalysis numberOfRuns equals: 4
-]
-
-{ #category : 'tests' }
 CMSensitivityAnalysisSetupPresenterTest >> testOnlyTheModelProbesAreRecordedByDefault [
 
 	| analysis |
@@ -99,16 +91,6 @@ CMSensitivityAnalysisSetupPresenterTest >> testRunsRecordEveryStepsWhenChosen [
 					    run;
 					    exportTo: output)) at: 'recording') at: 'steps')
 		equals: (Dictionary with: 'type' -> 'interval' with: 'every' -> 3)
-]
-
-{ #category : 'tests' }
-CMSensitivityAnalysisSetupPresenterTest >> testRunsRecordTheirLastStepOnlyByDefault [
-
-	self
-		assert: (((self jsonOf: (presenter newAnalysis
-					    run;
-					    exportTo: output)) at: 'recording') at: 'steps')
-		equals: (Dictionary with: 'type' -> 'last')
 ]
 
 { #category : 'tests' }

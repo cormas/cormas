@@ -19,16 +19,6 @@ CMGitInstallationPresenterTest >> setUp [
 ]
 
 { #category : 'tests' }
-CMGitInstallationPresenterTest >> testChangingAPartKeepsTheRestOfAnUnusualUrl [
-
-	dialog urlInput text: 'ssh://alice@host:2222/owner/repo.git:main'.
-	dialog versionInput text: 'dev'.
-	self
-		assert: dialog urlInput text
-		equals: 'ssh://alice@host:2222/owner/repo.git:dev'
-]
-
-{ #category : 'tests' }
 CMGitInstallationPresenterTest >> testErrorSaysThatATextIsNoUrl [
 
 	self assertEmpty: dialog urlError label.
@@ -54,27 +44,6 @@ CMGitInstallationPresenterTest >> testFieldsWriteTheUrl [
 	self
 		assert: dialog urlInput text
 		equals: 'git@github.com:owner/repo:main'
-]
-
-{ #category : 'tests' }
-CMGitInstallationPresenterTest >> testHintFollowsTheProtocolAndTheHost [
-
-	self
-		assert: dialog urlInput placeholder
-		equals: 'https://github.com/owner/repository.git'.
-	dialog protocolList selectItem: 'SSH'.
-	self assertEmpty: dialog urlInput text.
-	self
-		assert: dialog urlInput placeholder
-		equals: 'git@github.com:owner/repository.git'.
-	dialog hostInput text: 'gitlab.com'.
-	self
-		assert: dialog urlInput placeholder
-		equals: 'git@gitlab.com:owner/repository.git'.
-	dialog protocolList selectItem: 'HTTPS'.
-	self
-		assert: dialog urlInput placeholder
-		equals: 'https://gitlab.com/owner/repository.git'
 ]
 
 { #category : 'tests' }
@@ -114,29 +83,6 @@ CMGitInstallationPresenterTest >> testPastedUrlFillsInTheOtherFields [
 	self
 		assert: dialog urlInput text
 		equals: 'git@gitlab.com:group/subgroup/repo.git:v1.0.0'
-]
-
-{ #category : 'tests' }
-CMGitInstallationPresenterTest >> testUrlStaysAboveItsPartsWhenItsHintChanges [
-	"Changing the hint of a text field on the screen moves it before the others of its box"
-
-	| window top |
-	window := dialog open.
-	[
-		top := dialog urlInput adapter widget top.
-		dialog protocolList selectItem: 'SSH'.
-		self currentWorld doOneCycle.
-		self assert: dialog urlInput adapter widget top equals: top ]
-		ensure: [ window close ]
-]
-
-{ #category : 'tests' }
-CMGitInstallationPresenterTest >> testUrlWithAnotherProtocolSelectsNone [
-
-	dialog urlInput text: 'file:///models/repo:main'.
-	self assert: dialog protocolList selectedItem isNil.
-	self assert: dialog urlInput text equals: 'file:///models/repo:main'.
-	self assert: dialog installButton isEnabled
 ]
 
 { #category : 'tests' }

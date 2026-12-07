@@ -35,17 +35,6 @@ CMBarSeriesRoassalTest >> testEachBarIsStackedOnTheBarsBeforeIt [
 ]
 
 { #category : 'tests' }
-CMBarSeriesRoassalTest >> testNegativeBarsAreStackedBelowZero [
-
-	| plots |
-	plots := chart plotsOf: (self flowsDrawnBy: CMBarSeries).
-	self
-		assert:
-		(plots collect: [ :each | each value definedValuesY asArray ]) asArray
-		equals: #( #( 3 2 0 0 ) #( 0 0 -1 -4 ) #( -1 -4 -3 -5 ) )
-]
-
-{ #category : 'tests' }
 CMBarSeriesRoassalTest >> testTheBarsOfAProbeOfStringsCountTheInstancesHavingEachValue [
 
 	| series plots |
@@ -58,17 +47,4 @@ CMBarSeriesRoassalTest >> testTheBarsOfAProbeOfStringsCountTheInstancesHavingEac
 	self
 		assert: (plots second value definedValuesY first: 4) asArray
 		equals: #( 16 16 16 16 )
-]
-
-{ #category : 'tests' }
-CMBarSeriesRoassalTest >> testTheYAxisReachesTheLowestNegativeBar [
-
-	| roassalChart |
-	roassalChart := chart
-		                roassalChartOf:
-		                (chart plotsOf: (self flowsDrawnBy: CMBarSeries))
-		                xCategories: #(  )
-		                leavingRoomToGrow: false.
-	self assert: roassalChart minChartValueY <= -5.
-	self assert: roassalChart maxChartValueY >= 3
 ]

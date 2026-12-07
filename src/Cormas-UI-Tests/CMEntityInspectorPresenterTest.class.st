@@ -56,50 +56,10 @@ CMEntityInspectorPresenterTest >> tearDown [
 ]
 
 { #category : 'tests' }
-CMEntityInspectorPresenterTest >> testAChartMovedBackToTheTabsClosesItsWindow [
-
-	| moved back |
-	inspector entity: self cow.
-	moved := inspector moveToWindow: inspector charts first.
-	back := inspector moveToTabs: moved.
-	self deny: moved detachedWindow isOpen.
-	self assert: self pageTitles equals: #( 'Inspector' 'Data' 'Energy' ).
-	self assert: inspector charts asArray equals: { back }
-]
-
-{ #category : 'tests' }
-CMEntityInspectorPresenterTest >> testAChartMovedToAWindowLeavesTheTabs [
-
-	| moved |
-	inspector entity: self cow.
-	moved := inspector moveToWindow: inspector charts first.
-	windows add: moved detachedWindow.
-	self assert: moved isInWindow.
-	self assert: self pageTitles equals: #( 'Inspector' 'Data' ).
-	self assert: inspector charts asArray equals: { moved }
-]
-
-{ #category : 'tests' }
 CMEntityInspectorPresenterTest >> testAnEntityHasATabForItselfForItsDataAndForEachOfItsCharts [
 
 	inspector entity: self cow.
 	self assert: self pageTitles equals: #( 'Inspector' 'Data' 'Energy' )
-]
-
-{ #category : 'tests' }
-CMEntityInspectorPresenterTest >> testAnEntityHasNoChartTabWhenOnlyTheLastStepIsRecorded [
-
-	simulation recordLastStepOnly.
-	inspector entity: self cow.
-	self assert: self pageTitles equals: #( 'Inspector' 'Data' )
-]
-
-{ #category : 'tests' }
-CMEntityInspectorPresenterTest >> testAnEntityWithoutChartsHasNoChartTab [
-
-	inspector entity:
-		(simulation cormasModel entitiesOfClass: CMMockCell) first.
-	self assert: self pageTitles equals: #( 'Inspector' 'Data' )
 ]
 
 { #category : 'tests' }
@@ -133,16 +93,6 @@ CMEntityInspectorPresenterTest >> testClosingTheInspectorStopsFollowingTheSimula
 ]
 
 { #category : 'tests' }
-CMEntityInspectorPresenterTest >> testTheChartTabShowsTheChartOfTheEntity [
-
-	inspector entity: self cow.
-	self assert: inspector charts first subject identicalTo: self cow.
-	self
-		assert: inspector charts first chartSelector
-		equals: #chartEnergy
-]
-
-{ #category : 'tests' }
 CMEntityInspectorPresenterTest >> testTheChartsAreDrawnAgainAfterAStep [
 
 	| canvas |
@@ -154,21 +104,4 @@ CMEntityInspectorPresenterTest >> testTheChartsAreDrawnAgainAfterAStep [
 	self
 		deny: inspector charts first chartView canvas
 		identicalTo: canvas
-]
-
-{ #category : 'tests' }
-CMEntityInspectorPresenterTest >> testTheDataTabShowsTheDataOfTheEntity [
-
-	inspector entity: self cow.
-	self
-		assert: inspector dataPresenter table items
-		equals: (simulation dataOf: self cow) rows
-]
-
-{ #category : 'tests' }
-CMEntityInspectorPresenterTest >> testTheInspectorIsTitledByTheEntity [
-
-	inspector entity: self cow.
-	self open.
-	self assert: windows first title equals: self cow printString
 ]

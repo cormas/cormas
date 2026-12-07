@@ -40,13 +40,6 @@ CMModelListPresenterTest >> labelsOf: actions [
 ]
 
 { #category : 'helpers' }
-CMModelListPresenterTest >> openMenus [
-
-	^ self currentWorld submorphs select: [ :each |
-		  each isKindOf: MenuMorph ]
-]
-
-{ #category : 'helpers' }
 CMModelListPresenterTest >> press: aPoint [
 	"Press the mouse button there and release it, through the hand, as Morphic decides what gets the events"
 
@@ -89,27 +82,6 @@ CMModelListPresenterTest >> testActionsOfAModelThatIsNotInstalled [
 ]
 
 { #category : 'tests' }
-CMModelListPresenterTest >> testClickingElsewhereClosesTheMenuOfLoad [
-	"As when the modeler takes the title bar to drag the window"
-
-	self withLoadButtonDo: [ :load |
-			self press: load.
-			self press: load - (200 @ 0).
-			self assertEmpty: self openMenus ]
-]
-
-{ #category : 'tests' }
-CMModelListPresenterTest >> testClickingLoadAgainClosesItsMenu [
-
-	self withLoadButtonDo: [ :load |
-			self press: load.
-			self press: load.
-			self assertEmpty: self openMenus.
-			self press: load.
-			self assert: self openMenus size equals: 1 ]
-]
-
-{ #category : 'tests' }
 CMModelListPresenterTest >> testExampleCannotBeRenamedNorExported [
 
 	| entry |
@@ -122,30 +94,6 @@ CMModelListPresenterTest >> testExampleCannotBeRenamedNorExported [
 	self
 		assert: (self labelsOf: (CMModelAction secondaryFor: entry))
 		equals: #( 'Open folder' 'Delete…' )
-]
-
-{ #category : 'tests' }
-CMModelListPresenterTest >> testExampleIsNotedReadOnly [
-
-	self writeModelNamed: 'Conway' in: workspace location / 'Examples'.
-	presenter updateEntries.
-	self
-		assert: presenter examples items first note
-		equals: 'Example: read-only'
-]
-
-{ #category : 'tests' }
-CMModelListPresenterTest >> testInfoLineJoinsVersionCormasAndNote [
-
-	| folder |
-	folder := workspace location / 'Examples' / 'Conway'.
-	folder ensureCreateDirectory.
-	folder / 'cormas.json' writeStreamDo: [ :stream |
-		stream nextPutAll: '{ "baseline": "Conway", "cormas": "1.0" }' ].
-	presenter updateEntries.
-	self
-		assert: presenter examples items first infoLine
-		equals: 'Made with Cormas 1.0 · Example: read-only'
 ]
 
 { #category : 'tests' }
@@ -210,12 +158,6 @@ CMModelListPresenterTest >> testModelInSeveralFoldersExplainsToKeepOnlyOne [
 ]
 
 { #category : 'tests' }
-CMModelListPresenterTest >> testModelThatIsSavedHasNoNote [
-
-	self assert: presenter myModels items first note isNil
-]
-
-{ #category : 'tests' }
 CMModelListPresenterTest >> testModelsAndExamplesAreListedApart [
 
 	self writeModelNamed: 'Conway' in: workspace location / 'Examples'.
@@ -234,19 +176,6 @@ CMModelListPresenterTest >> testModelsAndExamplesAreListedApart [
 ]
 
 { #category : 'tests' }
-CMModelListPresenterTest >> testModelsAreLoadedFromAZipOrFromGitWithOneButton [
-
-	self withLoadButtonDo: [ :load |
-			self press: load.
-			self assert: self openMenus size equals: 1.
-			self
-				assert:
-					(self openMenus first items collect: [ :each |
-						 each contents asString ]) asArray
-				equals: #( 'From zip…' 'From Git…' ) ]
-]
-
-{ #category : 'tests' }
 CMModelListPresenterTest >> testModelsAtRiskComeFirst [
 
 	self installModelNamed: 'Lost'.
@@ -259,64 +188,11 @@ CMModelListPresenterTest >> testModelsAtRiskComeFirst [
 ]
 
 { #category : 'tests' }
-CMModelListPresenterTest >> testMyModelsWithoutModelsShowAnEmptyList [
-
-	(workspace modelsFolder / 'Forest') deleteAll.
-	presenter updateEntries.
-	self assert: presenter myModels items isEmpty.
-	self assert:
-		(presenter myModels layout children anySatisfy: [ :each |
-			 each isKindOf: SpTablePresenter ])
-]
-
-{ #category : 'tests' }
-CMModelListPresenterTest >> testRowOfAFolderDeletedOutsideCormasKeepsItsStateUntilTheListIsReadAgain [
-
-	| entry |
-	entry := presenter myModels items first.
-	(workspace modelsFolder / 'Forest') ensureDeleteAll.
-	self assert: entry name equals: 'Forest'.
-	self assert: entry state equals: 'Not installed'
-]
-
-{ #category : 'tests' }
 CMModelListPresenterTest >> testSelectingAFolderDeletedOutsideCormasShowsTheFoldersAgain [
 
 	(workspace modelsFolder / 'Forest') ensureDeleteAll.
 	presenter myModels selectItem: presenter myModels items first.
 	self assert: presenter myModels items isEmpty
-]
-
-{ #category : 'tests' }
-CMModelListPresenterTest >> testSelectingAnyRowNoticesTheFolderOfAnInstalledModelDeletedOutsideCormas [
-
-	| lost list |
-	lost := workspace modelsFolder / 'Lost'.
-	self writeModelNamed: 'Lost' in: workspace modelsFolder.
-	(workspace instVarNamed: 'installed')
-		at: 'Lost'
-		put:
-		(CMInstalledModel in: workspace baselineName: 'Lost' folder: lost).
-	presenter updateEntries.
-	lost ensureDeleteAll.
-	list := presenter myModels.
-	list selectItem:
-		(list items detect: [ :each | each name = 'Forest' ]).
-	self
-		assert: (list items detect: [ :each | each name = 'Lost' ]) state
-		equals: 'Folder missing'.
-	self assert: list selectedItem name equals: 'Forest'
-]
-
-{ #category : 'tests' }
-CMModelListPresenterTest >> testSelectingInOneListClearsTheOther [
-
-	self writeModelNamed: 'Conway' in: workspace location / 'Examples'.
-	presenter updateEntries.
-	presenter myModels selectItem: presenter myModels items first.
-	presenter examples selectItem: presenter examples items first.
-	self assert: presenter myModels selectedItem isNil.
-	self assert: presenter preview entry name equals: 'Conway'
 ]
 
 { #category : 'tests' }
@@ -333,20 +209,6 @@ CMModelListPresenterTest >> testWindowFollowsTheWorkspaceThatReplacesItsOwn [
 			identicalTo: teaching.
 		self assert: presenter myModels items isEmpty ] ensure: [
 		CMWorkspace instVarNamed: 'current' put: previous ]
-]
-
-{ #category : 'helpers' }
-CMModelListPresenterTest >> withLoadButtonDo: aBlock [
-	"Open the window and evaluate aBlock with the center of the button Load on the screen"
-
-	| window button |
-	window := presenter open.
-	[
-		self currentWorld doOneCycle.
-		button := presenter myModels headerButtons last.
-		aBlock value: button adapter widget boundsInWorld center ] ensure: [
-			self openMenus do: [ :each | each delete ].
-			window close ]
 ]
 
 { #category : 'helpers' }

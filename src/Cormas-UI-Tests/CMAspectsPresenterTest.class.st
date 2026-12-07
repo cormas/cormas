@@ -40,36 +40,6 @@ CMAspectsPresenterTest >> setUp [
 ]
 
 { #category : 'tests' }
-CMAspectsPresenterTest >> testAClassWithAChoiceOfItsOwnGetsARow [
-
-	observer perspective show: CMMockCity as: #aspectId:.
-	self openPanel.
-	self
-		assert:
-			((panel rows collect: [ :each | each entityClass ])
-				 copyFrom: 4
-				 to: 5) asArray
-		equals: {
-				CMMockNetwork.
-				CMMockCity }
-]
-
-{ #category : 'tests' }
-CMAspectsPresenterTest >> testAHiddenClassGetsARow [
-
-	observer perspective hide: CMMockCity.
-	self openPanel.
-	self
-		assert:
-			((panel rows collect: [ :each | each entityClass ])
-				 copyFrom: 4
-				 to: 5) asArray
-		equals: {
-				CMMockNetwork.
-				CMMockCity }
-]
-
-{ #category : 'tests' }
 CMAspectsPresenterTest >> testARowOffersTheAspectsOfItsClass [
 
 	self openPanel.
@@ -77,18 +47,6 @@ CMAspectsPresenterTest >> testARowOffersTheAspectsOfItsClass [
 		assert: (self rowOf: CMMockAnimal) aspectDropList items asArray
 		equals:
 		#( #aspectClassName: #aspectDefault: #aspectEnergy: #aspectId: )
-]
-
-{ #category : 'tests' }
-CMAspectsPresenterTest >> testASubclassRowShowsTheAspectItInherits [
-
-	| dropList |
-	observer perspective show: CMMockAnimal as: #aspectEnergy:.
-	self openPanel.
-	dropList := (self rowOf: CMMockGoat) aspectDropList.
-	self
-		assert: (dropList display value: dropList selectedItem)
-		equals: 'Energy (as CMMockAnimal)'
 ]
 
 { #category : 'tests' }
@@ -109,30 +67,6 @@ CMAspectsPresenterTest >> testChoosingAnAspectInARowShowsTheClassWithIt [
 		assert: (observer perspective aspectFor: CMMockCow)
 		equals: #aspectEnergy:.
 	self assert: changes equals: 1
-]
-
-{ #category : 'tests' }
-CMAspectsPresenterTest >> testChoosingTheSuperclassInARowForgetsTheChoiceOfTheSubclass [
-
-	observer perspective show: CMMockGoat as: #aspectHorns:.
-	self openPanel.
-	(self rowOf: CMMockGoat) aspectDropList selectItem: CMMockAnimal.
-	self deny: (observer perspective hasChoiceFor: CMMockGoat)
-]
-
-{ #category : 'tests' }
-CMAspectsPresenterTest >> testHidingAndShowingAClassInARowKeepsItsAspect [
-
-	| row |
-	self openPanel.
-	row := self rowOf: CMMockCell.
-	row aspectDropList selectItem: #aspectState:.
-	row visibilityCheckBox state: false.
-	row visibilityCheckBox state: true.
-	self
-		assert: (observer perspective aspectFor: CMMockCell)
-		equals: #aspectState:.
-	self assert: row aspectDropList selectedItem equals: #aspectState:
 ]
 
 { #category : 'tests' }

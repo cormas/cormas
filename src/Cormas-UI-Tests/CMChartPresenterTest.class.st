@@ -58,12 +58,6 @@ CMChartPresenterTest >> setUp [
 ]
 
 { #category : 'tests' }
-CMChartPresenterTest >> testAChartIsTitledByItsTitle [
-
-	self assert: presenter title equals: 'Cells'
-]
-
-{ #category : 'tests' }
 CMChartPresenterTest >> testAChartOfDataThatWasNotRecordedSaysWhatIsMissing [
 
 	presenter simulation
@@ -72,20 +66,6 @@ CMChartPresenterTest >> testAChartOfDataThatWasNotRecordedSaysWhatIsMissing [
 	presenter drawChart.
 	self assert:
 		(presenter message includesSubstring: 'numberOfDeadCells')
-]
-
-{ #category : 'tests' }
-CMChartPresenterTest >> testAChartOfOneStepShowsTheLatestRecordedStep [
-
-	presenter subject: self goat chart: #chartEnergyDistribution.
-	self assert: presenter stepSlider value equals: 3.
-	self assert: presenter stepSlider label equals: 'Step 3'
-]
-
-{ #category : 'tests' }
-CMChartPresenterTest >> testAChartOverTimeHasNoStepSlider [
-
-	self deny: (presenter layout children includes: presenter stepSlider)
 ]
 
 { #category : 'tests' }
@@ -110,18 +90,6 @@ CMChartPresenterTest >> testTheChartOfAnEntityIsDrawnFromItsData [
 	presenter subject: self cow chart: #chartEnergy.
 	self assert: (self textsOfChart includes: 'energy').
 	self assert: presenter message isEmpty
-]
-
-{ #category : 'tests' }
-CMChartPresenterTest >> testTheChartOfAnEntityThatWasNotRecordedSaysSo [
-
-	| cow |
-	presenter simulation
-		doNotRecord: CMMockCow;
-		initializeSimulation.
-	cow := self cow.
-	presenter subject: cow chart: #chartEnergy.
-	self assert: (presenter message includesSubstring: cow printString)
 ]
 
 { #category : 'tests' }

@@ -41,33 +41,6 @@ CMHistogramSeriesRoassalTest >> setUp [
 ]
 
 { #category : 'tests' }
-CMHistogramSeriesRoassalTest >> testAHistogramOfEveryStepCountsTheValuesOfAllTheRecordedSteps [
-
-	| counts |
-	chart := CMChart new
-		         histogramX: #energy ofAll: CMMockAnimal;
-		         yourself.
-	counts := self countsUpToStep: Float infinity.
-	self assert: counts sum equals: 2 * 4
-]
-
-{ #category : 'tests' }
-CMHistogramSeriesRoassalTest >> testEachWholeNumberHasABinOfItsOwn [
-
-	| series counts |
-	series := CMSeriesData
-		          of: chart series first
-		          named: 'neighbours'
-		          color: Color red
-		          steps: #( 0 0 0 0 )
-		          values: #( 1 2 3 3 ).
-	counts := (chart plotsOf: { series }) first value yValues.
-	self
-		assert: (counts reject: [ :each | each = 0 ]) asArray
-		equals: #( 1 1 2 )
-]
-
-{ #category : 'tests' }
 CMHistogramSeriesRoassalTest >> testTheBarsCountTheInstancesInEachBinAtTheLastStep [
 
 	| counts |

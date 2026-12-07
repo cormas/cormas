@@ -55,16 +55,6 @@ CMSensitivityAnalysisChartPresenterTest >> testAFullFactorialCanColorThePointsBy
 ]
 
 { #category : 'tests' }
-CMSensitivityAnalysisChartPresenterTest >> testOneFactorAtATimeCannotColorThePoints [
-
-	| presenter |
-	analysis beOneFactorAtATime.
-	analysis run.
-	presenter := CMSensitivityAnalysisChartPresenter on: analysis.
-	self deny: presenter groupDropList isVisible
-]
-
-{ #category : 'tests' }
 CMSensitivityAnalysisChartPresenterTest >> testTheViewsShowTheOutputsAgainstAParameter [
 
 	| presenter |

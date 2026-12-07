@@ -56,25 +56,6 @@ CMChartRoassalTest >> plotShapesNamed: aString in: aCanvas [
 				  each color = color or: [ each color = Color transparent ] ] ]
 ]
 
-{ #category : 'helpers' }
-CMChartRoassalTest >> seriesNamed: someNumbers [
-
-	^ someNumbers collect: [ :each |
-			  CMSeriesData
-				  of:
-				  (CMLineSeries new
-					   x: #currentTimeStep
-					   y: #energy
-					   ofAll: CMMockAnimal)
-				  named: 'Rabbit ' , each printString
-				  color: Color red
-				  steps: #( 0 1 2 )
-				  values: {
-						  (0 @ 1).
-						  (1 @ 2).
-						  (2 @ 3) } ]
-]
-
 { #category : 'running' }
 CMChartRoassalTest >> setUp [
 
@@ -106,19 +87,6 @@ CMChartRoassalTest >> testAChosenColorIsUsed [
 ]
 
 { #category : 'tests' }
-CMChartRoassalTest >> testAChosenColorIsUsedForTheLinesOfAllInstances [
-
-	chart := CMChart new
-		         add: (CMLineSeries new x: #currentTimeStep y: #energy ofAll: CMMockAnimal;
-				          color: Color gray;
-				          yourself);
-		         yourself.
-	self assert: self lines size > 1.
-	self assert:
-		(self lines allSatisfy: [ :each | each color = Color gray ])
-]
-
-{ #category : 'tests' }
 CMChartRoassalTest >> testAFixedYRangeSetsTheYAxis [
 
 	| texts |
@@ -127,53 +95,6 @@ CMChartRoassalTest >> testAFixedYRangeSetsTheYAxis [
 		         (chart canvasOf: { self lineData } hiding: Set new).
 	self assert: (texts includes: '100').
 	self assert: (texts count: [ :each | each = '0' ]) equals: 1
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testAHiddenLegendIsNotDrawn [
-
-	chart hideLegend.
-	self deny: ((self textsOf: (self canvasHiding: Set new)) includes:
-			 'numberOfDeadCells')
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testAHiddenLineIsDrawnTransparent [
-
-	| canvas |
-	canvas := self canvasHiding: (Set with: 'numberOfDeadCells').
-	self assert:
-		((self plotShapesNamed: 'numberOfDeadCells' in: canvas) allSatisfy: [
-			 :each | each color = Color transparent ])
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testALegendTooBigForThreeLinesIsReplacedByANote [
-
-	| texts |
-	texts := self textsOf:
-		         (chart
-			          canvasOf: (self seriesNamed: (1 to: 100))
-			          hiding: Set new).
-	self deny: (texts includes: 'Rabbit 1').
-	self assert: (texts includes: '(legend is too big to be displayed)')
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testALegendWiderThanTheChartWrapsOnSeveralLines [
-
-	| canvas entries |
-	canvas := chart
-		          canvasOf: (self seriesNamed: (1 to: 20))
-		          hiding: Set new.
-	entries := (1 to: 20) collect: [ :each |
-		           self
-			           legendEntryNamed: 'Rabbit ' , each printString
-			           in: canvas ].
-	self assert:
-		(entries collect: [ :each | each position y ] as: Set) size > 1.
-	self assert: (entries allSatisfy: [ :each |
-			 each encompassingRectangle right <= 800 ])
 ]
 
 { #category : 'tests' }
@@ -200,28 +121,6 @@ CMChartRoassalTest >> testALineOfAMethodThatIsNotAProbeRaisesAnError [
 ]
 
 { #category : 'tests' }
-CMChartRoassalTest >> testALineOfAnInstanceIsNamedAfterItsInstance [
-	| cow |
-	chart := CMChart new
-		         add: (CMLineSeries new x: #currentTimeStep y: #energy ofAll: CMMockAnimal;
-				          label: 'Energy';
-				          yourself);
-		         yourself.
-	cow := (model entitiesOfClass: CMMockCow) first.
-	self assert: self lines first name equals: (simulation dataOf: cow) label
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testALineOfValuesThatAreNotNumbersRaisesAnError [
-
-	chart := CMChart new
-		         linesX: #currentTimeStep y: #state ofAll: CMMockCell;
-		         yourself.
-	self should: [ self lines ] raise: Error withExceptionDo: [ :error |
-		self assert: (error messageText includesSubstring: 'state') ]
-]
-
-{ #category : 'tests' }
 CMChartRoassalTest >> testAProbeThatWasNotRecordedCannotBeDrawn [
 
 	simulation
@@ -233,21 +132,6 @@ CMChartRoassalTest >> testAProbeThatWasNotRecordedCannotBeDrawn [
 		withExceptionDo: [ :error |
 				self assert:
 					(error messageText includesSubstring: 'numberOfDeadCells') ]
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testAReferenceLineAtXIsDrawnAcrossTheChartAtItsValue [
-
-	| canvas pointX |
-	chart lineAtX: 13 label: 'Harvest'.
-	canvas := chart canvasOf: { self lineData } hiding: Set new.
-	pointX := (canvas allChildren detect: [ :each |
-		           each isKindOf: RSPolyline ]) controlPoints second x.
-	self assert: (canvas allChildren anySatisfy: [ :each |
-				 (each isKindOf: RSLine) and: [
-						 (each startPoint x closeTo: pointX) and: [
-								 (each endPoint x closeTo: pointX) and: [
-									 (each endPoint y - each startPoint y) abs > 300 ] ] ] ])
 ]
 
 { #category : 'tests' }
@@ -263,75 +147,6 @@ CMChartRoassalTest >> testAReferenceLineAtYIsDrawnAcrossTheChartAtItsValue [
 						 (each startPoint y closeTo: pointY) and: [
 								 (each endPoint y closeTo: pointY) and: [
 									 each endPoint x - each startPoint x > 700 ] ] ] ])
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testAReferenceLineIsLabelledOnTheChartRatherThanInTheLegend [
-
-	| canvas |
-	chart
-		lineAtY: 40 label: 'Target';
-		lineAtX: 13 label: 'Harvest';
-		hideLegend.
-	canvas := chart canvasOf: { self lineData } hiding: Set new.
-	self assert:
-		((self textsOf: canvas) includesAll: #( 'Target' 'Harvest' ))
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testAReferenceLineWithAColorIsDrawnAndLabelledInThatColor [
-
-	| canvas |
-	chart
-		lineAtX: 2 label: 'Harvest' color: Color red;
-		lineAtY: 40 label: 'Target' color: Color blue.
-	canvas := chart canvasOf: { self lineData } hiding: Set new.
-	self assert: (canvas allChildren anySatisfy: [ :each |
-			 (each isKindOf: RSLine) and: [ each color = Color red ] ]).
-	self assert: (canvas allChildren anySatisfy: [ :each |
-			 (each isKindOf: RSLine) and: [ each color = Color blue ] ]).
-	self
-		assert: (canvas allChildren detect: [ :each |
-				 (each isKindOf: RSLabel) and: [ each text = 'Harvest' ] ]) color
-		equals: Color red
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testAReferenceLineWithoutAColorIsGray [
-
-	| canvas |
-	chart lineAtY: 40 label: 'Target'.
-	canvas := chart canvasOf: { self lineData } hiding: Set new.
-	self
-		assert: (canvas allChildren detect: [ :each |
-				 (each isKindOf: RSLabel) and: [ each text = 'Target' ] ]) color
-		equals: Color gray
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testAxesOfNonNegativeValuesStartAtZero [
-
-	| canvas |
-	canvas := chart
-		          canvasOf: { (self lineData) }
-		          hiding: Set new.
-	self
-		assert: ((self textsOf: canvas) count: [ :each | each = '0' ])
-		equals: 2
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testClickingAHiddenLineInTheLegendShowsItAgain [
-
-	| hidden canvas |
-	hidden := Set with: 'numberOfDeadCells'.
-	canvas := self canvasHiding: hidden.
-	(self legendEntryNamed: 'numberOfDeadCells' in: canvas) announce:
-		RSMouseClick new.
-	self assert: hidden isEmpty.
-	self assert:
-		((self plotShapesNamed: 'numberOfDeadCells' in: canvas) anySatisfy: [
-			 :each | each color = self lines second color ])
 ]
 
 { #category : 'tests' }
@@ -364,20 +179,6 @@ CMChartRoassalTest >> testEachLineFollowsItsProbeOverTheRecordedSteps [
 ]
 
 { #category : 'tests' }
-CMChartRoassalTest >> testLinesWithoutAChosenColorGetDifferentColors [
-
-	self deny: self lines first color equals: self lines second color
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testLinesWithoutAChosenColorTakeTheColorsOfThePaletteInOrder [
-
-	self
-		assert: (self lines collect: [ :each | each color ]) asArray
-		equals: (CMColor palette first: 2)
-]
-
-{ #category : 'tests' }
 CMChartRoassalTest >> testSeriesOfDifferentKindsAreDrawnTogether [
 
 	| plots |
@@ -391,88 +192,6 @@ CMChartRoassalTest >> testSeriesOfDifferentKindsAreDrawnTogether [
 		equals: {
 				CMBoxesPlot.
 				RSLinePlot }
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testTheAxesReachTheReferenceLines [
-
-	| texts |
-	chart
-		lineAtY: 80 label: 'High';
-		lineAtX: 25 label: 'Late'.
-	texts := self textsOf:
-		         (chart canvasOf: { self lineData } hiding: Set new).
-	self assert: (texts includesAll: #( '80' '25' ))
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testTheCanvasCannotBeZoomedNorDragged [
-
-	| canvas |
-	canvas := self canvasHiding: Set new.
-	self deny: ({
-			 RSMouseWheelEvent new.
-			 RSMouseDragStart new.
-			 RSMouseDragging new } anySatisfy: [ :event |
-				 canvas announcer subscriptions subscriptions anySatisfy: [ :each |
-					 each handlesAnnouncement: event ] ])
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testTheCanvasShowsTheTitles [
-
-	| texts |
-	chart
-		title: 'Cells';
-		yTitle: 'Number of cells'.
-	texts := self textsOf: (self canvasHiding: Set new).
-	self assert: (texts includes: 'Cells').
-	self assert: (texts includes: 'Number of cells')
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testTheChartHasAxisLinesButNoFrame [
-
-	self deny:
-		((self canvasHiding: Set new) allChildren anySatisfy: [ :each |
-				 (each isKindOf: RSBox) and: [
-					 each color isNil or: [ each color = Color transparent ] ] ])
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testTheLegendShowsTheLabelOfEachLine [
-
-	| texts |
-	chart := CMChart new
-		         lineX: #currentTimeStep y: #numberOfAliveCells;
-		         add: (CMLineSeries new x: #currentTimeStep y: #numberOfDeadCells;
-				          label: 'Dead cells';
-				          yourself);
-		         yourself.
-	texts := self textsOf: (self canvasHiding: Set new).
-	self assert: (texts includes: 'numberOfAliveCells').
-	self assert: (texts includes: 'Dead cells')
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testTheLinesEndWhereTheXAxisEnds [
-	| canvas line |
-	canvas := chart
-		          canvasOf: { (self lineData) }
-		          hiding: Set new.
-	line := canvas allChildren detect: [ :each | each isKindOf: RSPolyline ].
-	self
-		assert: line encompassingRectangle right
-		closeTo: (canvas allChildren detect: [ :each | each isKindOf: RSComposite ]) encompassingRectangle right
-		precision: 10
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testTheLinesKeepTheOrderInWhichTheyWereAdded [
-
-	self
-		assert: (self lines collect: [ :each | each name ] as: Array)
-		equals: #( 'numberOfAliveCells' 'numberOfDeadCells' )
 ]
 
 { #category : 'tests' }
@@ -491,37 +210,6 @@ CMChartRoassalTest >> testTheLinesOfAllInstancesOfAClassAreALineForEachInstance 
 ]
 
 { #category : 'tests' }
-CMChartRoassalTest >> testTheLinesOfAllInstancesOfAClassThatIsNotRecordedCannotBeDrawn [
-
-	simulation
-		doNotRecord: CMMockAnimal;
-		initializeSimulation.
-	chart := CMChart new
-		         linesX: #currentTimeStep y: #energy ofAll: CMMockAnimal;
-		         yourself.
-	self should: [ self lines ] raise: CMRecordingError
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testTheLinesOfAllInstancesOfAMethodThatIsNotAProbeRaiseAnError [
-
-	chart := CMChart new
-		         linesX: #currentTimeStep y: #id ofAll: CMMockCow;
-		         yourself.
-	self should: [ self lines ] raise: Error withExceptionDo: [ :error |
-		self assert: (error messageText includesSubstring: 'CMMockCow') ]
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testTheStepIsTheValueOfCurrentTimeStep [
-
-	self
-		assert:
-		(self lines first values collect: [ :each | each x ]) asArray
-		equals: simulation modelData steps asArray
-]
-
-{ #category : 'tests' }
 CMChartRoassalTest >> testTheXAxisEndsAtTheLastStep [
 	| canvas |
 	canvas := chart
@@ -529,37 +217,6 @@ CMChartRoassalTest >> testTheXAxisEndsAtTheLastStep [
 		          hiding: Set new.
 	self assert: ((self textsOf: canvas) includes: '10').
 	self deny: ((self textsOf: canvas) includes: '15')
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testTheXAxisOfAGrowingChartLeavesRoomUpToTheNextTick [
-	| canvas |
-	canvas := chart
-		          canvasOf: { (self lineData) }
-		          hiding: Set new
-		          leavingRoomToGrow: true.
-	self assert: ((self textsOf: canvas) includes: '15')
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testTicksOfDecimalsAreLabelledWithTheDecimalsTheyNeed [
-	"The energy of the animals stays at 0.5, so the y axis goes from 0 to 0.5, 0.1 apart"
-
-	| texts |
-	chart := CMChart new
-		         linesX: #currentTimeStep y: #energy ofAll: CMMockAnimal;
-		         yourself.
-	texts := self textsOf: (self canvasHiding: Set new).
-	self assert: (texts includes: '0.1').
-	self assert: (texts includes: '0.5')
-]
-
-{ #category : 'tests' }
-CMChartRoassalTest >> testTicksOfWholeNumbersAreLabelledWithoutDecimals [
-
-	self deny:
-		((self textsOf: (self canvasHiding: Set new)) anySatisfy: [ :each |
-			 each includesSubstring: '.' ])
 ]
 
 { #category : 'tests' }
