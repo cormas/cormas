@@ -130,10 +130,7 @@ CMBlAgentElement >> refresh [
 				 ifTrue: [ BlVisibility visible ]
 				 ifFalse: [ BlVisibility hidden ]);
 		extent: side @ side;
-		background: (self
-				 backgroundOfLook: look
-				 in: (agent cormasModel ifNotNil: [ :model | model spaceModel ])
-				 extent: side @ side);
+		background: (self backgroundOfLook: look extent: side @ side);
 		border: (BlBorder
 				 paint: look borderColor
 				 width: look borderThickness * self cellSize);

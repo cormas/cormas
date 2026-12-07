@@ -54,25 +54,27 @@ CMBlImageElementTest >> tearDown [
 { #category : 'tests' }
 CMBlImageElementTest >> testACellShowsItsImage [
 
-	| cell |
+	| parent |
 	self write: Color green named: 'grass'.
-	cell := self cellWithAspect: [ :look | look image: 'grass' ].
-	self
-		assert: (self hexColorIn: (CMBlCellElement for: cell) at: 16 @ 16)
-		equals: '00FF00'
+	self cellWithAspect: [ :look | look image: 'grass' ].
+	parent := BlElement new extent: 64 @ 64.
+	self spaceIn: parent.
+	self assert: (self hexColorIn: parent at: 16 @ 16) equals: '00FF00'
 ]
 
 { #category : 'tests' }
 CMBlImageElementTest >> testElementsShowingTheSameImageShareOneBackground [
 
-	| aspect first second |
+	| aspect space |
 	self write: Color green named: 'grass'.
 	aspect := [ :look | look image: 'grass' ].
 	(model cellAt: 1 at: 1) aspect: aspect.
 	(model cellAt: 1 at: 2) aspect: aspect.
-	first := CMBlCellElement for: (model cellAt: 1 at: 1).
-	second := CMBlCellElement for: (model cellAt: 1 at: 2).
-	self assert: first background identicalTo: second background
+	space := self spaceIn: (BlElement new extent: 64 @ 64).
+	self
+		assert: (space cellElementAt: 16 @ 16 ifNone: [ nil ]) background
+		identicalTo:
+		(space cellElementAt: 48 @ 16 ifNone: [ nil ]) background
 ]
 
 { #category : 'tests' }
@@ -93,14 +95,15 @@ CMBlImageElementTest >> testImagesStaySharpWhenTheViewIsZoomedIn [
 { #category : 'tests' }
 CMBlImageElementTest >> testUpdateChangesFromAColorToAnImage [
 
-	| cell element |
+	| cell parent space |
 	self write: Color green named: 'grass'.
 	cell := self cellWithAspect: [ :look | look color: Color red ].
-	element := CMBlCellElement for: cell.
-	self assert: (self hexColorIn: element at: 16 @ 16) equals: 'FF0000'.
+	parent := BlElement new extent: 64 @ 64.
+	space := self spaceIn: parent.
+	self assert: (self hexColorIn: parent at: 16 @ 16) equals: 'FF0000'.
 	cell aspect: [ :look | look image: 'grass' ].
-	element update.
-	self assert: (self hexColorIn: element at: 16 @ 16) equals: '00FF00'
+	space update.
+	self assert: (self hexColorIn: parent at: 16 @ 16) equals: '00FF00'
 ]
 
 { #category : 'running' }

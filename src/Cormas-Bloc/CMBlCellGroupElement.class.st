@@ -49,7 +49,7 @@ CMBlCellGroupElement >> initialize [
 
 { #category : 'updating' }
 CMBlCellGroupElement >> rebuildCellElements [
-	"Draw my cells in their grid positions, with the first of them at my top-left corner"
+	"Draw my cells in their grid positions, with the first of them at my top-left corner. The cells are refreshed again once they are my children, so that they draw the images of my view"
 
 	| positions corners |
 	self removeChildren: cellElements.
@@ -77,7 +77,8 @@ CMBlCellGroupElement >> rebuildCellElements [
 		extent: (corners
 				 inject: corners first
 				 into: [ :corner :each | corner max: each ]) - gridOrigin;
-		addChildren: cellElements
+		addChildren: cellElements.
+	cellElements do: [ :each | each refresh ]
 ]
 
 { #category : 'updating' }

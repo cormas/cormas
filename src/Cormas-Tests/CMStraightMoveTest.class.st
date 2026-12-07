@@ -63,7 +63,7 @@ CMStraightMoveTest >> assertWalkFrom: startCell to: targetCell [
 CMStraightMoveTest >> cowAtCenterOf: aCell [
 
 	| cow |
-	cow := aCell cormasModel newEntity: CMMockCow.
+	cow := aCell newEntity: CMMockCow.
 	cow moveTo: aCell.
 	cow positionInCell:
 		(aCell spaceModel neighbourhoodConfiguration cellCenterFor: aCell).

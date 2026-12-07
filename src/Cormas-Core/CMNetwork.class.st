@@ -159,7 +159,7 @@ A network does not have to be one chain. Use this message several times to make 
 	chain := OrderedCollection new.
 	aCollectionOfThings overlappingPairsDo: [ :start :end |
 			chain add:
-				(self add: (cormasModel newEntity: aLinkClass from: start to: end)) ].
+				(self add: (self newEntity: aLinkClass from: start to: end)) ].
 	^ chain asArray
 ]
 

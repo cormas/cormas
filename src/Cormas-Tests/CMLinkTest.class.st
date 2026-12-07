@@ -102,7 +102,6 @@ CMLinkTest >> testCreatedLinkIsRegisteredInTheModel [
 		        from: (model cellAt: 1 at: 1)
 		        to: (model cellAt: 1 at: 2).
 
-	self assert: road cormasModel identicalTo: model.
 	self
 		assert: (model entitiesOfClass: CMMockRoad) asArray
 		equals: { road }

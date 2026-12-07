@@ -364,7 +364,7 @@ Example := self nearestCellVerifying: [:aCell | aCell hasWater] constraintOnPath
 
 
 	| collec target minimum d |
-	collec := cormasModel cells select: [:c | condition1 value: c].
+	collec := self spaceModel cells select: [:c | condition1 value: c].
 	collec ifNil: [^nil].
 	target := collec first.
 	minimum := self spaceModel numberOfRows * self spaceModel numberOfColumns.
@@ -433,7 +433,7 @@ Example: self shortestDistanceToCellVerifying: [:c | c landCover = #forest]"
 
 	
 	| collec |
-	collec := cormasModel cells select: [ :c | aCondition value: c ].
+	collec := self spaceModel cells select: [ :c | aCondition value: c ].
 	collec := collec reject: [ :c | self elementaryComponents includes: c ].
 	^ self shortestDistanceToCells: collec constraintOnPath: [  ]
 ]

@@ -794,9 +794,10 @@ TCMLocated >> positionInCell: aPoint [
 
 { #category : 'star moving' }
 TCMLocated >> randomJump [
-"Purpose: moves to a spatial entity randomly picked from the whole grid "
+	"Move to a cell picked at random on the grid of my cell"
 
-	self moveTo: (self selectRandomlyFrom: self cormasModel cells)
+	self assertAliveTo: 'enter a cell'.
+	self moveTo: (self selectRandomlyFrom: cell spaceModel cells)
 ]
 
 { #category : 'star moving' }
@@ -804,10 +805,11 @@ TCMLocated >> randomJumpConstrainedBy: aBlock [
 
 	| destination candidates |
 	cell ifNil: [ ^ nil ].
-	
-	candidates := self cormasModel cells select: [ :aCell | aBlock value: aCell ].
+
+	candidates := cell spaceModel cells select: [ :aCell |
+		              aBlock value: aCell ].
 	candidates isEmpty ifTrue: [ ^ self ].
-	
+
 	destination := self selectRandomlyFrom: candidates.
 	self moveTo: destination
 ]

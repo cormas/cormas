@@ -133,7 +133,7 @@ CMBlCellElement >> refresh [
 		ifTrue: [
 				self
 					background:
-						(self backgroundOfLook: look in: cell spaceModel extent: extent);
+						(self backgroundOfLook: look extent: extent);
 					border: (BlBorder
 							 paint: look borderColor
 							 width: look borderThickness * extent max) ]

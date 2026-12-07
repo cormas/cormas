@@ -309,7 +309,7 @@ Return value: <SpatialEntity | nil>
 Example := self nearestCellVerifying: [:aCell | aCell hasWater] constraintOnPath: [:aCell | aCell isClosed not]"
 	
 	| collec minimum d target |
-	collec := cormasModel cells select: [:c | condition1 value: c].
+	collec := self spaceModel cells select: [:c | condition1 value: c].
 	collec isEmpty ifTrue: [^nil].
 	minimum := self spaceModel numberOfRows * self spaceModel numberOfColumns.
 	collec do: [ : c | 

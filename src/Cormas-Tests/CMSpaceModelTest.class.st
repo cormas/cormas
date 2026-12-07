@@ -1080,9 +1080,9 @@ CMSpaceModelTest >> situation5For8x10HexagonalFlatClosed [
 ]
 
 { #category : 'tests' }
-CMSpaceModelTest >> testAnAgentMovesBetweenTheCellsOfAGridWithoutAModel [
+CMSpaceModelTest >> testACellOfAGridWithoutAModelFindsTheNearestCellVerifyingACondition [
 
-	| grid cow |
+	| grid corner |
 	grid := CMSpaceModel new.
 	grid cellClass: CMMockCell.
 	grid
@@ -1090,13 +1090,59 @@ CMSpaceModelTest >> testAnAgentMovesBetweenTheCellsOfAGridWithoutAModel [
 		numberOfColumns: 3
 		neighbourhood: 4
 		closed: true.
+	corner := grid cellAt: 3 at: 3.
+
+	self
+		assert:
+		((grid cellAt: 1 at: 1) nearestCellVerifying: [ :each |
+			 each = corner ])
+		identicalTo: corner
+]
+
+{ #category : 'tests' }
+CMSpaceModelTest >> testAChainLinksCellsOfAGridWithoutAModel [
+
+	| grid street chain |
+	grid := CMSpaceModel new.
+	grid cellClass: CMMockCell.
+	grid
+		initializeRegularNumberOfRows: 3
+		numberOfColumns: 3
+		neighbourhood: 4
+		closed: true.
+	street := grid newEntity: CMMockStreet.
+	chain := street addChainOf: CMMockRoad through: {
+			         (grid cellAt: 1 at: 1).
+			         (grid cellAt: 1 at: 2) }.
+
+	self assert: chain first from identicalTo: (grid cellAt: 1 at: 1).
+	self assert: street members asArray equals: chain
+]
+
+{ #category : 'tests' }
+CMSpaceModelTest >> testAnAgentMovesBetweenTheCellsOfAGridWithoutAModel [
+
+	| grid cow corner |
+	grid := CMSpaceModel new.
+	grid cellClass: CMMockCell.
+	grid
+		initializeRegularNumberOfRows: 3
+		numberOfColumns: 3
+		neighbourhood: 4
+		closed: true.
+	corner := grid cellAt: 3 at: 3.
 	cow := CMMockCow new.
 	cow moveTo: grid upperLeftCell.
 	cow moveTo: grid upperLeftCell neighbourE.
 
 	self assert: cow cell identicalTo: (grid cellAt: 1 at: 2).
 	self deny: grid upperLeftCell hasOccupants.
-	self assert: (grid cells includes: grid randomCell)
+	self assert: (grid cells includes: grid randomCell).
+
+	cow randomJump.
+	self assert: (grid cells includes: cow cell).
+	cow randomJumpConstrainedBy: [ :each | each = corner ].
+	self assert: cow cell identicalTo: corner
 ]
 
 { #category : 'tests' }

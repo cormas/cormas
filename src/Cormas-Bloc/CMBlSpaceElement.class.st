@@ -128,6 +128,12 @@ CMBlSpaceElement >> cells [
 ]
 
 { #category : 'drawing' }
+CMBlSpaceElement >> cormasImageFolderIfNone: aBlock [
+
+	^ CMBlImageFolder ofModel: cormasModel class
+]
+
+{ #category : 'drawing' }
 CMBlSpaceElement >> cormasImageScale [
 
 	^ imageScale

@@ -64,11 +64,11 @@ CMBlElement class >> for: anObject observedBy: anObserver [
 ]
 
 { #category : 'drawing' }
-CMBlElement >> backgroundOfLook: aLook in: aSpaceModel extent: anExtent [
-	"Answer the color or the image with which a look fills an element of the given extent"
+CMBlElement >> backgroundOfLook: aLook extent: anExtent [
+	"Answer the color or the image with which a look fills an element of the given extent. Outside a view, there are no images, so the color is used"
 
 	aLook hasImage ifFalse: [ ^ aLook color ].
-	^ (CMBlImageFolder ofModel: self entity cormasModel class)
+	^ (self cormasImageFolderIfNone: [ ^ aLook color ])
 		  backgroundOf: aLook image
 		  color: aLook color
 		  extent: anExtent
