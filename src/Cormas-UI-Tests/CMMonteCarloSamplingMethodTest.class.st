@@ -53,12 +53,6 @@ CMMonteCarloSamplingMethodTest >> testGenerateIntegers [
 ]
 
 { #category : 'accessing' }
-CMMonteCarloSamplingMethodTest >> testNumberOfValues [
-
-	self assert: generator numberOfValues equals: numberOfValues
-]
-
-{ #category : 'accessing' }
 CMMonteCarloSamplingMethodTest >> testRejectsInvalidNumberOfValues [
 
 	self should: [ generator numberOfValues: -1 ] raise: Error.

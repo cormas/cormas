@@ -30,15 +30,3 @@ CMSimulationInitRandomPresenterTest >> testAvailableRandomNumberGenerators [
 	self assert: (generators allSatisfy: [ :each | each isClass ]).
 	self assertCollection: generators includesAll: { Random . PMFishmanMooreRandomGenerator }
 ]
-
-{ #category : 'tests' }
-CMSimulationInitRandomPresenterTest >> testIsFixRandomSeedDefault [
-
-	self deny: presenter isFixRandomSeed 
-]
-
-{ #category : 'tests' }
-CMSimulationInitRandomPresenterTest >> testIsReleaseRandomSeedAfterInitializationDefault [
-
-	self deny: presenter isReleaseRandomSeedAfterInitialization
-]

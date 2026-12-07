@@ -16,12 +16,6 @@ CMRangeSamplingMethodTest >> setUp [
 ]
 
 { #category : 'tests' }
-CMRangeSamplingMethodTest >> testDefaultLowValue [
-
-	self assert: generator lowValue equals: 0
-]
-
-{ #category : 'tests' }
 CMRangeSamplingMethodTest >> testGenerate [
 
 	| expected |

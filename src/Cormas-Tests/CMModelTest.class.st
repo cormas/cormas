@@ -121,23 +121,29 @@ CMModelTest >> testCellsBetweenRowAndRowColumnAndColumn [
 		self assert: (cell rowNumber between: 13 and: 15) ]
 ]
 
-{ #category : 'tests-accessing-entities' }
-CMModelTest >> testCentralCell [
-	| m |
-	m := CMMockModel new
-		createGridNumberOfRows: 3
-			numberOfColumns: 3
-			neighbourhood: 4
-			closed: true;
-		yourself.
-	self
-		assert: m centralCell
-		identicalTo: (m selectCellsOfColumn: 2) second
-]
-
 { #category : 'tests' }
 CMModelTest >> testChartsAreTheMethodsMarkedAsCharts [
 	self assert: CMMockModel chartSelectors asArray equals: #( #chartAliveCells #chartCells )
+]
+
+{ #category : 'tests' }
+CMModelTest >> testCornerAndCentralCells [
+	"Each case is a query of the model and the row and column of the cell it answers in a grid of 3 by 3 cells"
+
+	| m |
+	m := CMMockModel new
+		     createGridNumberOfRows: 3
+		     numberOfColumns: 3
+		     neighbourhood: 4
+		     closed: true;
+		     yourself.
+	#( #( #upperLeftCell 1 1 ) #( #upperRightCell 1 3 )
+	   #( #lowerLeftCell 3 1 ) #( #lowerRightCell 3 3 )
+	   #( #centralCell 2 2 ) ) do: [ :case |
+			self
+				assert:
+				(m perform: case first) == (m cellAt: case second at: case third)
+				description: case first ]
 ]
 
 { #category : 'tests' }
@@ -265,34 +271,6 @@ CMModelTest >> testIsCormasModelClass [
 	self assert: CMMockModel isCormasModelClass.
 	self deny: CMMockGoat isCormasModelClass.
 	self deny: CMMockCell isCormasModelClass
-]
-
-{ #category : 'tests-accessing-entities' }
-CMModelTest >> testLowerLeftCell [
-	| m |
-	m := CMMockModel new
-		createGridNumberOfRows: 3
-			numberOfColumns: 3
-			neighbourhood: 4
-			closed: true;
-		yourself.
-	self
-		assert: m lowerLeftCell
-		identicalTo: (m selectCellsOfColumn: 1) third
-]
-
-{ #category : 'tests-accessing-entities' }
-CMModelTest >> testLowerRightCell [
-	| m |
-	m := CMMockModel new
-		createGridNumberOfRows: 3
-			numberOfColumns: 3
-			neighbourhood: 4
-			closed: true;
-		yourself.
-	self
-		assert: m lowerRightCell
-		identicalTo: (m selectCellsOfColumn: 3) third
 ]
 
 { #category : 'tests-accessing-entities' }
@@ -443,32 +421,4 @@ CMModelTest >> testShortestDistanceToCellsVerifying [
 		do: [ :cell | 
 			self assert: (cell shortestDistanceToCellsVerifying: [ :c | c state = #dead | (c state = #alive) ])
 				equals: 1 ]
-]
-
-{ #category : 'tests-accessing-entities' }
-CMModelTest >> testUpperLeftCell [
-	| m |
-	m := CMMockModel new
-		createGridNumberOfRows: 3
-			numberOfColumns: 3
-			neighbourhood: 4
-			closed: true;
-		yourself.
-	self
-		assert: m upperLeftCell
-		identicalTo: (m selectCellsOfColumn: 1) first
-]
-
-{ #category : 'tests-accessing-entities' }
-CMModelTest >> testUpperRightCell [
-	| m |
-	m := CMMockModel new
-		createGridNumberOfRows: 3
-			numberOfColumns: 3
-			neighbourhood: 4
-			closed: true;
-		yourself.
-	self
-		assert: m upperRightCell
-		identicalTo: (m selectCellsOfColumn: 3) first
 ]
