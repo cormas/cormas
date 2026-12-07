@@ -44,8 +44,8 @@ After my death I stay an ordinary object: whoever kept a reference to me can sti
 Class {
 	#name : 'CMEntity',
 	#superclass : 'Object',
-	#traits : 'TCMRandom + TCMMath + TCMAsking',
-	#classTraits : 'TCMRandom classTrait + TCMMath classTrait + TCMAsking classTrait',
+	#traits : 'TCMRandom + TCMMath + TCMAsking + TCMCreating',
+	#classTraits : 'TCMRandom classTrait + TCMMath classTrait + TCMAsking classTrait + TCMCreating classTrait',
 	#instVars : [
 		'id',
 		'context',
@@ -295,9 +295,11 @@ To change what dying means, override die and send super die first.'>
 
 { #category : 'accessing' }
 CMEntity >> id [
-	"Purpose: integer value, assigned at creation, used to identify the instance"
-	
-	^id
+	"The number of the receiver in its model, given when the model registers it"
+
+	^ id ifNil: [
+			  self error:
+				  self printString , ' is not part of a model, so it has no id' ]
 ]
 
 { #category : 'accessing' }
@@ -311,17 +313,7 @@ CMEntity >> initialize [
 
 	super initialize.
 	isDead := false.
-	self initializeEntityId.
 	self initializeInstanceSideParameters
-]
-
-{ #category : 'initialize-release' }
-CMEntity >> initializeEntityId [
-	"Private - Set the receiver's identifier: numbered within its model, or its identity hash for an entity created on its own, outside any model"
-
-	self id: (cormasModel
-			 ifNil: [ self identityHash ]
-			 ifNotNil: [ :model | model newIdFor: self class ])
 ]
 
 { #category : 'initialization' }
@@ -389,6 +381,13 @@ An agent is on the grid while it has a cell, a cell when it belongs to a grid, a
 ]
 
 { #category : 'testing' }
+CMEntity >> isRegistered [
+	"Answer whether a model has registered the receiver and given it its id"
+
+	^ id isNotNil
+]
+
+{ #category : 'testing' }
 CMEntity >> isSituated [
 	
 	^false
@@ -420,14 +419,14 @@ CMEntity >> parameters [
 
 { #category : 'printing' }
 CMEntity >> printOn: aStream [
-	" Private - See superimplementor's comment "
 
 	super printOn: aStream.
-	aStream
-		space;
-		<< $-;
-		<< 'id: ';
-		<< self id asString.
+	self isRegistered ifTrue: [
+			aStream
+				space;
+				<< $-;
+				<< 'id: ';
+				<< id asString ].
 	isDead ifTrue: [ aStream << ' (dead)' ]
 ]
 

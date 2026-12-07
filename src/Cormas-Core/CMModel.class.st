@@ -49,8 +49,8 @@ Every answer is a new `Array` of the entities living at that moment. It does not
 Class {
 	#name : 'CMModel',
 	#superclass : 'Object',
-	#traits : 'TCMRandom + TCMAsking',
-	#classTraits : 'TCMRandom classTrait + TCMAsking classTrait',
+	#traits : 'TCMRandom + TCMAsking + TCMCreating',
+	#classTraits : 'TCMRandom classTrait + TCMAsking classTrait + TCMCreating classTrait',
 	#instVars : [
 		'context',
 		'spaceModel',
@@ -549,27 +549,6 @@ CMModel >> centralCell [
 	^ self spaceModel centralCell
 ]
 
-{ #category : 'instance creation - agents & objects' }
-CMModel >> checkCanLink: anEntity to: anotherEntity [
-	"Signal an error unless a link can connect these two entities. It is the only place where an entity is accepted as the end of a link"
-
-	anEntity == anotherEntity ifTrue: [
-		self error: 'A link must connect two different entities' ].
-	{
-		anEntity.
-		anotherEntity } do: [ :each |
-			each assertAliveTo: 'be linked'.
-			((self entitiesOfClass: each class) identityIncludes: each)
-				ifFalse: [
-						self error:
-							each printString
-							, ' cannot be linked because it is not in this model' ].
-			each isLinkable ifFalse: [
-					self error: each printString
-						,
-						' cannot be linked because only things such as cells, agents and aggregates can be the ends of a link' ] ]
-]
-
 { #category : 'private' }
 CMModel >> choosePositionForAgent: anAgent inCell: aCell [
 	"Answer where anAgent stands in aCell, as a fraction of the cell. A scattered agent keeps away from the edges by 0.15 of a cell, so that an agent drawn at the default size stays inside its cell. The margin does not depend on how the agent is drawn, so that a simulation draws the same random numbers with or without a view"
@@ -1055,86 +1034,6 @@ CMModel >> nameOfPerspective: aSelector [
 	^ ' ' join: words
 ]
 
-{ #category : 'api' }
-CMModel >> newEntity: aClass [
-
-	<api>
-	<argument: #aClass type: #Class description:
-	'The class of the entity to create. Must be a subclass of #CMEntity'>
-	<returnType: #CMEntity description:
-	'A newly created and initialized entity'>
-	<doc: 'Create and answer a new entity of the given class.
-
-This method should be used to create all Cormas entities. In addition to instantiating the object, it performs the necessary initialization, registers the entity in the and gives it access to shared simulation resources.
-
-Do not create entities using `new`. Those entities will not be properly registered which can lead to unexpected behavior.
-
-Use this method only for instances of subclasses of #CMEntity. Regular Pharo objects should be created using `new`.'>
-	<example: 'farmer := self newEntity: Farmer'>
-	<example: 'plot := self newEntity: Plot'>
-	<example: '(1 to: 100) collect: [ :i | self newEntity: Farmer ]'>
-	<seeAlso: #( newEntity:locatedAt: )>
-	| anEntity |
-	anEntity := aClass basicNew
-		            cormasModel: self;
-		            simulationContext: context;
-		            initialize;
-		            yourself.
-
-	self addEntityToCollection: anEntity.
-
-	^ anEntity
-]
-
-{ #category : 'instance creation - agents & objects' }
-CMModel >> newEntity: aLinkClass from: anEntity to: anotherEntity [
-
-	<api>
-	<argument: #aLinkClass type: #Class description:
-	'The class of the link to create. Must be a subclass of #CMLink'>
-	<argument: #anEntity type: #CMEntity description:
-	'The entity at the start of the link'>
-	<argument: #anotherEntity type: #CMEntity description:
-	'The entity at the end of the link'>
-	<returnType: #CMLink description:
-	'A newly created link connecting the two entities'>
-	<doc:
-	'Create and answer a new link of the given class between two entities. This is the only way to create a link.
-
-The ends must be things such as cells, agents or aggregates, and cannot be links. They can be off the grid, but they must be alive, exist in this model and be two different entities. Signal an error otherwise.
-
-The same two entities can be linked several times.'>
-	<example: 'road := self newEntity: Road from: cellA to: cellB'>
-	<example:
-	'self cormasModel newEntity: Trust from: self to: otherFarmer'>
-	<seeAlso: #( newEntity: newEntity:locatedAt: )>
-	self checkCanLink: anEntity to: anotherEntity.
-	^ (self newEntity: aLinkClass)
-		  setFrom: anEntity to: anotherEntity;
-		  yourself
-]
-
-{ #category : 'instance creation - agents & objects' }
-CMModel >> newEntity: aClass locatedAt: aCell [
-
-	<api>
-	<argument: #aClass type: #Class description:
-	'The class of the entity to create. It must be able to move to a cell, as agents do'>
-	<argument: #aCell type: #CMCell description:
-	'The cell on which the new entity is placed'>
-	<returnType: #CMEntity description:
-	'The newly created entity, located on the cell'>
-	<doc:
-	'Create a new instance of the given class, register it in the model, place it on the given cell and answer it.'>
-	<example:
-	'farmer := self newEntity: Farmer locatedAt: self centralCell'>
-	<seeAlso: #( newEntity: )>
-	| entity |
-	entity := self newEntity: aClass.
-	entity moveTo: aCell.
-	^ entity
-]
-
 { #category : 'init-release entities' }
 CMModel >> newIdFor: aClass [
 	"Return the next id for an entity of aClass in this model. Each class is numbered from 1, so that the same init gives the same ids whatever other models exist"
@@ -1338,6 +1237,16 @@ CMModel >> printOn: aStream [
 		<< ')'
 ]
 
+{ #category : 'init-release entities' }
+CMModel >> registerEntity: anEntity [
+	"Add anEntity, just created in my simulation, to its population and give it its id. anEntity may not be initialized yet"
+
+	(self populationOf: anEntity class) add: anEntity.
+	anEntity
+		cormasModel: self;
+		id: (self newIdFor: anEntity class)
+]
+
 { #category : 'initialization' }
 CMModel >> release [
 
@@ -1438,10 +1347,16 @@ CMModel >> simulationContext [
 	^ context
 ]
 
-{ #category : 'as yet unclassified' }
+{ #category : 'accessing' }
 CMModel >> simulationContext: aContext [
+	"Use aContext for the entities of this model, and register the entities born in it"
 
-	context := aContext
+	context ifNotNil: [ context timeStepAnnouncer unsubscribe: self ].
+	context := aContext.
+	context timeStepAnnouncer
+		when: CMEntityBorn
+		do: [ :birth | self registerEntity: birth entity ]
+		for: self
 ]
 
 { #category : 'accessing' }

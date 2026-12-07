@@ -251,12 +251,6 @@ CMModelTest >> testEntitiesAreNumberedFromOneForEachClass [
 ]
 
 { #category : 'tests - ids' }
-CMModelTest >> testEntitiesCreatedWithoutAModelHaveDifferentIds [
-
-	self deny: CMMockCow new id equals: CMMockCow new id
-]
-
-{ #category : 'tests - ids' }
 CMModelTest >> testEntitiesOfTwoModelsAreNumberedSeparately [
 
 	| first second firstIds secondIds |

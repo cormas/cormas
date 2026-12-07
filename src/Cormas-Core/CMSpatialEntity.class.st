@@ -107,12 +107,11 @@ CMSpatialEntity class >> neighbourhood_default [
 CMSpatialEntity class >> new: aSpaceModel [
 
 	| newEntity |
-
 	newEntity := self new
 		             spaceModel: aSpaceModel;
 		             yourself.
 
-	aSpaceModel cormasModel addEntityToCollection: newEntity.
+	aSpaceModel cormasModel registerEntity: newEntity.
 	newEntity initOccupants.
 
 	^ newEntity
