@@ -1,41 +1,58 @@
 "
-I represent anything that lives in a model: an agent, a cell, an aggregate, a link or a network. I am the superclass of them all.
+I represent anything that lives in a simulation: an agent, a cell, an aggregate, a link or a network. I am the superclass of them all.
 
-To use me, create a subclass of one of my subclasses, such as `CMAgent` or `CMCell`, and let the model create its instances.
+To use me, create a subclass of one of my subclasses, such as `CMAgent` or `CMCell`. I do not know the model. The model creates the entities of a simulation and makes them act, and the entities interact directly with each other. I also work without any model, for example in a Playground or a test.
 
 ## Responsibility:
 
-- Know who I am: my id, numbered within my class and never reused during a run.
-- Know whether I am dead, and leave the model at once when I die.
+- Create other entities, such as a calf or a plant, that share my simulation context.
+- Know whether I am dead, and leave my simulation at once when I die.
 - Give turns to the entities I have been given, such as my neighbours.
 
 ## Collaborators:
 
-- `CMModel`: creates me, gives me my id and knows all the living entities.
-- `CMDeadEntityError`: signalled when something tries to kill me again or to put me back into the model after my death.
-- `TCMAsking`: gives me the `ask...` messages. I can only ask a collection, because only the model knows all the entities of a class.
-- `TCMRandom`: gives me random choices drawn from the generator of the simulation.
+- `TCMCreating`: gives me `newEntity:`, `newEntity:locatedAt:` and `newEntity:from:to:`. The model of my simulation, if any, registers what I create.
+- `CMSimulationContext`: the context I share with the other entities of my simulation. It holds the random generator and the current time step.
+- `CMModel`: registers me and gives me my id, numbered within my class and never reused during a run. Outside a model I have no id.
+- `CMDeadEntityError`: signalled when something tries to kill me again or to put me back into the simulation after my death.
+- `TCMAsking`: gives me the `ask...` messages. I can only ask a collection.
+- `TCMRandom`: gives me random choices drawn from the generator of my simulation.
 
 ## Public API and Key Messages
 
-- `CMModel>>newEntity:` creates me.
+- `newEntity:` creates an entity of the given class in my simulation. `new` creates an entity outside any simulation, for Playgrounds and tests.
+- `currentTimeStep` and the `random...` messages give the time and random choices of my simulation.
 - `die` ends my life, and `isDead` tells whether it has ended. To change what dying means, override `die` and send `super die` first.
 - `askAll:toDo:`, `askInOrder:toDo:` and `askOneOf:toDo:` give turns to the entities of a collection.
 
 ```
-Sheep >> step
+Cow >> step
 
-	self move.
+	self eat.
 	energy <= 0 ifTrue: [ ^ self die ].
-	self reproduce
+	energy > self class birthEnergy ifTrue: [ self newEntity: self class ]
 ```
+
+In a Playground, without a model:
+
+```
+| cow calf |
+cow := Cow new.
+calf := cow newEntity: Cow.
+calf moveTo: aCell
+```
+
+Entity code reaches only what it was given:
+
+- **Parameters.** A parameter of a kind of entity is declared on the class side of its class, with a `<parameter...>` pragma, and read with `self class initialEnergy`. A parameter of the whole simulation belongs to the model.
+- **Relations.** The other entities I need are in my attributes, set by the model or by the entity that creates me, such as the farm of a farmer. Spatial neighbours are reached through my cell and its grid. I cannot query the populations of the model.
+- **Statistics.** The model counts what it observes. I can also count something myself and answer it with a `<probe>` method.
 
 ## Internal Representation
 
-- `id`: an Integer.
+- `id`: an Integer given by the model, or nil outside a model.
 - `isDead`: a Boolean.
-- `cormasModel`: the `CMModel` I live in, or nil if I was created on my own.
-- `context`: the simulation context, which holds the random generator and the current time step.
+- `context`: the `CMSimulationContext` of my simulation, created on first use when I was created with `new`.
 
 ### Implementation Points
 
@@ -432,8 +449,8 @@ CMEntity >> printOn: aStream [
 
 { #category : 'accessing' }
 CMEntity >> simulationContext [
+	"The context I share with the entities of my simulation, or a default context of my own when I was created with new. It is internal: entity code uses currentTimeStep and the random messages instead"
 
-	<api>
 	^ context ifNil: [ context := CMDefaultContext new ]
 ]
 

@@ -22,8 +22,8 @@ A thing such as a cell or an agent is connected to another thing by a link, and 
 - `CMModel>>newEntity:` creates me.
 - `add:` and `addAll:` add links and networks. Adding one that I already hold directly changes nothing. Adding a thing, or a network that I am inside of, is an error.
 - `addChainOf:through:` creates a link from each thing to the next one and adds them.
-- `remove:` takes out a direct member, which stays in the model.
-- `die` removes me from the model, and what I hold stays there.
+- `remove:` takes out a direct member, which stays in the simulation.
+- `die` removes me from my simulation, and what I hold stays there.
 - `members` answers what was directly added to me.
 - `links` answers all the links inside me, at any depth.
 - `entities` answers the things at the ends of those links.

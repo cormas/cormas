@@ -5,7 +5,7 @@ To use me, create a subclass of me in your model, as with cells and agents.
 
 ## Responsibility:
 
-- Connect exactly two different things that exist in the model, such as cells, agents or aggregates, and are alive.
+- Connect exactly two different things of my simulation, such as cells, agents or aggregates, that are alive.
 - Know my two ends, and tell the other end from one of them.
 - Tell whether I have a direction. By default I go from my first end to my second one.
 
@@ -22,7 +22,7 @@ To use me, create a subclass of me in your model, as with cells and agents.
 - `otherEndOf:` answers the end that is not the given one.
 - `length` answers the number of cells between my ends, or signals an error if one of them is not on the grid.
 - `isDirected` answers whether I have a direction. Override it to answer false, or an attribute of mine.
-- `die` removes me from the model immediately, and does not affect my ends.
+- `die` removes me from my simulation immediately, and does not affect my ends.
 
 ```
 road := self newEntity: Road from: cellA to: cellB.

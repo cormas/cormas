@@ -5,13 +5,13 @@ To use me, create a subclass of me with its own init, control and probe methods.
 
 ## Responsibility:
 
-- Create the grid and the entities.
-- Know all the living entities, and answer them by class.
-- Give turns to the entities at each step.
+- Create the grid and the entities, and give the entities the other entities they need, such as the farm of a farmer.
+- Know all the living entities, register those that entities create, and answer them by class.
+- Give turns to the entities at each step, and count what I observe, such as the populations before and after a step.
 
 ## Collaborators:
 
-- `CMEntity`: the entities I create. A dead one is in none of my answers.
+- `CMEntity`: the entities of my simulation. They do not know me. A dead one is in none of my answers.
 - `CMSpaceModel`: the grid of cells.
 - `CMSimulation`: initialises me, runs my steps and records my probes.
 - `TCMAsking`: gives me the `ask...` messages. I can ask a class as well as a collection.
@@ -24,6 +24,7 @@ To use me, create a subclass of me with its own init, control and probe methods.
 - `entities`, `cells`, `agents` and `links` answer the living entities of each kind.
 - `askAll:toDo:`, `askInOrder:toDo:` and `askOneOf:toDo:` give turns to entities.
 - Methods with the pragma `<init>` prepare a simulation, those with `<control>` run a step, and those with `<probe>` measure something at each step.
+- Instance-side methods with a `<parameter...>` pragma are the parameters of the whole simulation, such as the number of sheep, and only I use them. The parameters of a kind of entity are on the class side of its class.
 
 ```
 SheepModel >> step

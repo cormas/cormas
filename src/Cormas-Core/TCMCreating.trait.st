@@ -66,11 +66,9 @@ TCMCreating >> newEntity: aClass [
 	'The class of the entity to create. Must be a subclass of #CMEntity'>
 	<returnType: #CMEntity description:
 	'A newly created and initialized entity'>
-	<doc: 'Create and answer a new entity of the given class.
+	<doc: 'Create and answer a new entity of the given class. The new entity shares the simulation context of the receiver. In a simulation, it is also registered in the model and gets its id.
 
-This method should be used to create all Cormas entities, in a model or in an entity. The new entity shares the simulation context of the receiver. In a simulation, it is also registered in the model and gets its id.
-
-Do not create entities using `new` in a model. Those entities will not be registered which can lead to unexpected behavior.
+In model and entity code, create entities with this method. `new` is for Playgrounds and tests: an entity created with `new` belongs to no simulation. It is not in the populations of a model, has no id, and has its own random generator, even when it is created during a simulation.
 
 Use this method only for instances of subclasses of #CMEntity. Regular Pharo objects should be created using `new`.'>
 	<example: 'farmer := self newEntity: Farmer'>
