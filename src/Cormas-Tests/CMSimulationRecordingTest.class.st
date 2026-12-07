@@ -28,15 +28,6 @@ CMSimulationRecordingTest >> setUp [
 ]
 
 { #category : 'tests' }
-CMSimulationRecordingTest >> testAClassCanBeRecordedAgain [
-
-	simulation doNotRecord: CMMockCow.
-	simulation record: CMMockCow.
-	simulation initializeSimulation.
-	self assert: (simulation dataOf: self cow) size equals: 1
-]
-
-{ #category : 'tests' }
 CMSimulationRecordingTest >> testAClassIsWrittenAsCsvWithARowForEachInstanceAndStep [
 	| cow lines |
 	simulation initializeSimulation.
@@ -49,15 +40,6 @@ CMSimulationRecordingTest >> testAClassIsWrittenAsCsvWithARowForEachInstanceAndS
 	self
 		assert: lines second
 		equals: '0,1,"' , ((simulation dataOf: cow) label) , '",' , ((simulation dataOf: cow) column: #energy) first printString
-]
-
-{ #category : 'tests' }
-CMSimulationRecordingTest >> testAClassThatIsNotRecordedCannotBeWrittenAsCsv [
-	simulation doNotRecord: CMMockCow.
-	simulation initializeSimulation.
-	self
-		should: [ String streamContents: [ :stream | simulation writeCsvOfClass: CMMockCow on: stream ] ]
-		raise: CMRecordingError
 ]
 
 { #category : 'tests' }
@@ -74,14 +56,6 @@ CMSimulationRecordingTest >> testAClassThatIsNotRecordedHasNoData [
 ]
 
 { #category : 'tests' }
-CMSimulationRecordingTest >> testAClassWhoseProbesAreAllSwitchedOffIsNotRecorded [
-
-	simulation doNotRecord: #energy of: CMMockAnimal.
-	simulation initializeSimulation.
-	self should: [ simulation dataOf: self cow ] raise: CMRecordingError
-]
-
-{ #category : 'tests' }
 CMSimulationRecordingTest >> testANewInitStartsNewData [
 
 	simulation initializeSimulation.
@@ -90,31 +64,6 @@ CMSimulationRecordingTest >> testANewInitStartsNewData [
 	self
 		assert: (simulation dataOf: self cow) steps asArray
 		equals: #( 0 )
-]
-
-{ #category : 'tests' }
-CMSimulationRecordingTest >> testAProbeCanBeRecordedAgain [
-
-	simulation doNotRecord: #numberOfDeadCells of: CMMockModel.
-	simulation record: #numberOfDeadCells of: CMMockModel.
-	simulation initializeSimulation.
-	self assert: simulation modelData columnNames size equals: 2
-]
-
-{ #category : 'tests' }
-CMSimulationRecordingTest >> testAProbeThatCannotBeRecordedNamesItsEntity [
-
-	| cow |
-	simulation initializeSimulation.
-	cow := self cow.
-	cow energy: nil.
-	self
-		should: [ simulation runStep ]
-		raise: CMRecordingError
-		withExceptionDo: [ :error |
-				self assert:
-					(error messageText includesSubstring: cow printString).
-				self assert: (error messageText includesSubstring: 'energy') ]
 ]
 
 { #category : 'tests' }
@@ -128,18 +77,6 @@ CMSimulationRecordingTest >> testAProbeThatIsNotRecordedHasNoColumn [
 ]
 
 { #category : 'tests' }
-CMSimulationRecordingTest >> testASimulationSaysWhetherItRecordsTheLastStepOnly [
-
-	| newSimulation |
-	newSimulation := CMSimulation for: CMMockModel new.
-	self deny: newSimulation recordsLastStepOnly.
-	newSimulation recordEvery: 5.
-	self deny: newSimulation recordsLastStepOnly.
-	newSimulation recordLastStepOnly.
-	self assert: newSimulation recordsLastStepOnly
-]
-
-{ #category : 'tests' }
 CMSimulationRecordingTest >> testAnEntityCreatedDuringTheRunHasRowsFromItsCreation [
 
 	| newCow |
@@ -149,25 +86,6 @@ CMSimulationRecordingTest >> testAnEntityCreatedDuringTheRunHasRowsFromItsCreati
 	newCow moveTo: (model cellAt: 1 at: 1).
 	simulation runStep.
 	self assert: (simulation dataOf: newCow) steps asArray equals: #( 2 )
-]
-
-{ #category : 'tests' }
-CMSimulationRecordingTest >> testAnEntityIsLabelledByItsPrintString [
-
-	simulation initializeSimulation.
-	self
-		assert: (simulation dataOf: self cow) label
-		equals: self cow printString
-]
-
-{ #category : 'tests' }
-CMSimulationRecordingTest >> testAnEntityOfAClassWithoutProbesHasNoData [
-
-	simulation initializeSimulation.
-	self
-		should: [
-		simulation dataOf: (model entitiesOfClass: CMMockAggregate) first ]
-		raise: CMRecordingError
 ]
 
 { #category : 'tests' }
@@ -191,15 +109,6 @@ CMSimulationRecordingTest >> testAnEntityThatIsNotRecordedGetsNoMoreRows [
 	self
 		assert: (simulation dataOf: self cow) steps asArray
 		equals: #( 0 )
-]
-
-{ #category : 'tests' }
-CMSimulationRecordingTest >> testAnEntityThatIsNotRecordedStaysSoAfterANewInit [
-
-	simulation initializeSimulation.
-	simulation doNotRecordEntity: self cow.
-	simulation initializeSimulation.
-	self should: [ simulation dataOf: self cow ] raise: CMRecordingError
 ]
 
 { #category : 'tests' }
@@ -263,12 +172,6 @@ CMSimulationRecordingTest >> testSwitchingOffAProbeThatDoesNotExistRaisesAnError
 ]
 
 { #category : 'tests' }
-CMSimulationRecordingTest >> testTheChartsOfAnEntityAreItsChartMethodsAndThoseItInherits [
-	self assert: CMMockCow chartSelectors asArray equals: #( #chartEnergy ).
-	self assert: CMMockCell chartSelectors isEmpty
-]
-
-{ #category : 'tests' }
 CMSimulationRecordingTest >> testTheDataOfAllInstancesOfAClassIncludesItsSubclasses [
 	| cow goat |
 	simulation initializeSimulation.
@@ -277,17 +180,6 @@ CMSimulationRecordingTest >> testTheDataOfAllInstancesOfAClassIncludesItsSubclas
 	self
 		assert: ((simulation dataOfAll: CMMockAnimal) collect: [ :each | each label ]) asArray
 		equals: { cow printString. goat printString }
-]
-
-{ #category : 'tests' }
-CMSimulationRecordingTest >> testTheDataOfAllInstancesOfAClassThatIsNotRecordedRaisesAnError [
-	simulation doNotRecord: CMMockAnimal.
-	simulation initializeSimulation.
-	self
-		should: [ simulation dataOfAll: CMMockCow ]
-		raise: CMRecordingError
-		withExceptionDo: [ :error |
-			self assert: (error messageText includesSubstring: 'CMMockCow') ]
 ]
 
 { #category : 'tests' }

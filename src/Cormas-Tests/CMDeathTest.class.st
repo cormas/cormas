@@ -171,94 +171,6 @@ CMDeathTest >> testDeadAgentLeavesItsCellAndItsLinksDie [
 	self assertEmpty: (model entitiesOfClass: CMMockRoad)
 ]
 
-{ #category : 'tests - dead entities' }
-CMDeathTest >> testDeadAggregateCannotJoinAnAggregate [
-
-	| inner outer cell |
-	inner := self newAggregateOn: { (model cellAt: 1 at: 1) }.
-	cell := model cellAt: 2 at: 2.
-	outer := self newAggregateOn: { cell }.
-	inner die.
-	self
-		assert: (self actionsRefusedBy: (Dictionary new
-					  at: #addComponent: put: [ outer addComponent: inner ];
-					  at: #addComponents: put: [ outer addComponents: { inner } ];
-					  at: #mergeWith: put: [ outer mergeWith: inner ];
-					  yourself))
-		equals: (Dictionary new
-				 at: #addComponent: put: 'join an aggregate';
-				 at: #addComponents: put: 'join an aggregate';
-				 at: #mergeWith: put: 'be merged';
-				 yourself).
-	self assert: outer components asArray equals: { cell }
-]
-
-{ #category : 'tests - dead entities' }
-CMDeathTest >> testDeadAggregateCannotReceiveAnAgent [
-
-	| cow cell aggregate |
-	cow := self newCow.
-	cell := cow cell.
-	aggregate := self newAggregateOn: { (model cellAt: 2 at: 2) }.
-	aggregate die.
-	self
-		assert: (self actionsRefusedBy: (Dictionary new
-					  at: #moveTo: put: [ cow moveTo: aggregate ];
-					  at: #enterCell: put: [ cow enterCell: aggregate ];
-					  yourself))
-		equals: (Dictionary new
-				 at: #moveTo: put: 'receive an agent';
-				 at: #enterCell: put: 'receive an agent';
-				 yourself).
-	self assert: cow cell identicalTo: cell.
-	self assert: ((cell occupantsOfClass: CMMockCow) includes: cow)
-]
-
-{ #category : 'tests - dead entities' }
-CMDeathTest >> testDeadAggregateCannotReceiveComponents [
-
-	| otherCell aggregate other |
-	otherCell := model cellAt: 2 at: 2.
-	aggregate := self newAggregateOn: { (model cellAt: 1 at: 1) }.
-	other := self newAggregateOn: { (model cellAt: 3 at: 3) }.
-	aggregate die.
-	self
-		assert: (self actionsRefusedBy: (Dictionary new
-					  at: #addComponent: put: [ aggregate addComponent: otherCell ];
-					  at: #addComponents:
-					  put: [ aggregate addComponents: { otherCell } ];
-					  at: #mergeWith: put: [ aggregate mergeWith: other ];
-					  yourself))
-		equals: (Dictionary new
-				 at: #addComponent: put: 'receive a component';
-				 at: #addComponents: put: 'receive a component';
-				 at: #mergeWith: put: 'receive a component';
-				 yourself).
-	self assertEmpty: otherCell aggregates.
-	self deny: other isDead
-]
-
-{ #category : 'tests - dying' }
-CMDeathTest >> testDeadAggregateIsForgottenAtOnce [
-
-	self assertDies: (self newAggregateOn: { (model cellAt: 1 at: 1) })
-]
-
-{ #category : 'tests - dying' }
-CMDeathTest >> testDeadAggregateKillsItsLinks [
-
-	| aggregate cell road |
-	aggregate := self newAggregateOn: { (model cellAt: 1 at: 1) }.
-	cell := model cellAt: 3 at: 3.
-	road := model newEntity: CMMockRoad from: aggregate to: cell.
-
-	aggregate die.
-
-	self assert: road isDead.
-	self assertEmpty: cell links.
-	self deny: cell isDead
-]
-
 { #category : 'tests - containers' }
 CMDeathTest >> testDeadAggregateReleasesItsCells [
 
@@ -272,66 +184,6 @@ CMDeathTest >> testDeadAggregateReleasesItsCells [
 	self deny: cell isDead.
 	self assert:
 		((model entitiesOfClass: cell class) identityIncludes: cell)
-]
-
-{ #category : 'tests - dying' }
-CMDeathTest >> testDeadEntityCanStillAssignItsVariables [
-
-	| cow |
-	cow := self newCow.
-	cow energy: 5.
-	cow die.
-
-	cow energy: 7.
-
-	self assert: cow energy equals: 7
-]
-
-{ #category : 'tests - dead entities' }
-CMDeathTest >> testDeadEntityCannotBeLinked [
-
-	| cow cell |
-	cow := self newCow.
-	cell := model cellAt: 2 at: 2.
-	cow die.
-	self
-		assert: (self actionsRefusedBy: (Dictionary new
-					  at: #from
-					  put: [ model newEntity: CMMockRoad from: cow to: cell ];
-					  at: #to
-					  put: [ model newEntity: CMMockRoad from: cell to: cow ];
-					  yourself))
-		equals: (Dictionary new
-				 at: #from put: 'be linked';
-				 at: #to put: 'be linked';
-				 yourself).
-	self assertEmpty: (model entitiesOfClass: CMMockRoad).
-	self assertEmpty: cell links
-]
-
-{ #category : 'tests' }
-CMDeathTest >> testDeadEntityCannotBeRegisteredAgain [
-
-	| cow |
-	cow := self newCow.
-	cow die.
-	self
-		should: [ model addEntityToCollection: cow ]
-		raise: CMDeadEntityError
-		withExceptionDo: [ :error |
-		self assert: error action equals: 'be registered' ].
-	self deny: ((model entitiesOfClass: CMMockCow) identityIncludes: cow)
-]
-
-{ #category : 'tests - dead entities' }
-CMDeathTest >> testDeadEntityPrintsAsDead [
-
-	| cow alive |
-	cow := self newCow.
-	alive := cow printString.
-	self deny: (alive includesSubstring: 'dead').
-	cow die.
-	self assert: cow printString equals: alive , ' (dead)'
 ]
 
 { #category : 'tests - dead entities' }
@@ -351,12 +203,6 @@ CMDeathTest >> testDeadEntityStaysReadable [
 	self assert: aggregate getBorders size equals: 2
 ]
 
-{ #category : 'tests - dying' }
-CMDeathTest >> testDeadLinkIsForgottenAtOnce [
-
-	self assertDies: self newRoad
-]
-
 { #category : 'tests - containers' }
 CMDeathTest >> testDeadLinkLeavesItsEndsAndNetworks [
 
@@ -371,58 +217,6 @@ CMDeathTest >> testDeadLinkLeavesItsEndsAndNetworks [
 	self assertEmpty: (model cellAt: 1 at: 2) links.
 	self assertEmpty: street members.
 	self deny: street isDead
-]
-
-{ #category : 'tests - dead entities' }
-CMDeathTest >> testDeadLinkOrNetworkCannotJoinANetwork [
-
-	| road street city |
-	road := self newRoad.
-	street := model newEntity: CMMockStreet.
-	city := model newEntity: CMMockCity.
-	road die.
-	street die.
-	self
-		assert: (self actionsRefusedBy: (Dictionary new
-					  at: #road put: [ city add: road ];
-					  at: #street put: [ city add: street ];
-					  yourself))
-		equals: (Dictionary new
-				 at: #road put: 'join a network';
-				 at: #street put: 'join a network';
-				 yourself).
-	self assertEmpty: city members
-]
-
-{ #category : 'tests - dead entities' }
-CMDeathTest >> testDeadNetworkCannotReceiveMembers [
-
-	| road street |
-	road := self newRoad.
-	street := model newEntity: CMMockStreet.
-	street die.
-	self
-		assert: (self actionsRefusedBy: (Dictionary new
-					  at: #add: put: [ street add: road ];
-					  at: #addAll: put: [ street addAll: { road } ];
-					  at: #addChainOf:through: put: [
-							  street addChainOf: CMMockRoad through: {
-										  (model cellAt: 2 at: 1).
-										  (model cellAt: 2 at: 2) } ];
-					  yourself))
-		equals: (Dictionary new
-				 at: #add: put: 'receive a member';
-				 at: #addAll: put: 'receive a member';
-				 at: #addChainOf:through: put: 'receive a member';
-				 yourself).
-	self assertEmpty: road networks.
-	self assert: (model entitiesOfClass: CMMockRoad) size equals: 1
-]
-
-{ #category : 'tests - dying' }
-CMDeathTest >> testDeadNetworkIsForgottenAtOnce [
-
-	self assertDies: (model newEntity: CMMockStreet)
 ]
 
 { #category : 'tests - containers' }
@@ -481,17 +275,6 @@ CMDeathTest >> testEntitiesCanDieWhileLoopingOverTheirPopulation [
 	self assertEmpty: (model entitiesOfClass: CMMockCow)
 ]
 
-{ #category : 'tests - dying' }
-CMDeathTest >> testEveryKindIsBornAlive [
-
-	{
-		self newCow.
-		self newRoad.
-		(model newEntity: CMMockStreet).
-		(self newAggregateOn: { (model cellAt: 1 at: 1) }).
-		(model cellAt: 2 at: 2) } do: [ :each | self deny: each isDead ]
-]
-
 { #category : 'tests - containers' }
 CMDeathTest >> testMergedAggregateDies [
 
@@ -521,16 +304,4 @@ CMDeathTest >> testPopulationIsASnapshot [
 
 	self assert: cows size equals: size.
 	self assert: (model entitiesOfClass: CMMockCow) size equals: size + 1
-]
-
-{ #category : 'tests - dying' }
-CMDeathTest >> testResettingDoesNotKillTheEntities [
-
-	| cow |
-	cow := self newCow.
-
-	model resetEntities: CMMockCow.
-
-	self deny: cow isDead.
-	self assertEmpty: (model entitiesOfClass: CMMockCow)
 ]

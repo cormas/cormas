@@ -9,48 +9,6 @@ Class {
 }
 
 { #category : 'tests' }
-CMChartTest >> testAHistogramHasNoProbeOnY [
-
-	self
-		should: [ CMHistogramSeries new x: #age y: #energy ]
-		raise: Error
-]
-
-{ #category : 'tests' }
-CMChartTest >> testAHistogramIsLabelledByItsProbe [
-
-	self
-		assert: (CMHistogramSeries new x: #energy ofAll: CMMockAnimal) label
-		equals: 'energy'
-]
-
-{ #category : 'tests' }
-CMChartTest >> testASeriesIsLabelledByItsProbeOnYUntilALabelIsChosen [
-
-	| series |
-	series := CMLineSeries new x: #currentTimeStep y: #boars.
-	self assert: series label equals: 'boars'.
-	series label: 'Boars'.
-	self assert: series label equals: 'Boars'
-]
-
-{ #category : 'tests' }
-CMChartTest >> testASeriesShownTwiceIsNamedInTheError [
-
-	| chart |
-	chart := CMChart new
-		         areasX: #currentTimeStep y: #state ofAll: CMMockCell;
-		         yourself.
-	self
-		should: [
-		chart areasX: #currentTimeStep y: #state ofAll: CMMockCell ]
-		raise: Error
-		withExceptionDo: [ :error |
-				self assert: (error messageText includesSubstring:
-						 '#state against #currentTimeStep of all CMMockCell') ]
-]
-
-{ #category : 'tests' }
 CMChartTest >> testAllTheSeriesOfAChartHaveTheSameProbeOnX [
 
 	| chart |

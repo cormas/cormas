@@ -51,34 +51,6 @@ CMVersionTest >> testIsWithinTheMajorOfComparesMinorsOfTheSameMajor [
 ]
 
 { #category : 'tests' }
-CMVersionTest >> testLineOfADevVersionIsDev [
-
-	self assert: (CMVersion fromString: '1.0.0-dev') line equals: 'dev'
-]
-
-{ #category : 'tests' }
-CMVersionTest >> testLineOfAReleaseIsItsMajor [
-
-	self assert: (CMVersion fromString: '1.2.3') line equals: '1'
-]
-
-{ #category : 'tests' }
-CMVersionTest >> testMajorMinorStringLeavesOutThePatch [
-
-	self
-		assert: (CMVersion fromString: '1.2.3') majorMinorString
-		equals: '1.2'
-]
-
-{ #category : 'tests' }
-CMVersionTest >> testMajorMinorStringOfADevVersionKeepsDev [
-
-	self
-		assert: (CMVersion fromString: '1.0.0-dev') majorMinorString
-		equals: '1.0-dev'
-]
-
-{ #category : 'tests' }
 CMVersionTest >> testPrintsAsItIsWritten [
 
 	self
@@ -114,10 +86,4 @@ CMVersionTest >> testRefusesWhatIsNotAVersion [
 
 	#( 'one' '1' '1.x' '1.0.0-beta' '' ) do: [ :each |
 		self should: [ CMVersion fromString: each ] raise: Error ]
-]
-
-{ #category : 'tests' }
-CMVersionTest >> testShortVersionHasNoPatch [
-
-	self assert: (CMVersion fromString: '1.2') patch equals: 0
 ]

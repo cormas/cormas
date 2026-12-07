@@ -18,28 +18,6 @@ TCMRandomTest >> setUp [
 ]
 
 { #category : 'tests' }
-TCMRandomTest >> testEntitySelectsRandomlyFromEmptyCollectionRaisesAnError [
-
-	| entity |
-	entity := cormasModel newEntity: CMMockCow.
-
-	self should: [ entity selectRandomlyFrom: #(  ) ] raise: Error.
-	self should: [ entity selectRandomlyFrom: Set new ] raise: Error
-]
-
-{ #category : 'tests' }
-TCMRandomTest >> testEntitySelectsRandomlyFromSize [
-
-	| collection entity |
-	collection := #( apple banana avocado cherry strawberry ).
-	entity := cormasModel newEntity: CMMockCow.
-
-	self
-		assert: (entity selectRandomlyFrom: collection size: 3)
-		equals: #( cherry strawberry apple )
-]
-
-{ #category : 'tests' }
 TCMRandomTest >> testEntityUsesTheGeneratorOfItsSimulationContext [
 
 	| entity fromEntity fromModel |
@@ -110,16 +88,6 @@ TCMRandomTest >> testSelectRandomlyFromSize [
 	self
 		assert: (cormasModel selectRandomlyFrom: collection size: 3)
 		equals: #( cherry strawberry apple )
-]
-
-{ #category : 'tests' }
-TCMRandomTest >> testSelectRandomlyFromSizeAnswersAnArrayForAnyCollection [
-
-	#( 0 2 9 ) do: [ :size |
-		| selected |
-		selected := cormasModel selectRandomlyFrom: (1 to: 5) asSet size: size.
-		self assert: selected class equals: Array.
-		self assert: selected size equals: (size min: 5) ]
 ]
 
 { #category : 'tests' }

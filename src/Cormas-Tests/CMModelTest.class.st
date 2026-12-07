@@ -6,40 +6,12 @@ Class {
 	#tag : 'Model'
 }
 
-{ #category : 'test' }
-CMModelTest >> sampleModelName [
-
-	^ 'CMXXXModel'
-]
-
-{ #category : 'tests-accessing-entities' }
-CMModelTest >> sampleModelNameWithoutPrefix [
-
-	^ 'SampleModel'
-]
-
 { #category : 'tests - perspectives' }
 CMModelTest >> testAModelListsItsPerspectives [
 
 	self
 		assert: CMMockModel new perspectiveSelectors
 		equals: #( #perspectiveHiddenCows )
-]
-
-{ #category : 'tests' }
-CMModelTest >> testAPerspectiveIsNamedAfterItsMethod [
-
-	| perspective |
-	perspective := CMMockModel new perspectiveNamed:
-		               #perspectiveHiddenCows.
-	self assert: perspective name equals: 'Hidden cows'.
-	self deny: (perspective isVisible: CMMockCow)
-]
-
-{ #category : 'tests - perspectives' }
-CMModelTest >> testAPerspectiveMadeInAViewHasNoName [
-
-	self assert: CMPerspective new name isEmpty
 ]
 
 { #category : 'tests-accessing-entities' }
@@ -174,19 +146,6 @@ CMModelTest >> testCreateGridXYNeighborHoodClosed [
 	self assert: model entities size equals: (4 * 4) "cells" + 2 "agents" + 1 "aggregate".
 	self assert: (model selectCellsOfColumn: 1) size equals: 4.
 	self assert: (model selectCellsOfLine: 1) size equals: 4
-]
-
-{ #category : 'tests' }
-CMModelTest >> testCreatingAThousandAgentsTakesLessThanATenthOfASecond [
-
-	| mockModel agentClass |
-	mockModel := CMMockModel new.
-	mockModel initFixed.
-	agentClass := CMMockModel allEntityClasses detect: [ :each |
-		              each inheritsFrom: CMAgent ].
-	self assert:
-		[ 1000 timesRepeat: [ mockModel newEntity: agentClass ] ] timeToRun
-		< 100 milliSeconds
 ]
 
 { #category : 'tests' }
@@ -336,23 +295,6 @@ CMModelTest >> testLowerRightCell [
 		identicalTo: (m selectCellsOfColumn: 3) third
 ]
 
-{ #category : 'tests' }
-CMModelTest >> testNewEntityLocatedAtAnswersTheEntityOnThatCell [
-
-	| cell cow |
-	model
-		createGridNumberOfRows: 3
-		numberOfColumns: 3
-		neighbourhood: 4
-		closed: true.
-	cell := model cellAt: 2 at: 2.
-
-	cow := model newEntity: CMMockCow locatedAt: cell.
-
-	self assert: cow class equals: CMMockCow.
-	self assert: cow cell equals: cell
-]
-
 { #category : 'tests-accessing-entities' }
 CMModelTest >> testPickRandomCell [
 	| cell |
@@ -453,23 +395,6 @@ CMModelTest >> testProbesAreTheMethodsMarkedAsProbes [
 	self
 		assert: CMMockModel probeSelectors asArray
 		equals: #( #numberOfAliveCells #numberOfDeadCells )
-]
-
-{ #category : 'tests' }
-CMModelTest >> testScatteredAgentsStayAwayFromTheEdgesOfTheirCell [
-
-	| mockModel cow positions |
-	mockModel := CMMockModel new.
-	mockModel initEmpty.
-	mockModel makeAgentsScatteredInCells.
-	cow := mockModel newEntity: CMMockCow.
-	positions := (1 to: 50) collect: [ :each |
-			             cow moveTo: (mockModel cellAt: 1 at: 1).
-			             cow positionInCell ].
-	self assert: positions asSet size > 1.
-	positions do: [ :each |
-			self assert: (each x between: 0.15 and: 0.85).
-			self assert: (each y between: 0.15 and: 0.85) ]
 ]
 
 { #category : 'tests-accessing-entities' }

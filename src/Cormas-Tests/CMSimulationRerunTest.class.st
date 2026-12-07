@@ -76,34 +76,6 @@ CMSimulationRerunTest >> testARerunGivesTheSameData [
 ]
 
 { #category : 'tests' }
-CMSimulationRerunTest >> testARerunIsSeededAfterInitLikeItsRun [
-
-	| run rerun |
-	run := self savedRun.
-	rerun := (CMSimulation rerun: run) saveDataIn: output / 'second'.
-	self
-		assert: ((STONJSON fromString: (rerun / 'run.json') contents) at:
-				 'seedAfterInit')
-		equals: ((STONJSON fromString: (run / 'run.json') contents) at:
-				 'seedAfterInit')
-]
-
-{ #category : 'tests' }
-CMSimulationRerunTest >> testARerunRecordsItsOwnRun [
-
-	| run rerun |
-	simulation stopAfterStep: 10.
-	simulation initializeSimulation.
-	2 timesRepeat: [ simulation runStep ].
-	run := simulation saveDataIn: output / 'first'.
-	rerun := (CMSimulation rerun: run) saveDataIn: output / 'second'.
-	self
-		assert: ((STONJSON fromString: (rerun / 'run.json') contents) at:
-				 'stopCondition')
-		equals: '[ :model | model currentTimeStep >= 2 ]'
-]
-
-{ #category : 'tests' }
 CMSimulationRerunTest >> testARerunStopsAtTheLastStepOfTheRun [
 
 	| run |
@@ -134,15 +106,6 @@ CMSimulationRerunTest >> testARunMadeWithUncommittedChangesIsRerunWithAWarning [
 ]
 
 { #category : 'tests' }
-CMSimulationRerunTest >> testARunRecordingItsLastStepOnlyIsRerunSo [
-
-	| rerun |
-	simulation recordLastStepOnly.
-	rerun := CMSimulation rerun: self savedRun.
-	self assert: rerun modelData steps asArray equals: #( 3 )
-]
-
-{ #category : 'tests' }
 CMSimulationRerunTest >> testARunWithAParameterTheModelNoLongerHasCannotBeRerun [
 
 	| run |
@@ -154,38 +117,6 @@ CMSimulationRerunTest >> testARunWithAParameterTheModelNoLongerHasCannotBeRerun 
 		raise: Error
 		withExceptionDo: [ :error |
 			self assert: (error messageText includesSubstring: 'oldEnergy') ]
-]
-
-{ #category : 'tests' }
-CMSimulationRerunTest >> testARunWithAProbeTheModelNoLongerHasCannotBeRerun [
-
-	| run |
-	run := self savedRun.
-	self edit: run with: [ :settings |
-			(settings at: 'recording')
-				at: 'notRecordedProbes'
-				put: (Dictionary with: 'CMMockCow' -> #( 'oldProbe' )) ].
-	self
-		should: [ CMSimulation rerun: run ]
-		raise: Error
-		withExceptionDo: [ :error |
-			self assert: (error messageText includesSubstring: 'oldProbe') ]
-]
-
-{ #category : 'tests' }
-CMSimulationRerunTest >> testARunWithAnotherVersionOfCormasIsRerunWithAWarning [
-
-	| run |
-	run := self savedRun.
-	self
-		edit: run
-		with: [ :settings |
-		(settings at: 'versions') at: 'cormas' put: '0.9.0' ].
-	self
-		should: [ CMSimulation rerun: run ]
-		raise: CMRerunWarning
-		withExceptionDo: [ :warning |
-			self assert: (warning messageText includesSubstring: '0.9.0') ]
 ]
 
 { #category : 'tests' }

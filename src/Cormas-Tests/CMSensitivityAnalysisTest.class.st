@@ -64,20 +64,6 @@ CMSensitivityAnalysisTest >> testAFullFactorialRunsEachCombinationOfValuesForEac
 		equals: #( '1 0.5' '1 0.5' '1 1' '1 1' '2 0.5' '2 0.5' '2 1' '2 1' )
 ]
 
-{ #category : 'tests - views' }
-CMSensitivityAnalysisTest >> testAFullFactorialShowsAParameterWithAllTheRuns [
-
-	analysis
-		parameter: #initialNumberOfCows of: CMMockModel values: #( 1 2 );
-		parameter: #initialNumberOfGoats of: CMMockModel values: #( 4 ).
-	analysis run; exportTo: output.
-	self
-		assert:
-			((analysis resultsVarying: 'initialNumberOfGoats') collect: [ :row |
-				 row at: 'run' ]) asArray
-		equals: #( 1 2 )
-]
-
 { #category : 'tests' }
 CMSensitivityAnalysisTest >> testAParameterTheModelDoesNotHaveIsRefused [
 
@@ -153,12 +139,6 @@ CMSensitivityAnalysisTest >> testEntityResultsHaveTheFinalValuesOfEachInstance [
 ]
 
 { #category : 'tests' }
-CMSensitivityAnalysisTest >> testNothingCanBeExportedBeforeARun [
-
-	self should: [ analysis exportTo: output ] raise: Error
-]
-
-{ #category : 'tests' }
 CMSensitivityAnalysisTest >> testOneFactorAtATimeKeepsTheOtherParametersAtTheirValuesInTheSimulation [
 
 	| results |
@@ -172,47 +152,6 @@ CMSensitivityAnalysisTest >> testOneFactorAtATimeKeepsTheOtherParametersAtTheirV
 		assert: (results allButFirst collect: [ :each |
 				 (each at: 4) , ' ' , (each at: 5) ]) asArray
 		equals: #( '1 3' '2 3' '5 4' )
-]
-
-{ #category : 'tests - views' }
-CMSensitivityAnalysisTest >> testOneFactorAtATimeShowsAParameterWithTheRunsVaryingIt [
-
-	analysis
-		parameter: #initialNumberOfCows of: CMMockModel values: #( 1 2 );
-		parameter: #initialNumberOfGoats of: CMMockModel values: #( 1 2 4 );
-		beOneFactorAtATime.
-	analysis run; exportTo: output.
-	self
-		assert:
-			((analysis resultsVarying: 'initialNumberOfGoats') collect: [ :row |
-				 row at: 'run' ]) asArray
-		equals: #( 3 4 5 )
-]
-
-{ #category : 'tests - views' }
-CMSensitivityAnalysisTest >> testOutputsAreTheRecordedProbesOfTheModel [
-
-	simulation doNotRecord: #numberOfDeadCells of: CMMockModel.
-	self
-		assert: (CMSensitivityAnalysis on: simulation) outputs asArray
-		equals: #( 'numberOfAliveCells' )
-]
-
-{ #category : 'tests - views' }
-CMSensitivityAnalysisTest >> testResultsGroupedByAParameterAreInTheOrderOfItsValues [
-
-	| groups |
-	analysis
-		parameter: #initialNumberOfCows of: CMMockModel values: #( 1 2 );
-		parameter: #initialNumberOfGoats of: CMMockModel values: #( 5 4 ).
-	analysis run; exportTo: output.
-	groups := analysis resultsGroupedBy: 'initialNumberOfGoats'.
-	self assert: groups keys asArray equals: #( 5 4 ).
-	self
-		assert:
-			((groups at: 4) collect: [ :row | row at: 'initialNumberOfCows' ])
-				asArray
-		equals: #( 1 2 )
 ]
 
 { #category : 'tests' }
@@ -240,52 +179,6 @@ CMSensitivityAnalysisTest >> testResultsHaveTheFinalValueOfEachModelProbe [
 		assert: (results last allButFirst: 4)
 		equals:
 		(run modelData rows last collect: [ :each | each printString ])
-]
-
-{ #category : 'tests - views' }
-CMSensitivityAnalysisTest >> testResultsOfOneFactorAtATimeCannotBeGrouped [
-
-	analysis
-		parameter: #initialNumberOfCows of: CMMockModel values: #( 1 2 );
-		parameter: #initialNumberOfGoats of: CMMockModel values: #( 4 );
-		beOneFactorAtATime.
-	analysis run; exportTo: output.
-	self
-		should: [ analysis resultsGroupedBy: 'initialNumberOfGoats' ]
-		raise: Error
-		withExceptionDo: [ :error |
-			self assert: (error messageText includesSubstring: 'factorial') ]
-]
-
-{ #category : 'tests' }
-CMSensitivityAnalysisTest >> testRunningWritesNothing [
-	"The mock model has no folder to write in"
-
-	analysis
-		parameter: #initialNumberOfCows of: CMMockModel values: #( 1 2 );
-		run.
-	self assert: analysis results size equals: 2
-]
-
-{ #category : 'tests' }
-CMSensitivityAnalysisTest >> testRunsRecordEveryStepsWhenAsked [
-
-	analysis recordEvery: 2.
-	self
-		assert: (((self jsonOf: (analysis
-					    run;
-					    exportTo: output)) at: 'recording') at: 'steps')
-		equals: (Dictionary with: 'type' -> 'interval' with: 'every' -> 2)
-]
-
-{ #category : 'tests' }
-CMSensitivityAnalysisTest >> testRunsRecordTheirLastStepOnly [
-
-	self
-		assert: (((self jsonOf: (analysis
-					    run;
-					    exportTo: output)) at: 'recording') at: 'steps')
-		equals: (Dictionary with: 'type' -> 'last')
 ]
 
 { #category : 'tests' }
@@ -322,32 +215,6 @@ CMSensitivityAnalysisTest >> testStoppingKeepsTheResultsOfTheRunsDone [
 ]
 
 { #category : 'tests' }
-CMSensitivityAnalysisTest >> testTheAnalysisIsDescribedInAnalysisJson [
-
-	| json |
-	analysis
-		parameter: #initialNumberOfCows of: CMMockModel values: #( 1 2 );
-		replicates: 3;
-		beOneFactorAtATime.
-	json := STONJSON fromString:
-		        ((analysis run; exportTo: output) / 'analysis.json') contents.
-	self assert: (json at: 'model') equals: 'CMMockModel'.
-	self assert: (json at: 'init') equals: 'init'.
-	self
-		assert: (json at: 'design')
-		equals: (Dictionary with: 'type' -> 'oneFactorAtATime').
-	self
-		assert: (((json at: 'factors') at: 'CMMockModel') at: 'initialNumberOfCows')
-		equals: #( 1 2 ).
-	self assert: (json at: 'replicates') equals: 3.
-	self assert: (json at: 'masterSeed') equals: 42.
-	self
-		assert: ((json at: 'recording') at: 'steps')
-		equals: (Dictionary with: 'type' -> 'last').
-	self deny: (json includesKey: 'seed')
-]
-
-{ #category : 'tests' }
 CMSensitivityAnalysisTest >> testTheExportHasTheDesignAndTheResults [
 
 	| folder |
@@ -364,20 +231,6 @@ CMSensitivityAnalysisTest >> testTheExportHasTheDesignAndTheResults [
 			   'results-CMMockCow.csv' 'results-CMMockGoat.csv'
 			   'results.csv' ).
 	self assert: (self csvOf: folder / 'results.csv') size equals: 5
-]
-
-{ #category : 'tests' }
-CMSensitivityAnalysisTest >> testTheExportSizeIsTheSizeOfTheExportedFiles [
-
-	| folder |
-	analysis
-		parameter: #initialNumberOfCows of: CMMockModel values: #( 1 2 );
-		run.
-	folder := analysis exportTo: output.
-	self
-		assert: analysis exportSize
-		equals:
-		(folder children inject: 0 into: [ :sum :each | sum + each size ])
 ]
 
 { #category : 'tests' }

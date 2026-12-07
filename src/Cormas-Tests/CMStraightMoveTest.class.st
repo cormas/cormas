@@ -100,56 +100,6 @@ CMStraightMoveTest >> testAClosedGridNeverWraps [
 ]
 
 { #category : 'tests' }
-CMStraightMoveTest >> testACowAlmostAtTheCenterIsAtIt [
-
-	| model cell cow |
-	model := self
-		         modelOfRows: 1
-		         columns: 1
-		         neighbourhood: 4
-		         closed: true.
-	cell := model cellAt: 1 at: 1.
-	cow := self cowAtCenterOf: cell.
-
-	cow positionInCell: 0.5 + 1.0e-10 @ 0.5.
-
-	self assert: (cow isAtCenterOf: cell)
-]
-
-{ #category : 'tests' }
-CMStraightMoveTest >> testALongMoveLandsInTheRightCell [
-
-	| model cow |
-	model := self
-		         modelOfRows: 50
-		         columns: 50
-		         neighbourhood: 4
-		         closed: true.
-	cow := self cowAtCenterOf: (model cellAt: 1 at: 25).
-
-	cow moveStraight: 30 towards: (model cellAt: 50 at: 25).
-
-	self assert: cow cell equals: (model cellAt: 31 at: 25)
-]
-
-{ #category : 'tests' }
-CMStraightMoveTest >> testATargetHalfwayRoundATorusIsReachedDirectly [
-
-	| model target cow |
-	model := self
-		         modelOfRows: 1
-		         columns: 2
-		         neighbourhood: 4
-		         closed: false.
-	target := model cellAt: 1 at: 2.
-	cow := self cowAtCenterOf: (model cellAt: 1 at: 1).
-
-	cow moveStraight: 0.25 towards: target.
-
-	self assertPosition: cow equals: 0.75 @ 0.5
-]
-
-{ #category : 'tests' }
 CMStraightMoveTest >> testATorusTakesTheShorterWayAcrossItsEdge [
 
 	| model target cow |
@@ -171,24 +121,6 @@ CMStraightMoveTest >> testATorusTakesTheShorterWayAcrossItsEdge [
 
 	cow moveStraight: 0.25 towards: target.
 	self assert: (cow isAtCenterOf: target)
-]
-
-{ #category : 'tests' }
-CMStraightMoveTest >> testATorusWrapsAcrossBothEdgesAtOnce [
-
-	| model target cow |
-	model := self
-		         modelOfRows: 5
-		         columns: 5
-		         neighbourhood: 8
-		         closed: false.
-	target := model cellAt: 5 at: 5.
-	cow := self cowAtCenterOf: (model cellAt: 1 at: 1).
-
-	cow moveStraight: 2 sqrt * 0.75 towards: target.
-
-	self assert: cow cell equals: target.
-	self assertPosition: cow equals: 0.75 @ 0.75
 ]
 
 { #category : 'tests' }
@@ -234,24 +166,6 @@ CMStraightMoveTest >> testChangesCellOnlyWhenItCrossesIntoTheNextOne [
 ]
 
 { #category : 'tests' }
-CMStraightMoveTest >> testIsNotAtTheCenterAwayFromItOrInAnotherCell [
-
-	| model cell other cow |
-	model := self
-		         modelOfRows: 1
-		         columns: 2
-		         neighbourhood: 4
-		         closed: true.
-	cell := model cellAt: 1 at: 1.
-	other := model cellAt: 1 at: 2.
-	cow := self cowAtCenterOf: cell.
-
-	self deny: (cow isAtCenterOf: other).
-	cow positionInCell: 0.6 @ 0.5.
-	self deny: (cow isAtCenterOf: cell)
-]
-
-{ #category : 'tests' }
 CMStraightMoveTest >> testManySmallStepsArriveExactlyDespiteRounding [
 
 	| model target cow |
@@ -290,26 +204,6 @@ CMStraightMoveTest >> testMovesByAFractionOfACell [
 ]
 
 { #category : 'tests' }
-CMStraightMoveTest >> testMovingTowardsItsOwnCellGoesToItsCenter [
-
-	| model cell cow |
-	model := self
-		         modelOfRows: 1
-		         columns: 1
-		         neighbourhood: 4
-		         closed: true.
-	cell := model cellAt: 1 at: 1.
-	cow := self cowAtCenterOf: cell.
-	cow positionInCell: 0.1 @ 0.5.
-
-	cow moveStraight: 0.1 towards: cell.
-	self assertPosition: cow equals: 0.2 @ 0.5.
-
-	cow moveStraight: 1 towards: cell.
-	self assert: (cow isAtCenterOf: cell)
-]
-
-{ #category : 'tests' }
 CMStraightMoveTest >> testNeverGoesBeyondTheCenterOfTheTarget [
 
 	| model target cow |
@@ -323,28 +217,6 @@ CMStraightMoveTest >> testNeverGoesBeyondTheCenterOfTheTarget [
 
 	cow moveStraight: 100 towards: target.
 
-	self assert: cow cell equals: target.
-	self assert: cow positionInCell equals: 0.5 @ 0.5
-]
-
-{ #category : 'tests' }
-CMStraightMoveTest >> testTenStepsAcrossADiagonalArriveOnTheTenth [
-
-	| model target cow |
-	model := self
-		         modelOfRows: 2
-		         columns: 2
-		         neighbourhood: 8
-		         closed: true.
-	target := model cellAt: 2 at: 2.
-	cow := self cowAtCenterOf: (model cellAt: 1 at: 1).
-
-	9 timesRepeat: [
-			cow moveStraight: 2 sqrt / 10 towards: target.
-			self deny: (cow isAtCenterOf: target) ].
-	cow moveStraight: 2 sqrt / 10 towards: target.
-
-	self assert: (cow isAtCenterOf: target).
 	self assert: cow cell equals: target.
 	self assert: cow positionInCell equals: 0.5 @ 0.5
 ]

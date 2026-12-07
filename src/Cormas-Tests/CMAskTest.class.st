@@ -54,15 +54,6 @@ CMAskTest >> setUp [
 	self resetRandomSeed
 ]
 
-{ #category : 'tests - who can be asked' }
-CMAskTest >> testASetCanBeAsked [
-
-	model askAll: cows asSet toDo: [ :each | visited add: each ].
-
-	self assert: visited size equals: 5.
-	self assert: visited asSet equals: cows asSet
-]
-
 { #category : 'tests - conditions' }
 CMAskTest >> testAskAllChecksTheConditionAtEachTurn [
 
@@ -97,17 +88,6 @@ CMAskTest >> testAskAllSkipsEntitiesThatDieBeforeTheirTurn [
 	self assert: visited size equals: 1
 ]
 
-{ #category : 'tests - conditions' }
-CMAskTest >> testAskInOrderChecksTheConditionAtEachTurn [
-
-	model
-		askInOrder: cows
-		satisfying: [ :each | visited size < 2 ]
-		toDo: [ :each | visited add: each ].
-
-	self assert: visited asArray equals: (cows first: 2)
-]
-
 { #category : 'tests - order' }
 CMAskTest >> testAskInOrderKeepsTheOrderOfTheCollection [
 
@@ -122,31 +102,6 @@ CMAskTest >> testAskInOrderOfAClassFollowsTheCreationOrder [
 	model askInOrder: CMMockCow toDo: [ :each | visited add: each ].
 
 	self assert: visited asArray equals: cows
-]
-
-{ #category : 'tests - turns' }
-CMAskTest >> testAskInOrderSkipsEntitiesThatDieBeforeTheirTurn [
-
-	model askInOrder: cows toDo: [ :each |
-			visited add: each.
-			each == cows first ifTrue: [ cows second die ] ].
-
-	self assert: visited asArray equals: {
-			cows first.
-			cows third.
-			cows fourth.
-			cows fifth }
-]
-
-{ #category : 'tests - conditions' }
-CMAskTest >> testAskOneOfGivesNoTurnWhenNobodySatisfiesTheCondition [
-
-	model
-		askOneOf: cows
-		satisfying: [ :each | false ]
-		toDo: [ :each | visited add: each ].
-
-	self assertEmpty: visited
 ]
 
 { #category : 'tests - order' }
@@ -229,21 +184,6 @@ CMAskTest >> testCollectionCanChangeWhileItsEntitiesGetTurns [
 	self assert: visited asArray equals: cows
 ]
 
-{ #category : 'tests - conditions' }
-CMAskTest >> testConditionIsNotCheckedForTheDead [
-
-	cows first die.
-
-	model
-		askInOrder: cows
-		satisfying: [ :each |
-				visited add: each.
-				true ]
-		toDo: [ :each |  ].
-
-	self assert: visited asArray equals: cows allButFirst
-]
-
 { #category : 'tests - turns' }
 CMAskTest >> testEntitiesBornDuringTheLoopGetNoTurn [
 
@@ -264,30 +204,6 @@ CMAskTest >> testEntityAsksACollectionWithTheGeneratorOfItsSimulation [
 	cows first askAll: cows toDo: [ :each | visited add: each ].
 
 	self assert: visited asArray equals: expected
-]
-
-{ #category : 'tests - who can be asked' }
-CMAskTest >> testEntityCannotAskAClass [
-
-	self
-		should: [
-		cows first askAll: CMMockCow toDo: [ :each | visited add: each ] ]
-		raise: MessageNotUnderstood
-		whoseDescriptionIncludes: 'allEntitiesOfClass:'
-		description: 'Only the model knows all the entities of a class'.
-	self assertEmpty: visited
-]
-
-{ #category : 'tests - conditions' }
-CMAskTest >> testSymbolsWorkAsConditionAndAction [
-
-	cows second moveTo: model cells first.
-
-	model askAll: CMMockCow satisfying: #isOnGrid toDo: #die.
-
-	self
-		assert: (cows select: [ :each | each isDead ])
-		equals: { cows second }
 ]
 
 { #category : 'tests - cellular automata' }

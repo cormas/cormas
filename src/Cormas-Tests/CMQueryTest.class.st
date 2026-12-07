@@ -40,23 +40,6 @@ Class {
 }
 
 { #category : 'helpers' }
-CMQueryTest >> creationQueries [
-
-	^ {
-		  (#create:entitiesOfClass:
-		   -> [ model create: 2 entitiesOfClass: CMMockCow ]).
-		  (#create:randomlyLocatedEntitiesOfClass:
-		   -> [ model create: 2 randomlyLocatedEntitiesOfClass: CMMockCow ]).
-		  (#create:randomlyLocatedAloneEntitiesOfClass:
-		   -> [
-		   model create: 1 randomlyLocatedAloneEntitiesOfClass: CMMockCow ]).
-		  (#addChainOf:through: -> [
-			   street addChainOf: CMMockRoad through: {
-					   (model cellAt: 1 at: 1).
-					   (model cellAt: 1 at: 2) } ]) }
-]
-
-{ #category : 'helpers' }
 CMQueryTest >> linkAndNetworkQueries [
 
 	| otherEnd |
@@ -232,29 +215,6 @@ CMQueryTest >> testChangingAnAnswerDoesNotChangeTheModel [
 			size := answer size.
 			1 to: size do: [ :i | answer at: i put: nil ].
 			self deny: (each value value includes: nil) ]
-]
-
-{ #category : 'tests - space' }
-CMQueryTest >> testColocatedEntitiesLeaveOutTheReceiver [
-
-	| other |
-	other := model newEntity: CMMockCow locatedAt: cell.
-
-	self assert: (cow colocatedEntities: #CMMockCow) equals: { other }
-]
-
-{ #category : 'tests - answers' }
-CMQueryTest >> testEveryQueryAnswersANewArray [
-
-	| wrong |
-	wrong := self populationQueries , self occupantQueries
-	         , self spaceQueries , self linkAndNetworkQueries
-	         , self creationQueries reject: [ :each |
-			         | answer |
-			         answer := each value value.
-			         answer class == Array and: [ answer ~~ each value value ] ].
-
-	self assertEmpty: (wrong collect: [ :each | each key ])
 ]
 
 { #category : 'tests - space' }

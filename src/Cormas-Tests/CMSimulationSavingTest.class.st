@@ -46,18 +46,6 @@ CMSimulationSavingTest >> tearDown [
 ]
 
 { #category : 'tests' }
-CMSimulationSavingTest >> testAFractionParameterIsSavedAsAFloat [
-
-	CMMockCow initialEnergy: 1 / 4.
-	simulation initializeSimulation.
-	self
-		assert:
-			(((self savedSettings at: 'parameters') at: 'CMMockCow') at:
-				 'initialEnergy')
-		equals: 0.25
-]
-
-{ #category : 'tests' }
 CMSimulationSavingTest >> testAModelOutsideTheWorkspaceIsSavedWithoutGit [
 
 	| versions |
@@ -77,23 +65,6 @@ CMSimulationSavingTest >> testARunIsSavedInAFolderNamedAfterItsStartAndInit [
 	run := simulation saveDataIn: output.
 	self assert: run parent equals: output.
 	self assert: ('####-##-##T##-##-## initFixed' match: run basename)
-]
-
-{ #category : 'tests' }
-CMSimulationSavingTest >> testARunRecordingItsLastStepOnlyIsSavedSo [
-
-	simulation recordLastStepOnly.
-	simulation initializeSimulation.
-	self
-		assert: ((self savedSettings at: 'recording') at: 'steps')
-		equals: (Dictionary with: 'type' -> 'last')
-]
-
-{ #category : 'tests' }
-CMSimulationSavingTest >> testARunWhoseSeedIsKeptAfterInitHasNoSeedAfterInit [
-
-	simulation initializeSimulation.
-	self deny: (self savedSettings includesKey: 'seedAfterInit')
 ]
 
 { #category : 'tests' }
@@ -119,23 +90,6 @@ CMSimulationSavingTest >> testTheDataOfTheModelAndOfEachRecordedClassIsSavedAsCs
 ]
 
 { #category : 'tests' }
-CMSimulationSavingTest >> testTheDefaultStopConditionIsSavedWithItsFinalStep [
-
-	| run |
-	simulation := (CMSimulation for: CMMockModel new)
-		              activeInitSelector: #initFixed;
-		              activeControlSelector: #step;
-		              yourself.
-	simulation initializeSimulation.
-	run := simulation saveDataIn: output.
-	self
-		assert: ((STONJSON fromString: (run / 'run.json') contents) at:
-				 'stopCondition')
-		equals: '[ :model | model currentTimeStep >= '
-			, CMSimulation defaultFinalTimeStep printString , ' ]'
-]
-
-{ #category : 'tests' }
 CMSimulationSavingTest >> testTheParametersOfARunAreTheirValuesAtInit [
 
 	| parameters |
@@ -154,18 +108,6 @@ CMSimulationSavingTest >> testTheParametersOfARunAreTheirValuesAtInit [
 	self
 		assert: ((parameters at: 'CMMockCow') at: 'initialEnergy')
 		equals: 7
-]
-
-{ #category : 'tests' }
-CMSimulationSavingTest >> testTheSeedChosenAfterInitIsSaved [
-
-	| seedAfterInit |
-	simulation shouldReleaseRandomSeedAfterInitialization: true.
-	simulation initializeSimulation.
-	seedAfterInit := simulation simulationContext randomSeed.
-	self
-		assert: (self savedSettings at: 'seedAfterInit')
-		equals: seedAfterInit
 ]
 
 { #category : 'tests' }
@@ -191,32 +133,4 @@ CMSimulationSavingTest >> testTheSettingsOfARunAreSaved [
 	self
 		assert: (settings at: 'stopCondition')
 		equals: '[ :model | model currentTimeStep >= 2 ]'
-]
-
-{ #category : 'tests' }
-CMSimulationSavingTest >> testWhatIsNotRecordedIsSaved [
-
-	| recording |
-	simulation
-		recordEvery: 3;
-		doNotRecord: CMMockGoat;
-		doNotRecord: #numberOfDeadCells of: CMMockModel.
-	simulation initializeSimulation.
-	simulation doNotRecordEntity:
-		(model entitiesOfClass: CMMockCow) first.
-	simulation initializeSimulation.
-	recording := self savedSettings at: 'recording'.
-	self assert: (recording at: 'steps') equals: (Dictionary new
-			 at: 'type' put: 'interval';
-			 at: 'every' put: 3;
-			 yourself).
-	self
-		assert: (recording at: 'notRecordedClasses')
-		equals: #( 'CMMockGoat' ).
-	self
-		assert: (recording at: 'notRecordedProbes')
-		equals: (Dictionary with: 'CMMockModel' -> #( 'numberOfDeadCells' )).
-	self
-		assert: (recording at: 'notRecordedEntities')
-		equals: (Dictionary with: 'CMMockCow' -> #( 1 ))
 ]

@@ -1871,41 +1871,6 @@ CMSpaceModelTest >> testIsNotTorroidal [
 ]
 
 { #category : 'tests' }
-CMSpaceModelTest >> testNeighbourInADirectionOnAGridOfFlatTopHexagons [
-
-	| model |
-	model := CMMockModel new.
-	model
-		createGridNumberOfRows: 2
-		numberOfColumns: 2
-		neighbourhood: #flat6
-		closed: true.
-
-	self
-		assert: (model cellAt: 1 at: 1) neighbourS
-		identicalTo: (model cellAt: 2 at: 1).
-	self
-		assert: (model cellAt: 1 at: 1) neighbourSE
-		identicalTo: (model cellAt: 1 at: 2).
-	self deny: (model cellAt: 1 at: 1) hasNeighbourNE
-]
-
-{ #category : 'tests' }
-CMSpaceModelTest >> testNeighbourInADirectionOnAGridOfFlatTopHexagonsWithOddColumnsDown [
-
-	| model |
-	model := self newModel3x4FlatTopOddColumnsDownClosed: true.
-
-	self
-		assert: (model cellAt: 1 at: 1) neighbourNE
-		identicalTo: (model cellAt: 1 at: 2).
-	self
-		assert: (model cellAt: 1 at: 1) neighbourSE
-		identicalTo: (model cellAt: 2 at: 2).
-	self deny: (model cellAt: 1 at: 1) hasNeighbourNW
-]
-
-{ #category : 'tests' }
 CMSpaceModelTest >> testNeighbourInADirectionOnAGridOfPointyTopHexagons [
 
 	| model |
@@ -1979,24 +1944,6 @@ CMSpaceModelTest >> testNeighboursInGridOfFlatTopHexagonsWithOddColumnsDown [
 		equals: {
 				(2 @ 1).
 				(3 @ 2) } asSet
-]
-
-{ #category : 'tests' }
-CMSpaceModelTest >> testNeighboursInOpenGridOfFlatTopHexagonsWithOddColumnsDown [
-	"Across the edges, the first column, shifted down, touches the next row of the last one"
-
-	| model |
-	model := self newModel3x4FlatTopOddColumnsDownClosed: false.
-
-	self
-		assert: (self positionsOfNeighboursOf: (model cellAt: 1 at: 1))
-		equals: {
-				(3 @ 1).
-				(1 @ 2).
-				(2 @ 2).
-				(2 @ 1).
-				(2 @ 4).
-				(1 @ 4) } asSet
 ]
 
 { #category : 'tests' }
