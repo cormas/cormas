@@ -268,8 +268,9 @@ CMEntity >> cormasModel: aCMAbstractModel [
 
 { #category : 'accessing' }
 CMEntity >> currentTimeStep [
+
 	<api>
-	^ context currentTimeStep
+	^ self simulationContext currentTimeStep
 ]
 
 { #category : 'controlling' }
@@ -432,8 +433,9 @@ CMEntity >> printOn: aStream [
 
 { #category : 'accessing' }
 CMEntity >> simulationContext [
+
 	<api>
-	^ context 
+	^ context ifNil: [ context := CMDefaultContext new ]
 ]
 
 { #category : 'accessing' }

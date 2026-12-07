@@ -93,3 +93,27 @@ CMEntityTest >> testEntityWithoutLocationIsNotOnGrid [
 
 	self deny: CMEntity basicNew isOnGrid
 ]
+
+{ #category : 'tests' }
+CMEntityTest >> testLoneEntityAnswersRandomNumbers [
+
+	| cow number |
+	cow := CMMockCow new.
+	number := cow random.
+	self assert: (number between: 0 and: 1)
+]
+
+{ #category : 'tests' }
+CMEntityTest >> testLoneEntityKeepsTheTimeStepSetInItsContext [
+
+	| cow |
+	cow := CMMockCow new.
+	cow simulationContext currentTimeStep: 5.
+	self assert: cow currentTimeStep equals: 5
+]
+
+{ #category : 'tests' }
+CMEntityTest >> testLoneEntityStartsAtTimeStepZero [
+
+	self assert: CMMockCow new currentTimeStep equals: 0
+]
