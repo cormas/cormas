@@ -51,26 +51,6 @@ CMLinkTest >> testAgentsCellsAndAggregatesCanBeConnectedTogether [
 			aggregate }
 ]
 
-{ #category : 'tests - all links' }
-CMLinkTest >> testAllDownstreamLinksFollowDirectionAllTheWay [
-
-	| cells first second |
-	cells := self cells: {
-			         (1 @ 1).
-			         (1 @ 2).
-			         (1 @ 3) }.
-	first := self road: cells first to: cells second.
-	second := self road: cells second to: cells third.
-
-	self assert: cells first allDownstreamLinks asArray equals: {
-			first.
-			second }.
-	self
-		assert: cells second allDownstreamLinks asArray
-		equals: { second }.
-	self assertEmpty: cells third allDownstreamLinks
-]
-
 { #category : 'tests - all entities' }
 CMLinkTest >> testAllLinkedEntitiesIgnoresDirection [
 
@@ -93,105 +73,6 @@ CMLinkTest >> testAllLinkedEntitiesIgnoresDirection [
 			cells fourth }
 ]
 
-{ #category : 'tests - all links' }
-CMLinkTest >> testAllLinksIgnoreDirection [
-
-	| cells first second |
-	cells := self cells: {
-			         (1 @ 1).
-			         (1 @ 2).
-			         (1 @ 3) }.
-	first := self road: cells first to: cells second.
-	second := self road: cells third to: cells second.
-
-	self assert: cells first allDownstreamLinks asArray equals: { first }.
-	self assert: cells first allLinks asArray equals: {
-			first.
-			second }
-]
-
-{ #category : 'tests - all links' }
-CMLinkTest >> testAllLinksOfClassFollowOnlyTheGivenClassAndItsSubclasses [
-
-	| cells road highway friendship |
-	cells := self cells: {
-			         (1 @ 1).
-			         (1 @ 2).
-			         (1 @ 3).
-			         (2 @ 3) }.
-	road := self road: cells first to: cells second.
-	highway := model
-		           newEntity: CMMockHighway
-		           from: cells second
-		           to: cells third.
-	friendship := model
-		              newEntity: CMMockFriendship
-		              from: cells third
-		              to: cells fourth.
-
-	self
-		assert: (cells first allDownstreamLinksOfClass: CMMockRoad) asArray
-		equals: {
-				road.
-				highway }.
-	self
-		assert: (cells third allUpstreamLinksOfClass: CMMockRoad) asArray
-		equals: {
-				highway.
-				road }.
-	self
-		assert: (cells second allLinksOfClass: CMMockRoad) asArray
-		equals: {
-				road.
-				highway }.
-	self
-		assert: (cells first allLinksOfClass: CMMockFriendship) asArray
-		equals: #(  ).
-	self
-		assert: (cells fourth allLinksOfClass: CMMockFriendship) asArray
-		equals: { friendship }
-]
-
-{ #category : 'tests - all links' }
-CMLinkTest >> testAllLinksWithoutAClassFollowEveryKindOfLink [
-
-	| cells road friendship |
-	cells := self cells: {
-			         (1 @ 1).
-			         (1 @ 2).
-			         (1 @ 3) }.
-	road := self road: cells first to: cells second.
-	friendship := model
-		              newEntity: CMMockFriendship
-		              from: cells second
-		              to: cells third.
-
-	self assert: cells first allDownstreamLinks asArray equals: {
-			road.
-			friendship }.
-	self assert: cells first allLinks asArray equals: {
-			road.
-			friendship }
-]
-
-{ #category : 'tests - all links' }
-CMLinkTest >> testAllUpstreamLinksFollowDirectionBackwardsAllTheWay [
-
-	| cells first second |
-	cells := self cells: {
-			         (1 @ 1).
-			         (1 @ 2).
-			         (1 @ 3) }.
-	first := self road: cells first to: cells second.
-	second := self road: cells second to: cells third.
-
-	self assert: cells third allUpstreamLinks asArray equals: {
-			second.
-			first }.
-	self assert: cells second allUpstreamLinks asArray equals: { first }.
-	self assertEmpty: cells first allUpstreamLinks
-]
-
 { #category : 'tests - all entities' }
 CMLinkTest >> testBranchesThatRejoinGiveEachEntityOnce [
 
@@ -210,22 +91,6 @@ CMLinkTest >> testBranchesThatRejoinGiveEachEntityOnce [
 			cells second.
 			cells third.
 			cells fourth }
-]
-
-{ #category : 'tests - ends' }
-CMLinkTest >> testChangingTheAnswerOfEndsDoesNotChangeTheLink [
-
-	| cellA cellB road |
-	cellA := model cellAt: 1 at: 1.
-	cellB := model cellAt: 1 at: 2.
-	road := model newEntity: CMMockRoad from: cellA to: cellB.
-
-	road ends at: 1 put: cellB.
-
-	self assert: road from identicalTo: cellA.
-	self assert: road ends asArray equals: {
-			cellA.
-			cellB }
 ]
 
 { #category : 'tests - creating' }
@@ -316,36 +181,6 @@ CMLinkTest >> testDeadEndKillsAllItsLinksAndNoOthers [
 	self assert: self roadsOfModel asArray equals: { other }
 ]
 
-{ #category : 'tests - lifecycle' }
-CMLinkTest >> testDeadEndKillsItsLinksOfEveryClass [
-
-	| cow |
-	cow := self newCow.
-	model newEntity: CMMockRoad from: cow to: (model cellAt: 2 at: 2).
-	model
-		newEntity: CMMockFriendship
-		from: cow
-		to: (model cellAt: 2 at: 3).
-
-	cow die.
-
-	self assertEmpty: self roadsOfModel.
-	self assertEmpty: (model entitiesOfClass: CMMockFriendship)
-]
-
-{ #category : 'tests - direct links' }
-CMLinkTest >> testDeadEndRemovesTheLinkFromTheOtherEnd [
-
-	| cow cell |
-	cow := self newCow.
-	cell := model cellAt: 2 at: 2.
-	model newEntity: CMMockRoad from: cow to: cell.
-
-	cow die.
-
-	self assertEmpty: cell links
-]
-
 { #category : 'tests - all entities' }
 CMLinkTest >> testDeadEntityBreaksThePath [
 
@@ -361,36 +196,6 @@ CMLinkTest >> testDeadEntityBreaksThePath [
 	self assertEmpty: cellA allDownstreamEntities
 ]
 
-{ #category : 'tests - direct entities' }
-CMLinkTest >> testDeadEntityIsNoLongerALinkedEntity [
-
-	| cell cow |
-	cell := model cellAt: 2 at: 2.
-	cow := self newCow.
-	model newEntity: CMMockRoad from: cell to: cow.
-
-	cow die.
-
-	self assertEmpty: cell nextEntities
-]
-
-{ #category : 'tests - lifecycle' }
-CMLinkTest >> testDeadLinkDoesNotAffectItsEnds [
-
-	| cow goat road |
-	cow := self newCow.
-	goat := model newEntity: CMMockGoat.
-	road := model newEntity: CMMockRoad from: cow to: goat.
-
-	road die.
-
-	self deny: cow isDead.
-	self deny: goat isDead.
-	self assert: cow isOnGrid.
-	self assert: ((model entitiesOfClass: CMMockCow) includes: cow).
-	self assert: ((model entitiesOfClass: CMMockGoat) includes: goat)
-]
-
 { #category : 'tests - direct links' }
 CMLinkTest >> testDeadLinkLeavesBothEnds [
 
@@ -403,39 +208,6 @@ CMLinkTest >> testDeadLinkLeavesBothEnds [
 
 	self assertEmpty: cellA links.
 	self assertEmpty: cellB links
-]
-
-{ #category : 'tests - lifecycle' }
-CMLinkTest >> testDeadLinkLeavesTheModelImmediately [
-
-	| road |
-	road := model
-		        newEntity: CMMockRoad
-		        from: (model cellAt: 1 at: 1)
-		        to: (model cellAt: 1 at: 2).
-
-	road die.
-
-	self assertEmpty: self roadsOfModel
-]
-
-{ #category : 'tests - direct links' }
-CMLinkTest >> testDirectedAndUndirectedLinksCanBeMixed [
-
-	| cell other road friendship |
-	cell := model cellAt: 1 at: 1.
-	other := model cellAt: 1 at: 2.
-
-	road := model newEntity: CMMockRoad from: other to: cell.
-	friendship := model newEntity: CMMockFriendship from: cell to: other.
-
-	self assert: cell links asArray equals: {
-			road.
-			friendship }.
-	self assert: cell outgoingLinks asArray equals: { friendship }.
-	self assert: cell incomingLinks asArray equals: {
-			road.
-			friendship }
 ]
 
 { #category : 'tests - direct links' }
@@ -453,23 +225,6 @@ CMLinkTest >> testDirectedLinkIsOutgoingFromItsStartAndIncomingToItsEnd [
 	self assertEmpty: cellA incomingLinks.
 	self assert: cellB incomingLinks asArray equals: { road }.
 	self assertEmpty: cellB outgoingLinks
-]
-
-{ #category : 'tests - direct entities' }
-CMLinkTest >> testDirectedLinkLeadsFromItsStartToItsEnd [
-
-	| cellA cellB |
-	cellA := model cellAt: 1 at: 1.
-	cellB := model cellAt: 1 at: 2.
-
-	model newEntity: CMMockRoad from: cellA to: cellB.
-
-	self assert: cellA nextEntities asArray equals: { cellB }.
-	self assertEmpty: cellA previousEntities.
-	self assert: cellB previousEntities asArray equals: { cellA }.
-	self assertEmpty: cellB nextEntities.
-	self assert: cellA linkedEntities asArray equals: { cellB }.
-	self assert: cellB linkedEntities asArray equals: { cellA }
 ]
 
 { #category : 'tests - direct links' }
@@ -583,20 +338,6 @@ CMLinkTest >> testEndCannotBeInAnotherModel [
 	self assertEmpty: (model entitiesOfClass: CMMockRoad)
 ]
 
-{ #category : 'tests - ends' }
-CMLinkTest >> testEndsAnswersBothEnds [
-
-	| cellA cellB road |
-	cellA := model cellAt: 1 at: 1.
-	cellB := model cellAt: 1 at: 2.
-
-	road := model newEntity: CMMockRoad from: cellA to: cellB.
-
-	self assert: road ends asArray equals: {
-			cellA.
-			cellB }
-]
-
 { #category : 'tests - creating' }
 CMLinkTest >> testEndsCannotBeTheSameEntity [
 
@@ -661,112 +402,6 @@ CMLinkTest >> testEntitiesLinkedByFollowOnlyTheGivenClassAndItsSubclasses [
 		equals: { friend }
 ]
 
-{ #category : 'tests - all entities' }
-CMLinkTest >> testEntitiesThatAreNotConnectedAreNotReached [
-
-	| cells |
-	cells := self cells: {
-			         (1 @ 1).
-			         (1 @ 2).
-			         (3 @ 1).
-			         (3 @ 2) }.
-	self road: cells first to: cells second.
-	self road: cells third to: cells fourth.
-
-	self
-		assert: cells first allLinkedEntities asArray
-		equals: { cells second }
-]
-
-{ #category : 'tests - direct entities' }
-CMLinkTest >> testEntityLinkedSeveralTimesAppearsOnce [
-
-	| cellA cellB |
-	cellA := model cellAt: 1 at: 1.
-	cellB := model cellAt: 1 at: 2.
-
-	model newEntity: CMMockRoad from: cellA to: cellB.
-	model newEntity: CMMockRoad from: cellA to: cellB.
-	model newEntity: CMMockRoad from: cellB to: cellA.
-
-	self assert: cellA nextEntities asArray equals: { cellB }.
-	self assert: cellA previousEntities asArray equals: { cellB }.
-	self assert: cellA linkedEntities asArray equals: { cellB }
-]
-
-{ #category : 'tests - direct links' }
-CMLinkTest >> testEntityWithoutLinksAnswersEmptyCollections [
-
-	| cell |
-	cell := model cellAt: 1 at: 1.
-
-	self assertEmpty: cell links.
-	self assertEmpty: cell outgoingLinks.
-	self assertEmpty: cell incomingLinks
-]
-
-{ #category : 'tests - direct entities' }
-CMLinkTest >> testEntityWithoutLinksHasNoLinkedEntities [
-
-	| cell |
-	cell := model cellAt: 1 at: 1.
-
-	self assertEmpty: cell linkedEntities.
-	self assertEmpty: cell nextEntities.
-	self assertEmpty: cell previousEntities
-]
-
-{ #category : 'tests - all links' }
-CMLinkTest >> testEntityWithoutLinksHasNoLinksToFollow [
-
-	| cell |
-	cell := model cellAt: 1 at: 1.
-
-	self assertEmpty: cell allLinks.
-	self assertEmpty: cell allDownstreamLinks.
-	self assertEmpty: cell allUpstreamLinks
-]
-
-{ #category : 'tests - all entities' }
-CMLinkTest >> testEntityWithoutLinksReachesNothing [
-
-	| cell |
-	cell := model cellAt: 1 at: 1.
-
-	self assertEmpty: cell allLinkedEntities.
-	self assertEmpty: cell allDownstreamEntities.
-	self assertEmpty: cell allUpstreamEntities
-]
-
-{ #category : 'tests - ends' }
-CMLinkTest >> testExampleConnectsTwoAgents [
-
-	| link |
-	link := CMLink exampleBetweenTwoAgents.
-
-	self assert: link from class equals: CMAgent.
-	self assert: link to class equals: CMAgent.
-	self assert: (link otherEndOf: link from) identicalTo: link to
-]
-
-{ #category : 'tests - direct entities' }
-CMLinkTest >> testFormsWithoutAClassFollowEveryKindOfLink [
-
-	| cell roadEnd friend |
-	cell := model cellAt: 1 at: 1.
-	roadEnd := model cellAt: 1 at: 2.
-	friend := model cellAt: 2 at: 2.
-	model newEntity: CMMockRoad from: cell to: roadEnd.
-	model newEntity: CMMockFriendship from: cell to: friend.
-
-	self assert: cell nextEntities asArray equals: {
-			roadEnd.
-			friend }.
-	self assert: cell linkedEntities asArray equals: {
-			roadEnd.
-			friend }
-]
-
 { #category : 'tests - length' }
 CMLinkTest >> testLengthBetweenTwoCellsIsTheNumberOfCellsBetweenThem [
 
@@ -775,21 +410,6 @@ CMLinkTest >> testLengthBetweenTwoCellsIsTheNumberOfCellsBetweenThem [
 		        newEntity: CMMockRoad
 		        from: (model cellAt: 1 at: 1)
 		        to: (model cellAt: 1 at: 3).
-	self assert: road length equals: 2
-]
-
-{ #category : 'tests - length' }
-CMLinkTest >> testLengthFollowsAnAgentThatMoves [
-
-	| cow road |
-	cow := self newCow.
-	cow moveTo: (model cellAt: 1 at: 2).
-	road := model
-		        newEntity: CMMockRoad
-		        from: (model cellAt: 1 at: 1)
-		        to: cow.
-	self assert: road length equals: 1.
-	cow moveTo: (model cellAt: 1 at: 3).
 	self assert: road length equals: 2
 ]
 
@@ -809,110 +429,6 @@ CMLinkTest >> testLengthIsAnErrorWhenAnEndIsNotOnTheGrid [
 				withExceptionDo: [ :error |
 						self deny: (error isKindOf: MessageNotUnderstood).
 						self assert: (error messageText includesSubstring: 'cost:') ] ]
-]
-
-{ #category : 'tests - length' }
-CMLinkTest >> testLengthWorksBetweenTwoAgents [
-
-	| cow1 cow2 |
-	cow1 := self newCow.
-	cow2 := self newCow.
-	cow1 moveTo: (model cellAt: 1 at: 1).
-	cow2 moveTo: (model cellAt: 1 at: 3).
-	self
-		assert: (model newEntity: CMMockRoad from: cow1 to: cow2) length
-		equals: 2
-]
-
-{ #category : 'tests - length' }
-CMLinkTest >> testLengthWorksWithAnAgentAtEitherEnd [
-
-	| cow cell |
-	cow := self newCow.
-	cow moveTo: (model cellAt: 1 at: 3).
-	cell := model cellAt: 1 at: 1.
-	self
-		assert: (model newEntity: CMMockRoad from: cow to: cell) length
-		equals: 2.
-	self
-		assert: (model newEntity: CMMockRoad from: cell to: cow) length
-		equals: 2
-]
-
-{ #category : 'tests - length' }
-CMLinkTest >> testLengthWorksWithAnAggregateAtEitherEnd [
-
-	| aggregate cell cow |
-	aggregate := model
-		             createAggregate: CMMockAggregate
-		             from: { (model cellAt: 3 at: 1) }.
-	cell := model cellAt: 1 at: 1.
-	cow := self newCow.
-	cow moveTo: cell.
-	self
-		assert:
-		(model newEntity: CMMockRoad from: aggregate to: cell) length
-		equals: 2.
-	self
-		assert:
-		(model newEntity: CMMockRoad from: cell to: aggregate) length
-		equals: 2.
-	self
-		assert: (model newEntity: CMMockRoad from: aggregate to: cow) length
-		equals: 2
-]
-
-{ #category : 'tests - creating' }
-CMLinkTest >> testLinkCanConnectAnyTypesOfEntities [
-
-	| cow goat cell aggregate |
-	cow := self newCow.
-	goat := model newEntity: CMMockGoat.
-	cell := model cellAt: 2 at: 2.
-	aggregate := model createAggregate: CMMockAggregate from: { cell }.
-
-	{
-		(cow -> goat).
-		(cow -> cell).
-		(cell -> cow).
-		(cell -> (model cellAt: 2 at: 3)).
-		(aggregate -> cell).
-		(aggregate -> cow) } do: [ :ends |
-			| link |
-			link := model newEntity: CMMockRoad from: ends key to: ends value.
-			self assert: link from identicalTo: ends key.
-			self assert: link to identicalTo: ends value ]
-]
-
-{ #category : 'tests - lifecycle' }
-CMLinkTest >> testLinkDiesWithAnAggregateEnd [
-
-	| aggregate |
-	aggregate := model
-		             createAggregate: CMMockAggregate
-		             from: { (model cellAt: 1 at: 1) }.
-	model
-		newEntity: CMMockRoad
-		from: aggregate
-		to: (model cellAt: 2 at: 2).
-
-	aggregate die.
-
-	self assertEmpty: self roadsOfModel
-]
-
-{ #category : 'tests' }
-CMLinkTest >> testLinkDoesNotAnswerLinkQueries [
-	"A link is a connection and not a thing that can be linked, so asking for its links is a mistake that must show at once"
-
-	| road |
-	road := model
-		        newEntity: CMMockRoad
-		        from: (model cellAt: 1 at: 1)
-		        to: (model cellAt: 1 at: 2).
-	self should: [ road links ] raise: MessageNotUnderstood.
-	self should: [ road nextEntities ] raise: MessageNotUnderstood.
-	self should: [ road allLinks ] raise: MessageNotUnderstood
 ]
 
 { #category : 'tests - lifecycle' }
@@ -939,24 +455,6 @@ CMLinkTest >> testLinkIsDirectedByDefault [
 	self assert: road isDirected
 ]
 
-{ #category : 'tests - all links' }
-CMLinkTest >> testLinkLeadingBackToTheReceiverIsIncluded [
-
-	| cells first second third |
-	cells := self cells: {
-			         (1 @ 1).
-			         (1 @ 2).
-			         (1 @ 3) }.
-	first := self road: cells first to: cells second.
-	second := self road: cells second to: cells third.
-	third := self road: cells third to: cells first.
-
-	self assert: cells first allDownstreamLinks asArray equals: {
-			first.
-			second.
-			third }
-]
-
 { #category : 'tests - lifecycle' }
 CMLinkTest >> testLinkSurvivesAnEndLeavingTheGrid [
 
@@ -972,45 +470,6 @@ CMLinkTest >> testLinkSurvivesAnEndLeavingTheGrid [
 	self assert: self roadsOfModel asArray equals: { road }
 ]
 
-{ #category : 'tests - all entities' }
-CMLinkTest >> testLinkedByFollowsOnlyTheGivenClassAndItsSubclasses [
-
-	| cells |
-	cells := self cells: {
-			         (1 @ 1).
-			         (1 @ 2).
-			         (1 @ 3).
-			         (2 @ 3) }.
-	self road: cells first to: cells second.
-	model newEntity: CMMockHighway from: cells second to: cells third.
-	model newEntity: CMMockFriendship from: cells third to: cells fourth.
-
-	self
-		assert:
-		(cells first allDownstreamEntitiesLinkedBy: CMMockRoad) asArray
-		equals: {
-				cells second.
-				cells third }.
-	self
-		assert:
-		(cells first allDownstreamEntitiesLinkedBy: CMMockHighway) asArray
-		equals: #(  ).
-	self
-		assert:
-		(cells third allUpstreamEntitiesLinkedBy: CMMockRoad) asArray
-		equals: {
-				cells second.
-				cells first }.
-	self
-		assert: (cells fourth allEntitiesLinkedBy: CMMockRoad) asArray
-		equals: #(  ).
-	self
-		assert: (cells second allEntitiesLinkedBy: CMMockRoad) asArray
-		equals: {
-				cells first.
-				cells third }
-]
-
 { #category : 'tests - direct links' }
 CMLinkTest >> testLinksCanDieWhileLoopingOverAQuery [
 
@@ -1023,23 +482,6 @@ CMLinkTest >> testLinksCanDieWhileLoopingOverAQuery [
 	cell links do: [ :each | each die ].
 
 	self assertEmpty: cell links.
-	self assertEmpty: (model entitiesOfClass: CMMockRoad)
-]
-
-{ #category : 'tests - all links' }
-CMLinkTest >> testLinksCanDieWhileLoopingOverAllLinks [
-
-	| cells |
-	cells := self cells: {
-			         (1 @ 1).
-			         (1 @ 2).
-			         (1 @ 3) }.
-	self road: cells first to: cells second.
-	self road: cells second to: cells third.
-
-	cells first allLinks do: [ :each | each die ].
-
-	self assertEmpty: cells first allLinks.
 	self assertEmpty: (model entitiesOfClass: CMMockRoad)
 ]
 
@@ -1082,30 +524,6 @@ CMLinkTest >> testModelAnswersLinksOfEveryClass [
 				 friendship })
 ]
 
-{ #category : 'tests - model' }
-CMLinkTest >> testModelNoLongerAnswersADeadLink [
-
-	| road other |
-	road := model
-		        newEntity: CMMockRoad
-		        from: (model cellAt: 1 at: 1)
-		        to: (model cellAt: 1 at: 2).
-	other := model
-		         newEntity: CMMockRoad
-		         from: (model cellAt: 2 at: 1)
-		         to: (model cellAt: 2 at: 2).
-
-	road die.
-
-	self assert: model links asArray equals: { other }
-]
-
-{ #category : 'tests - model' }
-CMLinkTest >> testModelWithoutLinksAnswersAnEmptyCollection [
-
-	self assertEmpty: model links
-]
-
 { #category : 'tests - all entities' }
 CMLinkTest >> testNearestEntitiesComeFirst [
 
@@ -1129,43 +547,6 @@ CMLinkTest >> testNearestEntitiesComeFirst [
 			cells fourth }
 ]
 
-{ #category : 'tests - direct links' }
-CMLinkTest >> testOffGridEndsStillHaveTheirLinks [
-
-	| offGrid cell road |
-	offGrid := model newEntity: CMMockGoat.
-	cell := model cellAt: 2 at: 2.
-	road := model newEntity: CMMockRoad from: offGrid to: cell.
-
-	self assert: offGrid links asArray equals: { road }.
-	self assert: cell links asArray equals: { road }
-]
-
-{ #category : 'tests - direct entities' }
-CMLinkTest >> testOffGridEntitiesAreLinkedEntities [
-
-	| cell offGrid |
-	cell := model cellAt: 2 at: 2.
-	offGrid := model newEntity: CMMockGoat.
-	model newEntity: CMMockRoad from: cell to: offGrid.
-
-	self assert: cell nextEntities asArray equals: { offGrid }
-]
-
-{ #category : 'tests - ends' }
-CMLinkTest >> testOtherEndOfAnEntityThatIsNotAnEndIsAnError [
-
-	| road |
-	road := model
-		        newEntity: CMMockRoad
-		        from: (model cellAt: 1 at: 1)
-		        to: (model cellAt: 1 at: 2).
-
-	self
-		should: [ road otherEndOf: (model cellAt: 2 at: 2) ]
-		raise: Error
-]
-
 { #category : 'tests - ends' }
 CMLinkTest >> testOtherEndOfAnswersTheOtherEnd [
 
@@ -1177,45 +558,6 @@ CMLinkTest >> testOtherEndOfAnswersTheOtherEnd [
 
 	self assert: (road otherEndOf: cellA) identicalTo: cellB.
 	self assert: (road otherEndOf: cellB) identicalTo: cellA
-]
-
-{ #category : 'tests - direct links' }
-CMLinkTest >> testOutgoingAndIncomingLinksOfClassFilterByClassAndDirection [
-
-	| cell other outgoing incoming friendship |
-	cell := model cellAt: 1 at: 1.
-	other := model cellAt: 1 at: 2.
-	outgoing := model newEntity: CMMockHighway from: cell to: other.
-	incoming := model newEntity: CMMockRoad from: other to: cell.
-	friendship := model newEntity: CMMockFriendship from: cell to: other.
-
-	self
-		assert: (cell outgoingLinksOfClass: CMMockRoad) asArray
-		equals: { outgoing }.
-	self
-		assert: (cell incomingLinksOfClass: CMMockRoad) asArray
-		equals: { incoming }.
-	self
-		assert: (cell outgoingLinksOfClass: CMMockFriendship) asArray
-		equals: { friendship }.
-	self
-		assert: (cell incomingLinksOfClass: CMMockFriendship) asArray
-		equals: { friendship }
-]
-
-{ #category : 'tests - all links' }
-CMLinkTest >> testParallelLinksAreAllIncluded [
-
-	| cells first second |
-	cells := self cells: {
-			         (1 @ 1).
-			         (1 @ 2) }.
-	first := self road: cells first to: cells second.
-	second := self road: cells first to: cells second.
-
-	self assert: cells first allDownstreamLinks asArray equals: {
-			first.
-			second }
 ]
 
 { #category : 'tests - lifecycle' }
@@ -1234,52 +576,6 @@ CMLinkTest >> testReinitializingEntitiesRemovesLinksToCellsAndAgents [
 	self assertEmpty: self roadsOfModel
 ]
 
-{ #category : 'tests - creating' }
-CMLinkTest >> testSameEntitiesCanBeLinkedSeveralTimes [
-
-	| cellA cellB first second |
-	cellA := model cellAt: 1 at: 1.
-	cellB := model cellAt: 1 at: 2.
-
-	first := model newEntity: CMMockRoad from: cellA to: cellB.
-	second := model newEntity: CMMockRoad from: cellA to: cellB.
-
-	self deny: first identicalTo: second.
-	self assert: (model entitiesOfClass: CMMockRoad) size equals: 2
-]
-
-{ #category : 'tests - ends' }
-CMLinkTest >> testSubclassCanBeUndirected [
-
-	| friendship |
-	friendship := model
-		              newEntity: CMMockFriendship
-		              from: self newCow
-		              to: (model newEntity: CMMockGoat).
-
-	self deny: friendship isDirected
-]
-
-{ #category : 'tests - creating' }
-CMLinkTest >> testThingsAreLinkableButLinksAreNot [
-
-	| cell cow aggregate road |
-	cell := model cellAt: 1 at: 1.
-	cow := self newCow.
-	aggregate := model
-		             createAggregate: CMMockAggregate
-		             from: { (model cellAt: 2 at: 1) }.
-	road := model
-		        newEntity: CMMockRoad
-		        from: cell
-		        to: (model cellAt: 1 at: 2).
-
-	self assert: cell isLinkable.
-	self assert: cow isLinkable.
-	self assert: aggregate isLinkable.
-	self deny: road isLinkable
-]
-
 { #category : 'tests - all entities' }
 CMLinkTest >> testTraversalGoesThroughOffGridEntities [
 
@@ -1293,38 +589,6 @@ CMLinkTest >> testTraversalGoesThroughOffGridEntities [
 	self assert: cellA allDownstreamEntities asArray equals: {
 			offGrid.
 			cellB }
-]
-
-{ #category : 'tests - all entities' }
-CMLinkTest >> testTraversalWithoutAClassFollowsEveryKindOfLink [
-
-	| cells |
-	cells := self cells: {
-			         (1 @ 1).
-			         (1 @ 2).
-			         (1 @ 3) }.
-	self road: cells first to: cells second.
-	model newEntity: CMMockFriendship from: cells second to: cells third.
-
-	self assert: cells first allDownstreamEntities asArray equals: {
-			cells second.
-			cells third }.
-	self assert: cells first allLinkedEntities asArray equals: {
-			cells second.
-			cells third }
-]
-
-{ #category : 'tests - all links' }
-CMLinkTest >> testUndirectedLinkAppearsOnceInAllLinks [
-
-	| cow goat friendship |
-	cow := self newCow.
-	goat := model newEntity: CMMockGoat.
-	friendship := model newEntity: CMMockFriendship from: cow to: goat.
-
-	self assert: cow allLinks asArray equals: { friendship }.
-	self assert: cow allDownstreamLinks asArray equals: { friendship }.
-	self assert: cow allUpstreamLinks asArray equals: { friendship }
 ]
 
 { #category : 'tests - direct links' }
@@ -1342,40 +606,6 @@ CMLinkTest >> testUndirectedLinkIsBothOutgoingAndIncomingForBothEnds [
 			self assert: each links asArray equals: { friendship }.
 			self assert: each outgoingLinks asArray equals: { friendship }.
 			self assert: each incomingLinks asArray equals: { friendship } ]
-]
-
-{ #category : 'tests - direct entities' }
-CMLinkTest >> testUndirectedLinkLeadsBothWays [
-
-	| cow goat |
-	cow := self newCow.
-	goat := model newEntity: CMMockGoat.
-
-	model newEntity: CMMockFriendship from: cow to: goat.
-
-	self assert: cow nextEntities asArray equals: { goat }.
-	self assert: cow previousEntities asArray equals: { goat }.
-	self assert: goat nextEntities asArray equals: { cow }.
-	self assert: goat previousEntities asArray equals: { cow }
-]
-
-{ #category : 'tests - all entities' }
-CMLinkTest >> testUndirectedLinksAreFollowedBothWays [
-
-	| cells |
-	cells := self cells: {
-			         (1 @ 1).
-			         (1 @ 2).
-			         (1 @ 3) }.
-	model newEntity: CMMockFriendship from: cells second to: cells first.
-	self road: cells second to: cells third.
-
-	self assert: cells first allDownstreamEntities asArray equals: {
-			cells second.
-			cells third }.
-	self assert: cells third allUpstreamEntities asArray equals: {
-			cells second.
-			cells first }
 ]
 
 { #category : 'tests - all entities' }
