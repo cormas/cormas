@@ -1211,9 +1211,7 @@ CMModel >> registerEntity: anEntity [
 	"Add anEntity, just created in my simulation, to its population and give it its id. anEntity may not be initialized yet"
 
 	(self populationOf: anEntity class) add: anEntity.
-	anEntity
-		cormasModel: self;
-		id: (self newIdFor: anEntity class)
+	anEntity id: (self newIdFor: anEntity class)
 ]
 
 { #category : 'initialization' }

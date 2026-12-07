@@ -23,12 +23,6 @@ CMAgent class >> lookClass [
 	^ CMAgentLook
 ]
 
-{ #category : 'accessing' }
-CMAgent >> cormasModel [
-
-	^ cormasModel
-]
-
 { #category : 'controlling' }
 CMAgent >> die [
 	"I leave the grid and my links die with me"

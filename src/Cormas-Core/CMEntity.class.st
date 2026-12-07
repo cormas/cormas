@@ -66,7 +66,6 @@ Class {
 	#instVars : [
 		'id',
 		'context',
-		'cormasModel',
 		'isDead'
 	],
 	#classInstVars : [
@@ -271,16 +270,6 @@ CMEntity >> assertAliveTo: anAction [
 CMEntity >> classSideParameters [
 
 	^ self class classSideParameters
-]
-
-{ #category : 'accessing' }
-CMEntity >> cormasModel [
-	^ cormasModel
-]
-
-{ #category : 'accessing' }
-CMEntity >> cormasModel: aCMAbstractModel [
-	cormasModel := aCMAbstractModel
 ]
 
 { #category : 'accessing' }
