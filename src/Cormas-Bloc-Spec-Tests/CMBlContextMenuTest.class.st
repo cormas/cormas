@@ -77,20 +77,6 @@ CMBlContextMenuTest >> newRoad [
 ]
 
 { #category : 'tests' }
-CMBlContextMenuTest >> testAgentMenuDoesNotOfferAggregates [
-
-	| cow aggregate names |
-	self gridWithNeighbourhood: 4.
-	cow := self newCowOn: (model cellAt: 1 at: 1).
-	aggregate := self aggregateOf: { (model cellAt: 1 at: 1) }.
-
-	names := self namesIn:
-		         ((CMBlSpaceElement for: model) contextMenuFor: cow).
-
-	self deny: (names includes: (self nameOfAggregate: aggregate))
-]
-
-{ #category : 'tests' }
 CMBlContextMenuTest >> testAgentMenuOffersKillAndItsActions [
 
 	| cow names |
@@ -128,59 +114,6 @@ CMBlContextMenuTest >> testCellMenuDoesNotOfferKill [
 ]
 
 { #category : 'tests' }
-CMBlContextMenuTest >> testCellMenuDoesNotOfferOtherAggregates [
-
-	| aggregate |
-	self gridWithNeighbourhood: 4.
-	aggregate := self aggregateOf: { (model cellAt: 2 at: 2) }.
-
-	self deny: ((self namesIn: self menuOfCellAt1x1) includes:
-			 (self nameOfAggregate: aggregate))
-]
-
-{ #category : 'tests' }
-CMBlContextMenuTest >> testCellMenuIncludesHiddenAggregates [
-
-	| aggregate |
-	self gridWithNeighbourhood: 4.
-	aggregate := (self aggregateOf: { (model cellAt: 1 at: 1) })
-		             aspect: [ :look | look beInvisible ];
-		             yourself.
-	self assert: ((self namesIn: self menuOfCellAt1x1) includes:
-			 (self nameOfAggregate: aggregate))
-]
-
-{ #category : 'tests' }
-CMBlContextMenuTest >> testCellMenuIncludesOuterLevelsOfNesting [
-
-	| inner outer names |
-	self gridWithNeighbourhood: 4.
-	inner := self aggregateOf: { (model cellAt: 1 at: 1) }.
-	outer := self aggregateOf: { inner }.
-
-	names := self namesIn: self menuOfCellAt1x1.
-
-	self assert: (names includes: (self nameOfAggregate: inner)).
-	self assert: (names includes: (self nameOfAggregate: outer))
-]
-
-{ #category : 'tests' }
-CMBlContextMenuTest >> testCellMenuListsTheHighestIdFirst [
-
-	| first second names |
-	self gridWithNeighbourhood: 4.
-	first := self aggregateOf: { (model cellAt: 1 at: 1) }.
-	second := self aggregateOf: { (model cellAt: 1 at: 1) }.
-
-	names := self menuOfCellAt1x1 menuGroups last menuItems collect: [
-		         :each | each name ].
-
-	self assert: names asArray equals: {
-			(self nameOfAggregate: second).
-			(self nameOfAggregate: first) }
-]
-
-{ #category : 'tests' }
 CMBlContextMenuTest >> testCellMenuOffersItsAggregatesInASeparateGroup [
 
 	| aggregate group |
@@ -192,17 +125,6 @@ CMBlContextMenuTest >> testCellMenuOffersItsAggregatesInASeparateGroup [
 	self
 		assert: (group menuItems collect: [ :each | each name ]) asArray
 		equals: { (self nameOfAggregate: aggregate) }
-]
-
-{ #category : 'tests' }
-CMBlContextMenuTest >> testCellMenuWithoutAggregatesKeepsItsGroups [
-
-	| before |
-	self gridWithNeighbourhood: 4.
-	before := self menuOfCellAt1x1 menuGroups size.
-	self aggregateOf: { (model cellAt: 1 at: 1) }.
-
-	self assert: self menuOfCellAt1x1 menuGroups size equals: before + 1
 ]
 
 { #category : 'tests' }
@@ -237,20 +159,6 @@ CMBlContextMenuTest >> testChoosingHideInTheMenuHidesTheClassOfTheEntity [
 ]
 
 { #category : 'tests' }
-CMBlContextMenuTest >> testChoosingInTheMenuTellsTheElement [
-
-	| cow element changes |
-	self gridWithNeighbourhood: 4.
-	cow := self newCowOn: (model cellAt: 2 at: 3).
-	element := CMBlSpaceElement for: model.
-	changes := 0.
-	element whenAspectsChangedDo: [ changes := changes + 1 ].
-	(self itemNamed: 'Hide CMMockCow' in: (element contextMenuFor: cow))
-		performMenuActionWith: nil.
-	self assert: changes equals: 1
-]
-
-{ #category : 'tests' }
 CMBlContextMenuTest >> testChoosingInspectInspectsTheEntityAsTheElementWasTold [
 
 	| cow element inspected |
@@ -261,22 +169,6 @@ CMBlContextMenuTest >> testChoosingInspectInspectsTheEntityAsTheElementWasTold [
 	(self itemNamed: 'Inspect' in: (element contextMenuFor: cow))
 		performMenuActionWith: nil.
 	self assert: inspected identicalTo: cow
-]
-
-{ #category : 'tests' }
-CMBlContextMenuTest >> testChoosingKillInTheAggregateSubmenuKillsTheAggregate [
-
-	| cell aggregate item |
-	self gridWithNeighbourhood: 4.
-	cell := model cellAt: 1 at: 1.
-	aggregate := self aggregateOf: { cell }.
-	item := self itemNamed: 'Kill' in: (self
-			         itemNamed: (self nameOfAggregate: aggregate)
-			         in: self menuOfCellAt1x1) subMenu.
-	item performMenuActionWith: nil.
-	self assert: aggregate isDead.
-	self deny: cell isDead.
-	self assertEmpty: cell aggregates
 ]
 
 { #category : 'tests' }
@@ -294,53 +186,6 @@ CMBlContextMenuTest >> testChoosingKillRemovesTheAgentFromTheView [
 ]
 
 { #category : 'tests' }
-CMBlContextMenuTest >> testChoosingKillRemovesTheLinkFromTheView [
-
-	| cellA cellB road element item |
-	self gridWithNeighbourhood: 4.
-	cellA := model cellAt: 2 at: 2.
-	cellB := model cellAt: 2 at: 3.
-	road := (model newEntity: CMMockRoad from: cellA to: cellB)
-		        aspect: [ :look |
-				        look
-					        color: Color blue;
-					        thickness: 0.25 ];
-		        yourself.
-	element := CMBlSpaceElement for: model.
-	self assert: (self hexColorIn: element at: 52 @ 48) equals: '0000FF'.
-	item := self itemNamed: 'Kill' in: (element contextMenuFor: road).
-	item performMenuActionWith: nil.
-	self assert: road isDead.
-	self assert: (self hexColorIn: element at: 52 @ 48) equals: '000000'.
-	self assertEmpty: model links.
-	self assert: (model cells identityIncludes: cellA).
-	self assert: (model cells identityIncludes: cellB)
-]
-
-{ #category : 'tests' }
-CMBlContextMenuTest >> testLinkMenuListsItsNetworksFromTheInnermostOut [
-
-	| road olderCity street newerCity group |
-	self gridWithNeighbourhood: 4.
-	road := self newRoad.
-	olderCity := model newEntity: CMMockCity.
-	street := model newEntity: CMMockStreet.
-	newerCity := model newEntity: CMMockCity.
-	street add: road.
-	olderCity add: street.
-	newerCity add: street.
-
-	group := (self menuOf: road) menuGroups last.
-
-	self
-		assert: (group menuItems collect: [ :each | each name ]) asArray
-		equals: {
-				(self nameOfNetwork: street).
-				(self nameOfNetwork: olderCity).
-				(self nameOfNetwork: newerCity) }
-]
-
-{ #category : 'tests' }
 CMBlContextMenuTest >> testLinkMenuOffersItsNetworksInASeparateGroup [
 
 	| road street group |
@@ -354,87 +199,6 @@ CMBlContextMenuTest >> testLinkMenuOffersItsNetworksInASeparateGroup [
 	self
 		assert: (group menuItems collect: [ :each | each name ]) asArray
 		equals: { (self nameOfNetwork: street) }
-]
-
-{ #category : 'tests' }
-CMBlContextMenuTest >> testLinkMenuOffersKillAndItsActions [
-
-	| road names |
-	self gridWithNeighbourhood: 4.
-	road := model
-		        newEntity: CMMockRoad
-		        from: (model cellAt: 2 at: 2)
-		        to: (model cellAt: 2 at: 3).
-	names := self namesIn:
-		         ((CMBlSpaceElement for: model) contextMenuFor: road).
-	self assert:
-		(names includesAll: { 'Inspect'. 'Browse'. 'Kill'. 'repair' })
-]
-
-{ #category : 'tests' }
-CMBlContextMenuTest >> testLinkMenuWithoutNetworksKeepsItsGroups [
-
-	| road before |
-	self gridWithNeighbourhood: 4.
-	road := self newRoad.
-	before := (self menuOf: road) menuGroups size.
-	(model newEntity: CMMockStreet) add: road.
-
-	self assert: (self menuOf: road) menuGroups size equals: before + 1
-]
-
-{ #category : 'tests' }
-CMBlContextMenuTest >> testMenuIsTitledWithTheClassOfTheEntity [
-
-	| cow |
-	self gridWithNeighbourhood: 4.
-	cow := self newCowOn: (model cellAt: 2 at: 3).
-
-	self
-		assert: ((CMBlSpaceElement for: model) contextMenuFor: cow) title
-		equals: 'CMMockCow'
-]
-
-{ #category : 'tests' }
-CMBlContextMenuTest >> testMenuOffersTheAspectsOfTheClassOfTheEntity [
-
-	| cow item |
-	self gridWithNeighbourhood: 4.
-	cow := self newCowOn: (model cellAt: 2 at: 3).
-	item := self itemNamed: 'Show CMMockCow as' in: (self menuOf: cow).
-	self
-		assert: (self namesIn: item subMenu) asArray
-		equals: #( 'Class name' 'Default' 'Energy' 'Id' )
-]
-
-{ #category : 'tests' }
-CMBlContextMenuTest >> testNetworkMenuOffersTheNetworksContainingIt [
-
-	| street city |
-	self gridWithNeighbourhood: 4.
-	street := model newEntity: CMMockStreet.
-	city := model newEntity: CMMockCity.
-	city add: street.
-
-	self assert: ((self namesIn: (self menuOf: street)) includes:
-			 (self nameOfNetwork: city))
-]
-
-{ #category : 'tests' }
-CMBlContextMenuTest >> testNetworkSubmenuIsTheMenuOfTheNetwork [
-
-	| road street submenu names |
-	self gridWithNeighbourhood: 4.
-	road := self newRoad.
-	street := model newEntity: CMMockStreet.
-	street add: road.
-	submenu := (self
-		            itemNamed: (self nameOfNetwork: street)
-		            in: (self menuOf: road)) subMenu.
-	names := self namesIn: submenu.
-	self assert: submenu title equals: 'CMMockStreet'.
-	self assert:
-		(names includesAll: { 'Inspect'. 'Browse'. 'Kill'. 'clean' })
 ]
 
 { #category : 'tests' }

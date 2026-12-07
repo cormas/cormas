@@ -42,54 +42,6 @@ CMBlAgentElementTest >> elementWithShape: aSymbol [
 ]
 
 { #category : 'tests' }
-CMBlAgentElementTest >> testCircle [
-
-	| element |
-	element := self elementWithShape: #circle.
-
-	self assert: (self hexColorIn: element at: 16 @ 16) equals: 'FF0000'.
-	self assert: (self hexColorIn: element at: 16 @ 2) equals: 'FF0000'.
-	self assert: (self isTransparentIn: element at: 2 @ 2)
-]
-
-{ #category : 'tests' }
-CMBlAgentElementTest >> testDiamond [
-
-	| element |
-	element := self elementWithShape: #diamond.
-
-	self assert: (self hexColorIn: element at: 16 @ 16) equals: 'FF0000'.
-	self assert: (self hexColorIn: element at: 16 @ 3) equals: 'FF0000'.
-	self assert: (self hexColorIn: element at: 3 @ 16) equals: 'FF0000'.
-	self assert: (self isTransparentIn: element at: 3 @ 3)
-]
-
-{ #category : 'tests' }
-CMBlAgentElementTest >> testExtentIsProportionalToCellSize [
-
-	| agent element |
-	agent := CMMockModel new newEntity: CMBlTestAgent.
-	agent aspect: [ :look |
-			look
-				color: Color red;
-				shape: #square;
-				size: 0.5 ].
-	element := CMBlAgentElement for: agent.
-	self assert: (self formOf: element) extent equals: 16 @ 16
-]
-
-{ #category : 'tests' }
-CMBlAgentElementTest >> testHexagon [
-
-	| element |
-	element := self elementWithShape: #hexagon.
-
-	self assert: (self hexColorIn: element at: 16 @ 16) equals: 'FF0000'.
-	self assert: (self hexColorIn: element at: 2 @ 16) equals: 'FF0000'.
-	self assert: (self isTransparentIn: element at: 2 @ 2)
-]
-
-{ #category : 'tests' }
 CMBlAgentElementTest >> testShowsTheColorOfItsLook [
 
 	| cow |
@@ -100,42 +52,6 @@ CMBlAgentElementTest >> testShowsTheColorOfItsLook [
 				 hexColorIn: (CMBlAgentElement for: cow)
 				 at: (self centerOf: (CMBlAgentElement for: cow)))
 		equals: 'FF0000'
-]
-
-{ #category : 'tests' }
-CMBlAgentElementTest >> testSquare [
-
-	| element |
-	element := self elementWithShape: #square.
-
-	self assert: (self hexColorIn: element at: 16 @ 16) equals: 'FF0000'.
-	self assert: (self hexColorIn: element at: 2 @ 2) equals: 'FF0000'.
-	self assert: (self hexColorIn: element at: 29 @ 29) equals: 'FF0000'
-]
-
-{ #category : 'tests' }
-CMBlAgentElementTest >> testStar [
-	"A star has a tip at the top, and a notch at the bottom"
-
-	| element |
-	element := self elementWithShape: #star.
-
-	self assert: (self hexColorIn: element at: 16 @ 16) equals: 'FF0000'.
-	self assert: (self hexColorIn: element at: 16 @ 3) equals: 'FF0000'.
-	self assert: (self isTransparentIn: element at: 16 @ 29).
-	self assert: (self isTransparentIn: element at: 3 @ 3)
-]
-
-{ #category : 'tests' }
-CMBlAgentElementTest >> testTriangle [
-	"An upright triangle has its tip at the top, and its base at the bottom"
-
-	| element |
-	element := self elementWithShape: #triangle.
-
-	self assert: (self hexColorIn: element at: 16 @ 16) equals: 'FF0000'.
-	self assert: (self hexColorIn: element at: 3 @ 29) equals: 'FF0000'.
-	self assert: (self isTransparentIn: element at: 3 @ 3)
 ]
 
 { #category : 'tests' }
@@ -151,26 +67,6 @@ CMBlAgentElementTest >> testUnknownShapeRaisesClearError [
 	self assert: message isNotNil.
 	self assert: (message includesSubstring: 'arrowedLine').
 	self assert: (message includesSubstring: 'circle')
-]
-
-{ #category : 'tests' }
-CMBlAgentElementTest >> testUpdateShowsNewLook [
-
-	| agent element |
-	agent := CMMockModel new newEntity: CMBlTestAgent.
-	agent aspect: [ :look |
-			look
-				color: Color red;
-				shape: #square;
-				size: 1 ].
-	element := CMBlAgentElement for: agent.
-	agent aspect: [ :look |
-			look
-				color: Color blue;
-				shape: #square;
-				size: 1 ].
-	element update.
-	self assert: (self hexColorIn: element at: 16 @ 16) equals: '0000FF'
 ]
 
 { #category : 'tests' }

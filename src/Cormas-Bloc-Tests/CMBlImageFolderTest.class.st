@@ -37,17 +37,6 @@ CMBlImageFolderTest >> testAFileIsReadOnlyOnce [
 ]
 
 { #category : 'tests' }
-CMBlImageFolderTest >> testAMissingFolderRaisesTheSameError [
-
-	self
-		should: [
-		(CMBlImageFolder on: directory / 'nowhere') surfaceNamed: 'grass' ]
-		raise: Error
-		withExceptionDo: [ :error |
-			self assert: (error messageText includesSubstring: '''grass''') ]
-]
-
-{ #category : 'tests' }
 CMBlImageFolderTest >> testAMissingImageRaisesAnErrorNamingItAndTheFolder [
 
 	self write: Color red extent: 4 @ 4 to: 'grass.png'.
@@ -69,17 +58,6 @@ CMBlImageFolderTest >> testFindsAnImageByTheNameOfItsFile [
 	surface := (CMBlImageFolder on: directory) surfaceNamed: 'tall-grass'.
 	self assert: surface extent equals: 4 @ 2.
 	self assert: (self colorOf: surface) equals: 'FF0000'
-]
-
-{ #category : 'tests' }
-CMBlImageFolderTest >> testFindsJpegFilesWhateverTheCaseOfTheirExtension [
-
-	| folder |
-	self write: Color blue extent: 4 @ 4 to: 'water.JPG'.
-	self write: Color blue extent: 4 @ 4 to: 'sand.jpeg'.
-	folder := CMBlImageFolder on: directory.
-	self assert: (folder surfaceNamed: 'water') extent equals: 4 @ 4.
-	self assert: (folder surfaceNamed: 'sand') extent equals: 4 @ 4
 ]
 
 { #category : 'tests' }

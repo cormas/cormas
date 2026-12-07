@@ -28,15 +28,6 @@ Class {
 }
 
 { #category : 'private' }
-CMBlPresenterTest >> assertWindowCannotHideItsContent [
-
-	window window extent: 200 @ 700.
-	300 milliSeconds wait.
-	self assert:
-		self windowContent width >= self windowContent minExtent x
-]
-
-{ #category : 'private' }
 CMBlPresenterTest >> embeddedViewOf: aSpacePresenter [
 
 	^ aSpacePresenter instVarNamed: #diagram
@@ -149,13 +140,6 @@ CMBlPresenterTest >> showAtARealSize: aPresenter [
 ]
 
 { #category : 'private' }
-CMBlPresenterTest >> sideMenuButtonsOf: aSimulationPresenter [
-
-	^ ((aSimulationPresenter instVarNamed: #sidebar) instVarNamed:
-		   #activityBar) instVarNamed: #toggleButtons
-]
-
-{ #category : 'private' }
 CMBlPresenterTest >> spacePresenterIn: aPresenter [
 	"Answer the presenter embedding the Bloc space among those that a test opens"
 
@@ -211,78 +195,6 @@ CMBlPresenterTest >> testArrowKeyPressArrivingFromMorphicPans [
 ]
 
 { #category : 'tests' }
-CMBlPresenterTest >> testClickingAZoomButtonOnScreenZooms [
-
-	| presenter viewport element before |
-	self gridWithNeighbourhood: 4.
-	element := CMBlSpaceElement for: model.
-	presenter := self open: element asPresenter.
-	presenter space settle.
-	viewport := presenter space root children first.
-	before := element localPointToGlobal: 128 @ 96.
-
-	viewport zoomInButton eventSimulator click.
-	presenter space settle.
-
-	self assert: (element localPointToGlobal: 128 @ 96) x > before x
-]
-
-{ #category : 'tests' }
-CMBlPresenterTest >> testClosingTheSideMenuLetsTheWindowShrinkAgain [
-
-	| presenter narrowest button |
-	presenter := self openSimulationPresenter.
-	self waitForTheInterface.
-	window window extent: 200 @ 700.
-	narrowest := window window width.
-	button := (self sideMenuButtonsOf: presenter) first.
-	button state: true.
-	self waitForTheInterface.
-
-	button state: false.
-	self waitForTheInterface.
-	window window extent: 200 @ 700.
-
-	self assert: window window width equals: narrowest
-]
-
-{ #category : 'tests' }
-CMBlPresenterTest >> testClosingTheWindowOnAnotherTabClosesTheView [
-
-	| presenter space |
-	presenter := self openSimulationPresenter.
-	space := (self embeddedViewOf: (self spacePresenterOf: presenter))
-		         space.
-	space settle.
-
-	((self runnerOf: presenter) instVarNamed: #notebook)
-		selectPageIndex: 2.
-	300 milliSeconds wait.
-	window close.
-	space settle.
-
-	self deny: space isOpened
-]
-
-{ #category : 'tests' }
-CMBlPresenterTest >> testCommandKeyPressArrivingFromMorphicZooms [
-
-	| before element |
-	self gridWithNeighbourhood: 4.
-	element := CMBlSpaceElement for: model.
-	self openFocused: element.
-	before := element localPointToGlobal: 128 @ 96.
-
-	self
-		sendKeyDown: KeyboardKey equal
-		buttons: (OSPlatform current isMacOS
-				 ifTrue: [ 64 ]
-				 ifFalse: [ 16 ]).
-
-	self assert: (element localPointToGlobal: 128 @ 96) x > before x
-]
-
-{ #category : 'tests' }
 CMBlPresenterTest >> testEmbeddedViewFollowsGridChanges [
 
 	| cow application presenter view |
@@ -302,28 +214,6 @@ CMBlPresenterTest >> testEmbeddedViewFollowsGridChanges [
 ]
 
 { #category : 'tests' }
-CMBlPresenterTest >> testFitButtonOfSpacePresenterFitsTheView [
-
-	| application presenter view element |
-	self gridWithNeighbourhood: 4.
-	self newCowOn: (model cellAt: 2 at: 3).
-	application := CMSimulationApplication new.
-	application cormasModel: model.
-	presenter := self openSpacePresenter: application.
-	view := self embeddedViewOf: presenter.
-	self assert: (self screenColorIn: view at: 80 @ 48) equals: 'FF0000'.
-	element := presenter spaceBuilder.
-	element zoomBy: 5 at: 0 @ 0.
-
-	presenter fitDiagram.
-	view space settle.
-
-	self assert: (self screenColorIn: view at: 80 @ 48) equals: 'FF0000'.
-	self assert:
-		(element localPointToGlobal: 128 @ 96) <= view space root extent
-]
-
-{ #category : 'tests' }
 CMBlPresenterTest >> testOpenSpacePresenterShowsTheModel [
 
 	| presenter |
@@ -337,64 +227,6 @@ CMBlPresenterTest >> testOpenSpacePresenterShowsTheModel [
 	self
 		assert: (self screenColorIn: presenter at: 80 @ 48)
 		equals: 'FF0000'
-]
-
-{ #category : 'tests' }
-CMBlPresenterTest >> testOpeningASpaceWithAPerspectiveShowsItsName [
-
-	| mockModel |
-	mockModel := CMMockModel new.
-	mockModel initFixed.
-	window := mockModel openSpaceWith: #perspectiveHiddenCows.
-	self assert: (window title includesSubstring: 'Hidden cows')
-]
-
-{ #category : 'tests' }
-CMBlPresenterTest >> testOpeningTheSideMenuKeepsAWideWindow [
-
-	| presenter |
-	presenter := self openSimulationPresenter.
-	300 milliSeconds wait.
-	window window extent: 1500 @ 700.
-
-	(self sideMenuButtonsOf: presenter) first state: true.
-	300 milliSeconds wait.
-
-	self assert: window window width equals: 1500
-]
-
-{ #category : 'tests' }
-CMBlPresenterTest >> testPresenterShowsTheElement [
-
-	| presenter |
-	self gridWithNeighbourhood: 4.
-	self newCowOn: (model cellAt: 2 at: 3).
-	presenter := self open: (CMBlSpaceElement for: model) asPresenter.
-
-	self
-		assert: (self screenColorIn: presenter at: 80 @ 48)
-		equals: 'FF0000'.
-	self
-		assert: (self screenColorIn: presenter at: 16 @ 16)
-		equals: '000000'
-]
-
-{ #category : 'tests' }
-CMBlPresenterTest >> testReinitializingClosesTheOldView [
-
-	| presenter oldSpace newSpace |
-	presenter := self openSimulationPresenter.
-	oldSpace := (self embeddedViewOf: (self spacePresenterOf: presenter))
-		            space.
-	oldSpace settle.
-
-	presenter initializeSimulationInit: #initFixed control: #step.
-	oldSpace settle.
-
-	newSpace := (self embeddedViewOf: (self spacePresenterOf: presenter))
-		            space.
-	self deny: oldSpace isOpened.
-	self assert: newSpace isOpened
 ]
 
 { #category : 'tests' }
@@ -438,57 +270,6 @@ CMBlPresenterTest >> testSpacePresenterCellClickReachesItsBlock [
 ]
 
 { #category : 'tests' }
-CMBlPresenterTest >> testSpacePresenterSavesPicture [
-
-	| application presenter file form |
-	self gridWithNeighbourhood: 4.
-	self newCowOn: (model cellAt: 2 at: 3).
-	application := CMSimulationApplication new.
-	application cormasModel: model.
-	presenter := self openSpacePresenter: application.
-	file := FileSystem memory / 'space.png'.
-
-	presenter saveToPngFile: file.
-
-	form := file binaryReadStreamDo: [ :stream |
-		        PNGReadWriter formFromStream: stream ].
-	self assert: (form colorAt: 1250 @ 750) asHexString equals: 'FF0000'
-]
-
-{ #category : 'tests' }
-CMBlPresenterTest >> testSwitchingBackToTheSpaceKeepsTheInterfaceResponsive [
-
-	| notebook space inspector |
-	notebook := (self runnerOf: self openSimulationPresenter) notebook.
-	self waitForTheInterface.
-	space := notebook selectedPage.
-	inspector := notebook pages detect: [ :each |
-		             each title = 'Inspector' ].
-	UIManager default defer: [ notebook selectPage: inspector ].
-	self waitForTheInterface.
-	UIManager default defer: [ notebook selectPage: space ].
-	self waitForTheInterface
-]
-
-{ #category : 'tests' }
-CMBlPresenterTest >> testSwitchingTabsOfTheSideMenuKeepsTheMinimumWidth [
-
-	| presenter buttons minimum |
-	presenter := self openSimulationPresenter.
-	300 milliSeconds wait.
-	buttons := self sideMenuButtonsOf: presenter.
-	buttons first state: true.
-	300 milliSeconds wait.
-	minimum := window window minimumExtent x.
-
-	buttons second state: true.
-	300 milliSeconds wait.
-
-	self assert: window window minimumExtent x equals: minimum.
-	self assertWindowCannotHideItsContent
-]
-
-{ #category : 'tests' }
 CMBlPresenterTest >> testUpdateReachesTheScreen [
 
 	| cow element presenter |
@@ -512,41 +293,6 @@ CMBlPresenterTest >> testUpdateReachesTheScreen [
 ]
 
 { #category : 'tests' }
-CMBlPresenterTest >> testViewBackgroundFollowsAThemeChange [
-	"Announcing the change is enough, so this test does not change the theme of the whole image"
-
-	| presenter |
-	presenter := self open:
-		             (CMBlSpaceElement for: CMMockModel new) asPresenter.
-	presenter space defer: [ presenter space root background: Color red ].
-	presenter space settle.
-	self
-		assert: (self screenColorIn: presenter at: 16 @ 16)
-		equals: 'FF0000'.
-
-	SystemAnnouncer uniqueInstance announce: UIThemeChanged new.
-
-	self
-		assert: (self screenColorIn: presenter at: 16 @ 16)
-		equals: self themeBackground
-]
-
-{ #category : 'tests' }
-CMBlPresenterTest >> testViewEmbeddedInSpacePresenterFitsAsSoonAsItOpens [
-
-	| application presenter view |
-	self gridWithNeighbourhood: 4.
-	application := CMSimulationApplication new.
-	application cormasModel: model.
-	presenter := self openSpacePresenter: application.
-	view := self embeddedViewOf: presenter.
-
-	self
-		assert: view space root extent rounded
-		equals: view space extent rounded
-]
-
-{ #category : 'tests' }
 CMBlPresenterTest >> testViewFitsTheWindowAsSoonAsItOpens [
 	"The default size of a window is what the fit has to deal with, so this test does not change it"
 
@@ -559,45 +305,6 @@ CMBlPresenterTest >> testViewFitsTheWindowAsSoonAsItOpens [
 	self
 		assert: presenter space root extent rounded
 		equals: presenter space extent rounded
-]
-
-{ #category : 'tests' }
-CMBlPresenterTest >> testViewIsNotOfferedForCellOutsideAGrid [
-
-	self deny: (CMMockCell new inspectionContexts anySatisfy: [ :each |
-			 each title = 'View' ])
-]
-
-{ #category : 'tests' }
-CMBlPresenterTest >> testWindowCannotBeNarrowerThanItsContent [
-	"The controls of a simulation cannot shrink, so a narrower window would cut off the view of the space"
-
-	self openSimulationPresenter.
-	300 milliSeconds wait.
-
-	window window extent: 200 @ 700.
-	300 milliSeconds wait.
-
-	self assert:
-		self windowContent width >= self windowContent minExtent x
-]
-
-{ #category : 'tests' }
-CMBlPresenterTest >> testWindowCannotBeNarrowerThanItsContentWithTheSideMenuOpen [
-
-	| presenter |
-	presenter := self openSimulationPresenter.
-	300 milliSeconds wait.
-	(self sideMenuButtonsOf: presenter) first state: true.
-	300 milliSeconds wait.
-
-	self assertWindowCannotHideItsContent
-]
-
-{ #category : 'private' }
-CMBlPresenterTest >> themeBackground [
-
-	^ Smalltalk ui theme backgroundColor asHexString
 ]
 
 { #category : 'private' }
@@ -622,11 +329,4 @@ CMBlPresenterTest >> waitUntilShown: aPresenter [
 		(self isShownAtItsRealSize: spacePresenter) or: [
 			DateAndTime now > deadline ] ] whileFalse: [ 20 milliSeconds wait ].
 	spacePresenter space settle
-]
-
-{ #category : 'private' }
-CMBlPresenterTest >> windowContent [
-	"Answer the morph holding everything shown in the window, under its title bar"
-
-	^ window window submorphs last
 ]

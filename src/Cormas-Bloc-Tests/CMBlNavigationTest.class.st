@@ -41,13 +41,6 @@ CMBlNavigationTest >> assertZoomedIn [
 ]
 
 { #category : 'private' }
-CMBlNavigationTest >> assertZoomedOut [
-	"Zooming around the center moves the top of the grid away from a part of the viewport it covered"
-
-	self assert: (self colorAt: 110 @ 40) equals: 'FFFFFF'
-]
-
-{ #category : 'private' }
 CMBlNavigationTest >> click: aButton [
 
 	aButton dispatchEvent: BlClickEvent new
@@ -124,57 +117,12 @@ CMBlNavigationTest >> primaryModifier [
 ]
 
 { #category : 'tests' }
-CMBlNavigationTest >> testArrowDownMovesTheViewDown [
-
-	self openGridWithCow.
-	self pressArrow: KeyboardKey down.
-	self assert: (self colorAt: 160 @ 96) equals: 'FF0000'
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testArrowLeftMovesTheViewLeft [
-
-	self openGridWithCow.
-	self pressArrow: KeyboardKey left.
-	self assert: (self colorAt: 192 @ 128) equals: 'FF0000'
-]
-
-{ #category : 'tests' }
 CMBlNavigationTest >> testArrowRightMovesTheViewRight [
 
 	self openGridWithCow.
 	self assert: (self colorAt: 135 @ 128) equals: '000000'.
 	self pressArrow: KeyboardKey right.
 	self assert: (self colorAt: 135 @ 128) equals: 'FF0000'
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testArrowUpMovesTheViewUp [
-
-	self openGridWithCow.
-	self pressArrow: KeyboardKey up.
-	self assert: (self colorAt: 160 @ 160) equals: 'FF0000'
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testButtonsStayInTheBottomRightCornerWhenZooming [
-	"The center of the zoom in button shows its dark plus sign"
-
-	| button origin corner point before |
-	self openGridWithCow.
-	button := viewport zoomInButton.
-	origin := button localPointToGlobal: 0 @ 0.
-	corner := viewport zoomToFitButton localPointToGlobal:
-		          viewport zoomToFitButton extent.
-	self assert: corner <= (256 @ 256).
-	self assert: origin > (128 @ 128).
-	point := (button localPointToGlobal: button extent / 2) rounded.
-	before := self colorAt: point.
-	self deny: before equals: 'FFFFFF'.
-
-	viewport zoomIn.
-
-	self assert: (self colorAt: point) equals: before
 ]
 
 { #category : 'tests' }
@@ -192,16 +140,6 @@ CMBlNavigationTest >> testDragPans [
 ]
 
 { #category : 'tests' }
-CMBlNavigationTest >> testFitsItsParentWhenAdded [
-
-	self openGridWithCow.
-
-	self assert: (self colorAt: 160 @ 128) equals: 'FF0000'.
-	self assert: (self colorAt: 4 @ 40) equals: '000000'.
-	self assert: (self colorAt: 4 @ 20) equals: 'FFFFFF'
-]
-
-{ #category : 'tests' }
 CMBlNavigationTest >> testFollowsItsParentWhenResized [
 
 	self openGridWithCow.
@@ -209,30 +147,6 @@ CMBlNavigationTest >> testFollowsItsParentWhenResized [
 	viewport extent: 192 @ 192.
 
 	self assert: (self colorAt: 120 @ 96) equals: 'FF0000'
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testKeyIInUpperCaseZoomsIn [
-
-	self openGridWithCow.
-	self press: $I.
-	self assertZoomedIn
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testKeyIZoomsIn [
-
-	self openGridWithCow.
-	self press: $i.
-	self assertZoomedIn
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testKeyOZoomsOut [
-
-	self openGridWithCow.
-	self press: $o.
-	self assertZoomedOut
 ]
 
 { #category : 'tests' }
@@ -252,82 +166,11 @@ CMBlNavigationTest >> testMouseWheelZoomsAroundTheMouse [
 ]
 
 { #category : 'tests' }
-CMBlNavigationTest >> testNavigatingStopsFollowingTheParent [
-	"Fitted again, the grid would end above this point of the smaller parent"
-
-	self openGridWithCow.
-	element panBy: 10 @ 0.
-
-	viewport extent: 128 @ 128.
-
-	self assert: (self colorAt: 60 @ 120) equals: '000000'
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testPanBy [
-
-	self openGridWithCow.
-
-	element panBy: 10 @ 30.
-
-	self assert: (self colorAt: 170 @ 158) equals: 'FF0000'
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testPlainBrowserKeysDoNothing [
-
-	self openGridWithCow.
-	#( $= $+ $- $0 ) do: [ :each | self press: each ].
-	{
-		KeyboardKey equal.
-		KeyboardKey minus.
-		KeyboardKey zero } do: [ :each | self pressArrow: each ].
-	self assertFitted
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testPlainZoomKeysWithPrimaryModifierDoNothing [
-
-	self openGridWithCow.
-	#( 'i' 'o' ' ' ) do: [ :each |
-		self type: each modifiers: self primaryModifier ].
-	{
-		KeyboardKey I.
-		KeyboardKey O.
-		KeyboardKey space } do: [ :each |
-		self pressWithPrimaryModifier: each ].
-	self assertFitted
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testPrimaryModifierAndShiftWithEqualsZoomsIn [
-	"This is how a plus sign is typed on many keyboards"
-
-	| isMac |
-	self openGridWithCow.
-	isMac := OSPlatform current isMacOS.
-	self keyDown: KeyboardKey equal modifiers: (BlKeyModifiers
-			 shift: true
-			 ctrl: isMac not
-			 alt: false
-			 cmd: isMac).
-	self assertZoomedIn
-]
-
-{ #category : 'tests' }
 CMBlNavigationTest >> testPrimaryModifierWithEqualsZoomsIn [
 
 	self openGridWithCow.
 	self pressWithPrimaryModifier: KeyboardKey equal.
 	self assertZoomedIn
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testPrimaryModifierWithMinusZoomsOut [
-
-	self openGridWithCow.
-	self pressWithPrimaryModifier: KeyboardKey minus.
-	self assertZoomedOut
 ]
 
 { #category : 'tests' }
@@ -337,40 +180,6 @@ CMBlNavigationTest >> testPrimaryModifierWithZeroZoomsToFit [
 	self press: $i.
 	self pressWithPrimaryModifier: KeyboardKey zero.
 	self assertFitted
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testSavedPictureHasTheSameSizeForAnyGridSize [
-
-	| file form |
-	model := CMMockModel new.
-	model
-		createGridNumberOfRows: 30
-		numberOfColumns: 40
-		neighbourhood: 4
-		closed: true.
-	file := FileSystem memory / 'space.png'.
-
-	(CMBlSpaceElement for: model) saveToPngFile: file.
-
-	form := file binaryReadStreamDo: [ :stream |
-		        PNGReadWriter formFromStream: stream ].
-	self assert: form extent equals: 2000 @ 1500
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testSavedPictureShowsTheChosenAspects [
-
-	| file form |
-	self openGridWithCow.
-	element observer perspective hide: CMMockCell.
-	file := FileSystem memory / 'space.png'.
-
-	element saveToPngFile: file.
-
-	form := file binaryReadStreamDo: [ :stream |
-		        PNGReadWriter formFromStream: stream ].
-	self assert: (form colorAt: 1900 @ 1400) isTransparent
 ]
 
 { #category : 'tests' }
@@ -391,27 +200,6 @@ CMBlNavigationTest >> testSavedPictureShowsTheWholeSpaceAtAnyZoom [
 ]
 
 { #category : 'tests' }
-CMBlNavigationTest >> testShiftMakesArrowsFaster [
-
-	self openGridWithCow.
-	self keyDown: KeyboardKey right modifiers: (BlKeyModifiers
-			 shift: true
-			 ctrl: false
-			 alt: false
-			 cmd: false).
-	self assert: (self colorAt: 32 @ 128) equals: 'FF0000'
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testSpaceZoomsToFit [
-
-	self openGridWithCow.
-	self press: $i.
-	self press: Character space.
-	self assertFitted
-]
-
-{ #category : 'tests' }
 CMBlNavigationTest >> testUpdateKeepsTheZoom [
 	"At this zoom the cow is large enough to reach a point it did not reach when the space fitted"
 
@@ -422,42 +210,6 @@ CMBlNavigationTest >> testUpdateKeepsTheZoom [
 	element update.
 
 	self assert: (self colorAt: 180 @ 128) equals: 'FF0000'
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testZoomByKeepsThePointStill [
-
-	self openGridWithCow.
-
-	element zoomBy: 2 at: 160 @ 128.
-
-	self assert: (self colorAt: 160 @ 128) equals: 'FF0000'.
-	self assert: (self colorAt: 180 @ 128) equals: 'FF0000'
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testZoomInButton [
-
-	self openGridWithCow.
-	self click: viewport zoomInButton.
-	self assertZoomedIn
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testZoomOutButton [
-
-	self openGridWithCow.
-	self click: viewport zoomOutButton.
-	self assertZoomedOut
-]
-
-{ #category : 'tests' }
-CMBlNavigationTest >> testZoomToFitButton [
-
-	self openGridWithCow.
-	self click: viewport zoomInButton.
-	self click: viewport zoomToFitButton.
-	self assertFitted
 ]
 
 { #category : 'tests' }

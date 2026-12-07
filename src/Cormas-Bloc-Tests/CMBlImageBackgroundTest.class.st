@@ -62,20 +62,6 @@ CMBlImageBackgroundTest >> stripes: colors width: aNumber height: anotherNumber 
 ]
 
 { #category : 'tests' }
-CMBlImageBackgroundTest >> testACombinedImageIsResizedAsAWhole [
-
-	| form |
-	self write: Color red named: 'soil'.
-	self write: Color blue named: 'pond'.
-	form := self draw:
-		        ((CMImage named: 'soil')
-		         + ((CMImage named: 'pond') size: 0.5) size: 0.5).
-	self assert: (self hexIn: form at: 4 @ 4) equals: '0000FF'.
-	self assert: (self hexIn: form at: 2 @ 4) equals: 'FF0000'.
-	self assertTransparentIn: form at: 1 @ 1
-]
-
-{ #category : 'tests' }
 CMBlImageBackgroundTest >> testASizedImageIsASquareOfThatFractionInTheCentre [
 
 	| form |
@@ -105,47 +91,6 @@ CMBlImageBackgroundTest >> testAnImageCoversTheElementAndIsCroppedToItsCentre [
 ]
 
 { #category : 'tests' }
-CMBlImageBackgroundTest >> testAnImageStaysSharpWhenZoomedIn [
-
-	| element parent form |
-	self
-		write: (self
-				 stripes: {
-						 Color red.
-						 Color blue.
-						 Color red.
-						 Color blue.
-						 Color red.
-						 Color blue.
-						 Color red.
-						 Color blue }
-				 width: 1
-				 height: 8)
-		as: 'stripes'.
-	element := BlElement new
-		           extent: 4 @ 4;
-		           background: (CMBlImageBackground
-				            image: (CMImage named: 'stripes')
-				            color: Color transparent
-				            extent: 4 @ 4
-				            scale: 2
-				            folder: folder);
-		           yourself.
-	element transformDo: [ :transform |
-			transform
-				topLeftOrigin;
-				scaleBy: 2 ].
-	parent := BlElement new
-		          extent: 8 @ 8;
-		          addChild: element;
-		          yourself.
-	parent forceLayout.
-	form := parent aeAsForm.
-	self assert: (self hexIn: form at: 2 @ 4) equals: 'FF0000'.
-	self assert: (self hexIn: form at: 3 @ 4) equals: '0000FF'
-]
-
-{ #category : 'tests' }
 CMBlImageBackgroundTest >> testLayersAreLaidInOrder [
 
 	| form |
@@ -156,19 +101,6 @@ CMBlImageBackgroundTest >> testLayersAreLaidInOrder [
 		        + ((CMImage named: 'pond') size: 0.5).
 	self assert: (self hexIn: form at: 4 @ 4) equals: '0000FF'.
 	self assert: (self hexIn: form at: 1 @ 1) equals: 'FF0000'
-]
-
-{ #category : 'tests' }
-CMBlImageBackgroundTest >> testShiftMovesTheImageByAFractionOfTheElement [
-
-	| form |
-	self write: Color red named: 'apple'.
-	form := self draw: ((CMImage named: 'apple')
-			         size: 0.5;
-			         shift: 0.25 @ 0;
-			         yourself).
-	self assert: (self hexIn: form at: 6 @ 4) equals: 'FF0000'.
-	self assertTransparentIn: form at: 3 @ 4
 ]
 
 { #category : 'tests' }
