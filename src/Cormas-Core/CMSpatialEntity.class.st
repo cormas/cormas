@@ -103,20 +103,6 @@ CMSpatialEntity class >> neighbourhood_default [
 	^OrderedCollection new
 ]
 
-{ #category : 'instance creation' }
-CMSpatialEntity class >> new: aSpaceModel [
-
-	| newEntity |
-	newEntity := self new
-		             spaceModel: aSpaceModel;
-		             yourself.
-
-	aSpaceModel cormasModel registerEntity: newEntity.
-	newEntity initOccupants.
-
-	^ newEntity
-]
-
 { #category : 'default value' }
 CMSpatialEntity class >> theOccupants_default [
 	

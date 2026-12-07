@@ -354,15 +354,16 @@ The line takes no account of what is on the grid, and the agent only enters the 
 TCMLocated >> moveTo: aCell [
 	"Purpose: moves to a given location.
 	Example: self moveTo: self cell neighbourN"
-	
+
 	aCell isSpatialEntity ifFalse: [ ^ nil ].
 	aCell addOccupant: self. "before leaving, so that a refused move changes nothing"
 	self leave.
 	self cell: aCell.
-	
-	"We check if the model is nil because we want to make it possible to create cells and agents without a Cormas model. This is used primarily in tests"
-	self cormasModel ifNotNil: [
-		self positionInCell: (self cormasModel choosePositionForAgent: self inCell: aCell) ]
+
+	"A cell created alone, outside a grid, gives no position. This is used primarily in tests"
+	aCell spaceModel ifNotNil: [ :grid |
+		self positionInCell:
+			(grid choosePositionForAgent: self inCell: aCell) ]
 ]
 
 { #category : 'moving' }

@@ -1,38 +1,63 @@
 "
-SpaceModel has not been commented.  The comment should state the purpose of the class and also explain any unobvious aspects of the implementation.
+I am a spatial grid: a regular arrangement of cells, with their shape, their neighbourhood and their boundaries.
 
-Instance Variables:
-	activeAttribute	<ByteSymbol>	Name of the attribute selected from the menu Tools -> Click to... -> Change attribute... -> 
-	activeAttributeValue	<String>	Value entered when requested by the action just above
-	arrayOrigins	<Array>	 Array of the points representing the centers of the matrix cells within the window coordinates system
-	boundaries	<ByteSymbol>	either #toroidal or #closed
-	cardinal	<Integer>	line * column, total number of cells defining the spatial grid
-	column	<Integer>	number of columns of the spatial grid
-	cormasModel	<CormasModel>	the instance of CormasModel connected to the spaceModel
-	delimiter	<Integer>	0 for false, 1 for true: explicit separator lines between adjacent cells
-	gridCellImage	<Wrapper>	Wrapper of a regular cell (depends on the size of the window)
-	gridCellShape	<ByteSymbol>	#squared, #hexagonal or #irregular
-	line	<Integer>	number of lines of the spatial grid
-	nbNeighbours	<ByteSymbol>	#four, #six or #eight
-	rMaxEntityImage	<Float>	
-	spatialEntities	<Dictionary>	keys are class names of the different spatial entities of the coresponding CormasModel, values are lists of existing instances
-			
-	xll, yll ??
+## Responsibility:
 
+- I create my cells, keep them in grid order and answer them by index, by row and column, or at random.
+- I know the geometry of the grid: its dimensions, whether it is closed or toroidal, and the distances between cells.
+- I place agents inside their cell, at its centre or scattered in it, and I create aggregates of my cells.
+
+## Collaborators:
+
+- `CMCell`: my cells, which I create and which keep a link to me.
+- `CMSpaceNeighbourhood`: the configuration that sets the neighbours of each cell and their shape.
+- `CMSimulationContext`: the context I share with my cells and aggregates. I create them with `newEntity:`, so a model listening to the context registers them.
+- `CMSpatialEntityAggregate`: the aggregates I create from my cells.
+
+I do not know any model. A `CMModel` holds me and registers the cells I create.
+
+## Public API and Key Messages
+
+- `cellClass:` and `initializeRegularNumberOfRows:numberOfColumns:neighbourhood:closed:` to build the cells.
+- `cells`, `cellAt:`, `cellAt:at:`, `randomCell` to reach them.
+- `makeAgentsCenteredInCells`, `makeAgentsScatteredInCells` to choose how agents are placed in a cell.
+- `createAggregates:from:verifying:minimumSize:` and its variants to group cells.
+
+A grid works without a model, for example in a Playground:
+
+```
+| grid cow |
+grid := CMSpaceModel new.
+grid cellClass: CMMockCell.
+grid initializeRegularNumberOfRows: 3 numberOfColumns: 3 neighbourhood: 4 closed: true.
+cow := CMMockCow new.
+cow moveTo: grid upperLeftCell.
+cow moveTo: grid upperLeftCell neighbourE
+```
+
+## Internal Representation
+
+- `cells`: an `Array` of my cells, in row-major order.
+- `cellClass`: the class of the cells I create.
+- `context`: the simulation context, or a default context created when I am used alone.
+- `numberOfRows`, `numberOfColumns`, `isClosedEnvironment`, `neighbourhoodConfiguration`, `gridCellShape`: the geometry.
+- `areAgentsCenteredInCells`: whether agents stand at the centre of their cell or at a random point in it.
 "
 Class {
 	#name : 'CMSpaceModel',
 	#superclass : 'Object',
-	#traits : 'TCMRandom',
-	#classTraits : 'TCMRandom classTrait',
+	#traits : 'TCMRandom + TCMCreating',
+	#classTraits : 'TCMRandom classTrait + TCMCreating classTrait',
 	#instVars : [
 		'context',
-		'cormasModel',
 		'gridCellShape',
 		'isClosedEnvironment',
 		'numberOfRows',
 		'numberOfColumns',
-		'neighbourhoodConfiguration'
+		'neighbourhoodConfiguration',
+		'cells',
+		'cellClass',
+		'areAgentsCenteredInCells'
 	],
 	#category : 'Cormas-Core-Space',
 	#package : 'Cormas-Core',
@@ -71,17 +96,6 @@ CMSpaceModel class >> flatTopHexagons: aBoolean [
 	CMSpace6Neighbourhood flatTopHexagons: aBoolean
 ]
 
-{ #category : 'instance creation' }
-CMSpaceModel class >> forModel: aCormasModel [
-	" Answer a new space configured for aCormasModel "
-
-	^ self basicNew
-		cormasModel: aCormasModel;
-		simulationContext: aCormasModel simulationContext;
-		initialize;
-		yourself
-]
-
 { #category : 'accessing' }
 CMSpaceModel >> cardinal [
 "Returns 3 ,4, 6 or 8"
@@ -91,7 +105,7 @@ CMSpaceModel >> cardinal [
 { #category : 'accessing cell' }
 CMSpaceModel >> cellAt: index [
 
-	^ cormasModel cellPopulation at: index
+	^ cells at: index
 ]
 
 { #category : 'accessing cell' }
@@ -107,9 +121,15 @@ CMSpaceModel >> cellAtId: id [
 ]
 
 { #category : 'accessing' }
+CMSpaceModel >> cellClass: aClass [
+
+	cellClass := aClass
+]
+
+{ #category : 'accessing' }
 CMSpaceModel >> cells [
 
-	^ cormasModel cells
+	^ cells copy
 ]
 
 { #category : 'accessing cell' }
@@ -195,18 +215,25 @@ cell2   <SpatialEntityElement> "
 	^ cells asArray
 ]
 
+{ #category : 'private - aggregate' }
+CMSpaceModel >> cellsOfClass: aClass [
+	"Answer my cells that are instances of aClass, the base entities of new aggregates"
+
+	^ cells select: [ :each | each isKindOf: aClass ]
+]
+
 { #category : 'accessing cell' }
 CMSpaceModel >> cellsOfColumn: colNumber [
 	"Return the cells in the colNumber of the spatial grid.
 colNumber   <Integer> colNumber = Positive Integer"
 
-	^ cormasModel cells select: [ :cell | cell columnNumber = colNumber ]
+	^ cells select: [ :cell | cell columnNumber = colNumber ]
 ]
 
 { #category : 'accessing cell' }
 CMSpaceModel >> cellsOfRow: aRowNumber [
 
-	^ cormasModel cells select: [ :cell | cell rowNumber = aRowNumber ]
+	^ cells select: [ :cell | cell rowNumber = aRowNumber ]
 ]
 
 { #category : 'accessing cell' }
@@ -217,19 +244,17 @@ CMSpaceModel >> centralCell [
 	^ self cellAt: (numberOfRows * numberOfColumns / 2) asInteger + 1
 ]
 
-{ #category : 'private - accessing' }
-CMSpaceModel >> cormasModel [
-	" Answer the receiver's configured <CMAbstractModel> or nil "
+{ #category : 'agents placement' }
+CMSpaceModel >> choosePositionForAgent: anAgent inCell: aCell [
+	"Answer where anAgent stands in aCell, as a fraction of the cell. A scattered agent keeps away from the edges by 0.15 of a cell, so that an agent drawn at the default size stays inside its cell. The margin does not depend on how the agent is drawn, so that a simulation draws the same random numbers with or without a view"
 
-	^ cormasModel
-]
-
-{ #category : 'private - accessing' }
-CMSpaceModel >> cormasModel: aCormasModel [
-	" The cormasModel is some kind of model for the spaceModel (receive notification) "
-	
-	cormasModel := aCormasModel.
-
+	^ areAgentsCenteredInCells
+		  ifTrue: [ neighbourhoodConfiguration cellCenterFor: aCell ]
+		  ifFalse: [
+				  neighbourhoodConfiguration
+					  randomPointInCell: aCell
+					  withPadding: 0.15
+					  using: self randomNumberGenerator ]
 ]
 
 { #category : 'aggregate' }
@@ -262,11 +287,11 @@ integer = <integer> must be >= 1"
 	| coll eeInstances |
 	self isClosedEnvironment ifFalse: [ ^ self warningBoundaries ].
 	coll := OrderedCollection new.
-	eeInstances := (self cormasModel entitiesOfClass: baseEntityType)
-		               select: [ :c | aBlock value: c ].
+	eeInstances := (self cellsOfClass: baseEntityType) select: [ :c |
+		               aBlock value: c ].
 	(CMSpatialEntity connectedCellsAmong: eeInstances) do: [ :set |
-		set size < integer ifFalse: [
-			coll add: (self createOneAggregate: aggregateType from: set) ] ].
+			set size < integer ifFalse: [
+				coll add: (self createOneAggregate: aggregateType from: set) ] ].
 	^ coll asArray
 ]
 
@@ -289,9 +314,10 @@ The aggregates will  occupy the whole grid.
 { #category : 'initialization' }
 CMSpaceModel >> createCells [
 
-	1 to: self gridSize do: [ :i |
-		(cormasModel newEntity: self cormasModel cellClass)
-			spaceModel: self ].
+	cells := (1 to: self gridSize) collect: [ :i |
+			         (self newEntity: cellClass)
+				         spaceModel: self;
+				         yourself ]
 ]
 
 { #category : 'aggregate' }
@@ -383,13 +409,15 @@ CMSpaceModel >> getGroupsOfConnectedEntiesFrom: baseEntityType attribute: attrib
 
 	| newCollection baseEntities attributeValues eeInstances |
 	newCollection := OrderedCollection new.
-	baseEntities := self cormasModel entitiesOfClass: baseEntityType.
-	attributeValues := (baseEntities collect: [ :c | c perform: attributeName ]) asSet.
+	baseEntities := self cellsOfClass: baseEntityType.
+	attributeValues := (baseEntities collect: [ :c |
+		                    c perform: attributeName ]) asSet.
 
 	attributeValues do: [ :val |
-		eeInstances := baseEntities select: [ :c | (c perform: attributeName) = val ].
-		newCollection addAll:
-			(CMSpatialEntity connectedCellsAmong: eeInstances) ].
+			eeInstances := baseEntities select: [ :c |
+				               (c perform: attributeName) = val ].
+			newCollection addAll:
+				(CMSpatialEntity connectedCellsAmong: eeInstances) ].
 	^ newCollection
 ]
 
@@ -404,12 +432,12 @@ CMSpaceModel >> getSetsOfContiguousCellsHorizontalDividers: i verticalDividers: 
 	allComponents := Dictionary new.
 	1 to: i * j do: [ :n |
 	allComponents at: n put: OrderedCollection new ].
-	self cormasModel cells do: [ :cc |
-		line := (cc id / numberOfColumns) ceiling.
-		column := cc id - (line - 1 * numberOfColumns).
-		zone := numberOfColumns / nbCP * ((line / nbLP) ceiling - 1)
-		        + (column / nbCP) ceiling.
-		(allComponents at: zone) add: cc ].
+	cells do: [ :cc |
+			line := (cc id / numberOfColumns) ceiling.
+			column := cc id - (line - 1 * numberOfColumns).
+			zone := numberOfColumns / nbCP * ((line / nbLP) ceiling - 1)
+			        + (column / nbCP) ceiling.
+			(allComponents at: zone) add: cc ].
 	collec := OrderedCollection new.
 	1 to: allComponents size do: [ :n |
 	collec add: (allComponents at: n) ].
@@ -438,18 +466,18 @@ CMSpaceModel >> gridSize [
 
 { #category : 'initialization' }
 CMSpaceModel >> initialize [
+
 	super initialize.
-	"self resetSpatialEntities."
-	
-	isClosedEnvironment := true
+	cells := #(  ).
+	isClosedEnvironment := true.
+	areAgentsCenteredInCells := true
 ]
 
 { #category : 'initialization' }
 CMSpaceModel >> initializeRegularNumberOfRows: aNumberOfRows numberOfColumns: aNumberOfColumns neighbourhood: aNumber closed: aBoolean [
-	" Private - Create a grid of regular cells."
+	" Private - Create a grid of regular cells, which replace the previous ones."
 
-	self cormasModel cellPopulation do: [ :each | each releaseRelations ].
-	self cormasModel resetEntities: self cormasModel cellClass.
+	cells do: [ :each | each releaseRelations ].
 	self numberOfRows: aNumberOfRows numberOfColumns: aNumberOfColumns.
 	isClosedEnvironment := aBoolean.
 	self numberOfNeighbours: aNumber
@@ -488,6 +516,18 @@ CMSpaceModel >> lowerRightCell [
 	^ self cellAt: numberOfColumns * numberOfRows
 ]
 
+{ #category : 'agents placement' }
+CMSpaceModel >> makeAgentsCenteredInCells [
+
+	areAgentsCenteredInCells := true
+]
+
+{ #category : 'agents placement' }
+CMSpaceModel >> makeAgentsScatteredInCells [
+
+	areAgentsCenteredInCells := false
+]
+
 { #category : 'accessing' }
 CMSpaceModel >> nearestEmptyCellFor: aCell [
 
@@ -509,14 +549,6 @@ CMSpaceModel >> neighbourhoodConfiguration: aCMSpaceNeighbourhood [
 	self gridCellShape: neighbourhoodConfiguration gridCellShapeType.
 	self createCells.
 	neighbourhoodConfiguration initializeNeighbourhoodFor: self
-]
-
-{ #category : 'private - init' }
-CMSpaceModel >> newEntity: aClass [
-
-	^ (aClass new: self)
-		  simulationContext: context;
-		  yourself
 ]
 
 { #category : 'private - accessing' }
@@ -590,16 +622,16 @@ CMSpaceModel >> printOn: aStream [
 CMSpaceModel >> randomCell [
 	"Return a spatialEntityElement (aCell) picked randomly from the spatial grid."
 
-	^ self selectRandomlyFrom: cormasModel cells
+	^ self selectRandomlyFrom: cells
 ]
 
-{ #category : 'as yet unclassified' }
+{ #category : 'accessing' }
 CMSpaceModel >> simulationContext [
 
-	^ context
+	^ context ifNil: [ context := CMDefaultContext new ]
 ]
 
-{ #category : 'as yet unclassified' }
+{ #category : 'accessing' }
 CMSpaceModel >> simulationContext: aContext [
 
 	context := aContext

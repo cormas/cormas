@@ -39,7 +39,6 @@ SheepModel >> step
 - `entityIds`: the last id given in each class.
 - `spaceModel`: the `CMSpaceModel`.
 - `cellClass` and `agentClasses`: the classes of my cells and of my agents.
-- `areAgentsCenteredInCells`: whether agents are drawn at the centre of their cell or scattered in it.
 - `context`: the simulation context, which holds the random generator and the current time step.
 
 ### Implementation Points
@@ -57,7 +56,6 @@ Class {
 		'entities',
 		'cellClass',
 		'agentClasses',
-		'areAgentsCenteredInCells',
 		'entityIds'
 	],
 	#classInstVars : [
@@ -521,13 +519,6 @@ CMModel >> cellClass: aClass [
 	cellClass := aClass
 ]
 
-{ #category : 'private - entities' }
-CMModel >> cellPopulation [
-	"The stored cells in the order of the grid, for the indexed access of the space model. Cells cannot die, so it never holds a dead one"
-
-	^ self populationOf: self cellClass
-]
-
 { #category : 'accessing - entities' }
 CMModel >> cells [
 
@@ -547,32 +538,6 @@ CMModel >> centralCell [
 	"Purpose: returns the cell located at the center of the spatial grid. Number of lines and number of columns of the spatial grid have to be odd"
 
 	^ self spaceModel centralCell
-]
-
-{ #category : 'private' }
-CMModel >> choosePositionForAgent: anAgent inCell: aCell [
-	"Answer where anAgent stands in aCell, as a fraction of the cell. A scattered agent keeps away from the edges by 0.15 of a cell, so that an agent drawn at the default size stays inside its cell. The margin does not depend on how the agent is drawn, so that a simulation draws the same random numbers with or without a view"
-
-	| config |
-	config := self spaceModel neighbourhoodConfiguration.
-	^ areAgentsCenteredInCells
-		  ifTrue: [ config cellCenterFor: aCell ]
-		  ifFalse: [
-				  config
-					  randomPointInCell: aCell
-					  withPadding: 0.15
-					  using: self randomNumberGenerator ]
-]
-
-{ #category : 'as yet unclassified' }
-CMModel >> choosePositionForAgentInCell: aCell [ 
-
-	| config |
-	config := self spaceModel neighbourhoodConfiguration.
-	
-    ^ areAgentsCenteredInCells
-        ifTrue:  [ config cellCenterFor: aCell ]
-        ifFalse: [ config randomPointInCell: aCell using: self randomNumberGenerator ].
 ]
 
 { #category : 'accessing' }
@@ -756,14 +721,16 @@ Example: self createAggregates: SquareArea horizontalDividers: 5 verticalDivider
 
 { #category : 'instance creation - spatial grid' }
 CMModel >> createGridNumberOfRows: aNumberOfRows numberOfColumns: aNumberOfColumns neighbourhood: aNumber closed: aBoolean [
-	<api>
 	"Create a spatial grid made of regular cells (all the cells have the same shape).
 	The neighbourhood can be 3, 4, 6 or 8 cells: 3 for triangular cells, 4 or 8 for squared cells, and 6 for hexagonal cells.
 	closed set the boundaries of the grid: false means that the grid is torroidal. 
 	Ex: self createGridNumberOfRows: 5 numberOfColumns: 10 neighbourhood: 6 closed: false
 	 => instanciates a 5 x 10 torroidal grid made of hexagonal cells"
 
+	<api>
+	self resetEntities: self cellClass.
 	self spaceModel
+		cellClass: self cellClass;
 		initializeRegularNumberOfRows: aNumberOfRows
 		numberOfColumns: aNumberOfColumns
 		neighbourhood: aNumber
@@ -924,9 +891,7 @@ CMModel >> initialize [
 
 	self initializeParameters.
 	self initializeModelClasses.
-	self initializeSpaceModel.
-
-	areAgentsCenteredInCells := true
+	self initializeSpaceModel
 ]
 
 { #category : 'accessing' }
@@ -971,8 +936,9 @@ CMModel >> initializeSpaceModel [
 	" Private - Setup the receiver's space model only if the model has a spatial entity cell class defined "
 
 	self cellClass ifNil: [ ^ nil ].
-	self spaceModel: (CMSpaceModel forModel: self).
-
+	self spaceModel: (CMSpaceModel new
+			 simulationContext: self simulationContext;
+			 yourself)
 ]
 
 { #category : 'accessing' }
@@ -1012,14 +978,16 @@ CMModel >> lowerRightCell [
 
 { #category : 'as yet unclassified' }
 CMModel >> makeAgentsCenteredInCells [
+
 	<api>
-	areAgentsCenteredInCells := true
+	self spaceModel makeAgentsCenteredInCells
 ]
 
 { #category : 'as yet unclassified' }
 CMModel >> makeAgentsScatteredInCells [
+
 	<api>
-	areAgentsCenteredInCells := false
+	self spaceModel makeAgentsScatteredInCells
 ]
 
 { #category : 'perspectives' }

@@ -1080,6 +1080,26 @@ CMSpaceModelTest >> situation5For8x10HexagonalFlatClosed [
 ]
 
 { #category : 'tests' }
+CMSpaceModelTest >> testAnAgentMovesBetweenTheCellsOfAGridWithoutAModel [
+
+	| grid cow |
+	grid := CMSpaceModel new.
+	grid cellClass: CMMockCell.
+	grid
+		initializeRegularNumberOfRows: 3
+		numberOfColumns: 3
+		neighbourhood: 4
+		closed: true.
+	cow := CMMockCow new.
+	cow moveTo: grid upperLeftCell.
+	cow moveTo: grid upperLeftCell neighbourE.
+
+	self assert: cow cell identicalTo: (grid cellAt: 1 at: 2).
+	self deny: grid upperLeftCell hasOccupants.
+	self assert: (grid cells includes: grid randomCell)
+]
+
+{ #category : 'tests' }
 CMSpaceModelTest >> testAxialCoordinates2x4HexagonalPointyClosed [
 
 	| expectedCoordinates model offsetCoordinates axialCoordinates |

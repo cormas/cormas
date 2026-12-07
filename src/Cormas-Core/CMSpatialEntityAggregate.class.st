@@ -446,6 +446,13 @@ CMSpatialEntityAggregate >> size [
 ]
 
 { #category : 'accessing' }
+CMSpatialEntityAggregate >> spaceModel [
+	"The grid of an aggregate is the grid of its cells"
+
+	^ self elementaryComponents anyOne spaceModel
+]
+
+{ #category : 'accessing' }
 CMSpatialEntityAggregate >> surround [
 
 	^ surround

@@ -31,6 +31,32 @@ CMSpatialEntityAggregateTest >> setUp [
 ]
 
 { #category : 'tests' }
+CMSpatialEntityAggregateTest >> testAnAggregateFindsItsNearestCellWhicheverWayItWasCreated [
+
+	| aggregates |
+	model := CMMockModel new.
+	model
+		createGridNumberOfRows: 5
+		numberOfColumns: 5
+		neighbourhood: 4
+		closed: true.
+	aggregates := {
+		              (model
+			               createAggregates: CMMockAggregate
+			               from: CMMockCell
+			               verifying: [ :each | each id <= 10 ]
+			               minimumSize: 1) first.
+		              (model
+			               createAggregate: CMMockAggregate
+			               from: (model cells copyFrom: 16 to: 20)) }.
+
+	aggregates do: [ :each |
+			self
+				assert: (each nearestCellVerifying: [ :cell | cell id = 25 ])
+				identicalTo: (model cellAt: 5 at: 5) ]
+]
+
+{ #category : 'tests' }
 CMSpatialEntityAggregateTest >> testSetSurroundCanBeFixedWithRandomSeed [
 
 	| aggregate firstSurround secondSurround |
