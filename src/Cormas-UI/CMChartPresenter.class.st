@@ -1,17 +1,17 @@
 "
-I show one chart of a model or of an entity, drawn from the data recorded on it, in a tab of my host or in a window of my own.
+I show one chart of a model or of an entity, drawn from the data recorded on it.
 
 ## Responsibility:
 
 - I draw the chart that a `<chart>` method of my subject returns. Clicking an entry of its legend hides its series or shows it again, and series stay hidden when the chart is drawn again.
 - For a chart with a series shown at the shown step only, such as a histogram of one step, I show the latest recorded step after each displayed step, and a step slider chooses another one, which stays shown until the next displayed step.
 - I say why the chart cannot be drawn, such as a probe or an entity that was not recorded, instead of drawing it.
-- I save a picture of the chart in the output folder of the model, and move to a window of my own and back to the tabs of my host, keeping my hidden series and my chosen step.
+- I save a picture of the chart in the output folder of the model, and make a copy of myself that keeps my hidden series and my chosen step.
 
 ## Collaborators:
 
 - `CMChart>>seriesDataOf:in:` and `canvasOf:hiding:` draw the chart from the data of the simulation; `CMSeriesData>>upToStep:` keeps the data up to the chosen step.
-- My host, a `TCMViewHost` such as `CMSimulationRunnerPresenter` or `CMEntityInspectorPresenter`, creates me with `newChartView:of:`, moves me (`moveToWindow:`, `moveToTabs:`), closes me (`closeView:`) and asks me to `updateDiagram` after each displayed step, which I do through its `updateInInterface:`.
+- My host, a `CMChartsPresenter`, creates me with `newChartView:of:` and asks me to `updateDiagram` after each displayed step, which I do through its `updateInInterface:`.
 
 ## Public API and Key Messages
 
@@ -40,24 +40,22 @@ application cormasModel: simulation cormasModel.
 - `subject`: the model or the entity whose chart I show; `chartSelector`: the method that returns it; `chart`: the `CMChart` it returned.
 - `hiddenSeries`: the names of the hidden series.
 - `upToStep`: the step up to which the data is drawn, `Float infinity` for all of it; `shownStep`: the step shown by the series shown at the shown step only; `stepSlider`: the slider that chooses it, in my layout only for such a chart.
-- `host`: who manages me; `detachedWindow`: my window, when I am not in a tab.
+- `host`: who manages me.
 
 ### Implementation Points
 
-- Spec cannot move a presenter from a tab to a window, so a moved chart is a copy (`copyFor:`), as for views of the space.
+- Spec cannot move a presenter from a tab to a window, so a chart shown in another window is a copy (`copyFor:`).
 "
 Class {
 	#name : 'CMChartPresenter',
 	#superclass : 'SpPresenter',
 	#instVars : [
-		'buttonBar',
 		'chartView',
 		'messageLabel',
 		'subject',
 		'chart',
 		'chartSelector',
 		'host',
-		'detachedWindow',
 		'stepSlider',
 		'upToStep',
 		'shownStep',
@@ -99,13 +97,6 @@ CMChartPresenter >> chartView [
 	^ chartView
 ]
 
-{ #category : 'updating' }
-CMChartPresenter >> closeDiagram [
-	"Nothing keeps running for a chart once it is no longer shown"
-
-	
-]
-
 { #category : 'initialization' }
 CMChartPresenter >> connectPresenters [
 	stepSlider whenValueChangedDo: [ :value |
@@ -132,23 +123,9 @@ CMChartPresenter >> cormasModel [
 { #category : 'initialization' }
 CMChartPresenter >> defaultLayout [
 	^ SpBoxLayout newTopToBottom
-		  add: buttonBar expand: false;
 		  add: messageLabel expand: false;
 		  add: chartView;
 		  yourself
-]
-
-{ #category : 'accessing' }
-CMChartPresenter >> detachedWindow [
-	"Return the window of my own, when I was moved out of the tabs of my host"
-
-	^ detachedWindow
-]
-
-{ #category : 'accessing' }
-CMChartPresenter >> displayedTitle [
-
-	^ self title
 ]
 
 { #category : 'updating' }
@@ -197,9 +174,6 @@ CMChartPresenter >> host: aHost [
 CMChartPresenter >> initializePresenters [
 	hiddenSeries := Set new.
 	upToStep := Float infinity.
-	buttonBar := SpBoxLayout newLeftToRight
-		             spacing: 5;
-		             yourself.
 	messageLabel := self newLabel.
 	chartView := SpRoassalInspectorPresenter new.
 	stepSlider := self newSlider
@@ -208,62 +182,10 @@ CMChartPresenter >> initializePresenters [
 ]
 
 { #category : 'accessing' }
-CMChartPresenter >> isInWindow [
-
-	^ detachedWindow isNotNil
-]
-
-{ #category : 'accessing' }
 CMChartPresenter >> message [
 	"Return why the chart cannot be drawn, or an empty string"
 
 	^ messageLabel label
-]
-
-{ #category : 'actions' }
-CMChartPresenter >> moveElsewhere [
-
-	self isInWindow
-		ifTrue: [ host moveToTabs: self ]
-		ifFalse: [ host moveToWindow: self ]
-]
-
-{ #category : 'actions' }
-CMChartPresenter >> offerToSaveAndMove [
-	"Offer to save a picture of me, and to move me to a window of my own and back to the tabs of my host"
-	buttonBar
-		add: (self newButton
-				 label: 'Save a picture';
-				 icon: (self iconNamed: #smallSave);
-				 help: 'Save a picture of the chart in the output folder of the model';
-				 action: [ self saveToPng ];
-				 yourself)
-		expand: false;
-		add: (self newButton
-				 label: 'Move';
-				 icon: (self iconNamed: #window);
-				 help: 'Move this chart to a window of its own, or back to the tabs';
-				 action: [ self moveElsewhere ];
-				 yourself)
-		expand: false
-]
-
-{ #category : 'actions' }
-CMChartPresenter >> openInWindow [
-	"Show me in a window of my own. Closing the window closes me in my host"
-
-	detachedWindow := self asWindow.
-	detachedWindow
-		title: self displayedTitle;
-		initialExtent: 900 @ 600;
-		whenClosedDo: [ host closeView: self ].
-	detachedWindow open
-]
-
-{ #category : 'actions' }
-CMChartPresenter >> registerIn: aHost [
-
-	aHost charts add: self
 ]
 
 { #category : 'actions' }

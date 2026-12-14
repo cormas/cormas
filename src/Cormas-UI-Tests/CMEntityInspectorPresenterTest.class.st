@@ -17,6 +17,12 @@ CMEntityInspectorPresenterTest >> cow [
 ]
 
 { #category : 'private' }
+CMEntityInspectorPresenterTest >> goat [
+
+	^ (simulation cormasModel entitiesOfClass: CMMockGoat) first
+]
+
+{ #category : 'private' }
 CMEntityInspectorPresenterTest >> open [
 
 	windows add: inspector open
@@ -50,16 +56,20 @@ CMEntityInspectorPresenterTest >> setUp [
 { #category : 'running' }
 CMEntityInspectorPresenterTest >> tearDown [
 
-	inspector closeAllViews.
+	inspector closeChartsInWindows.
 	windows do: [ :each | each close ].
 	super tearDown
 ]
 
 { #category : 'tests' }
-CMEntityInspectorPresenterTest >> testAnEntityHasATabForItselfForItsDataAndForEachOfItsCharts [
+CMEntityInspectorPresenterTest >> testAnEntityHasATabForItselfForItsDataAndForAllItsCharts [
 
-	inspector entity: self cow.
-	self assert: self pageTitles equals: #( 'Inspector' 'Data' 'Energy' )
+	inspector entity: self goat.
+	self assert: self pageTitles equals: #( 'Inspector' 'Data' 'Charts' ).
+	self
+		assertCollection: inspector chartsPresenter offeredTitles
+		hasSameElements: (CMMockGoat chartSelectors collect: [ :each |
+				 (self goat perform: each) title ])
 ]
 
 { #category : 'tests' }
@@ -72,12 +82,12 @@ CMEntityInspectorPresenterTest >> testAnEntityWithoutProbesHasNoDataTab [
 { #category : 'tests' }
 CMEntityInspectorPresenterTest >> testClosingTheInspectorClosesTheWindowsOfItsCharts [
 
-	| moved |
+	| duplicate |
 	inspector entity: self cow.
 	self open.
-	moved := inspector moveToWindow: inspector charts first.
+	duplicate := inspector duplicateCharts: inspector chartsPresenter.
 	windows removeFirst close.
-	self deny: moved detachedWindow isOpen
+	self deny: duplicate window isOpen
 ]
 
 { #category : 'tests' }
@@ -95,13 +105,12 @@ CMEntityInspectorPresenterTest >> testClosingTheInspectorStopsFollowingTheSimula
 { #category : 'tests' }
 CMEntityInspectorPresenterTest >> testTheChartsAreDrawnAgainAfterAStep [
 
-	| canvas |
+	| chart canvas |
 	inspector entity: self cow.
 	self open.
 	inspector notebook selectPage: inspector notebook pages last.
-	canvas := inspector charts first chartView canvas.
+	chart := inspector chartsPresenter shownChart.
+	canvas := chart chartView canvas.
 	simulation runStep.
-	self
-		deny: inspector charts first chartView canvas
-		identicalTo: canvas
+	self deny: chart chartView canvas identicalTo: canvas
 ]

@@ -1,22 +1,23 @@
 "
-I run a simulation and show it: its views of the space, its data and each of its charts, in tabs.
+I run a simulation and show it: its views of the space, its data and its charts, in tabs.
 
 ## Responsibility:
 
 - Step or run the simulation, and update what is shown after each step.
-- Manage any number of views of the space, each with its own choices: add a new one, duplicate one, move one to a window of its own and back, close one. Each chart of the model has a tab of its own, which moves to a window and back in the same way.
+- Manage any number of views of the space, each with its own choices: add a new one, duplicate one, move one to a window of its own and back, close one. The charts of the model share one tab, which can be copied to windows.
 - Close all the views and charts when the simulation is initialized again, and show one new view with the perspective that the init method names with the pragma `<perspective: #perspectiveX>`.
 
 ## Collaborators:
 
-- `CMSpacePresenter`: each view of the space; `CMChartPresenter`: each chart. Both answer `copyFor:`, `registerIn:`, `openInWindow`, `isInWindow`, `detachedWindow`, `displayedTitle`, `updateDiagram` and `closeDiagram`, so that I move and close them alike.
-- `TCMViewHost`: moves, closes and updates them, as for the charts of an entity in `CMEntityInspectorPresenter`.
+- `CMSpacePresenter`: each view of the space. It answers `copyFor:`, `registerIn:`, `openInWindow`, `isInWindow`, `detachedWindow`, `displayedTitle`, `updateDiagram` and `closeDiagram`, so that I can move and close it.
+- `TCMViewHost`: moves, closes and updates the views.
+- `TCMChartsHost`: shows the charts in a tab and in windows, as for an entity in `CMEntityInspectorPresenter`.
 - `CMObserver`: the state of each view, which moves with it between a tab and a window.
 - `CMSimulation`: the simulation I run.
 
 ## Public API and Key Messages
 
-- `views`, `charts`, `newView`, `newChartView:of:`, `newViewWith:`, `duplicateView:`, `moveToWindow:`, `moveToTabs:`, `closeView:`, `closeAllViews`
+- `views`, `chartsPresenter`, `newView`, `newViewWith:`, `duplicateView:`, `moveToWindow:`, `moveToTabs:`, `closeView:`, `closeAllViews`
 - `stepSimulation`
 
 ```
@@ -25,8 +26,8 @@ I run a simulation and show it: its views of the space, its data and each of its
 
 ## Internal Representation
 
-- `views`: the views of the space, in the order they were opened; `charts`: the charts.
-- `pages`: the tab of each view or chart that is in a tab.
+- `views`: the views of the space, in the order they were opened.
+- `pages`: the tab of each view that is in a tab.
 - `newViewPage`: the last tab, which adds a view when it is clicked.
 
 ### Implementation Points
@@ -36,8 +37,8 @@ I run a simulation and show it: its views of the space, its data and each of its
 Class {
 	#name : 'CMSimulationRunnerPresenter',
 	#superclass : 'SpPresenter',
-	#traits : 'TCMViewHost',
-	#classTraits : 'TCMViewHost classTrait',
+	#traits : 'TCMViewHost + TCMChartsHost',
+	#classTraits : 'TCMViewHost classTrait + TCMChartsHost classTrait',
 	#instVars : [
 		'runButton',
 		'stepButton',
@@ -49,10 +50,7 @@ Class {
 		'dataPage',
 		'views',
 		'pages',
-		'newViewPage',
-		'chartsPresenter',
-		'chartsPage',
-		'chartsInWindows'
+		'newViewPage'
 	],
 	#category : 'Cormas-UI-Simulation',
 	#package : 'Cormas-UI',
@@ -85,7 +83,7 @@ CMSimulationRunnerPresenter class >> exampleEmpty [
 
 { #category : 'views' }
 CMSimulationRunnerPresenter >> addTab: aView [
-	"Show aView, a space view or a chart, in a closeable tab just before the tab that adds views. The notebook can only add a tab at the end, so that tab is removed and added again"
+	"Show aView, a view of the space, in a closeable tab just before the tab that adds views. The notebook can only add a tab at the end, so that tab is removed and added again"
 
 	notebook removePage: newViewPage.
 	self addPageFor: aView.
@@ -113,28 +111,10 @@ CMSimulationRunnerPresenter >> beInRunningMode [
 	stepButton enabled: false
 ]
 
-{ #category : 'accessing' }
-CMSimulationRunnerPresenter >> chartsInWindows [
-	^ chartsInWindows
-]
-
-{ #category : 'accessing' }
-CMSimulationRunnerPresenter >> chartsPresenter [
-	^ chartsPresenter
-]
-
 { #category : 'views' }
 CMSimulationRunnerPresenter >> closeAllViews [
 	self hostedViews do: [ :each | self closeView: each ].
-	chartsInWindows copy do: [ :each |
-		chartsInWindows remove: each.
-		each window close ]
-]
-
-{ #category : 'hosting views' }
-CMSimulationRunnerPresenter >> closeCharts: aChartsPresenter [
-	"The window of aChartsPresenter, a copy of the Charts tab, was closed"
-	chartsInWindows remove: aChartsPresenter ifAbsent: [  ]
+	self closeChartsInWindows
 ]
 
 { #category : 'initialization' }
@@ -213,16 +193,6 @@ CMSimulationRunnerPresenter >> defaultLayout [
 CMSimulationRunnerPresenter >> displayCurrentTimeStep [
 
 	currentTimeStepLabel label: ('Step: ', self simulation currentTimeStep asString)
-]
-
-{ #category : 'hosting views' }
-CMSimulationRunnerPresenter >> duplicateCharts: aChartsPresenter [
-	"Open a copy of aChartsPresenter in a window of its own, showing the same chart, so that another chart can be chosen in each. Return the copy"
-	| copy |
-	copy := aChartsPresenter copyFor: self.
-	chartsInWindows add: copy.
-	copy openInWindow.
-	^ copy
 ]
 
 { #category : 'views' }
@@ -312,21 +282,7 @@ CMSimulationRunnerPresenter >> initializeNotebookPages [
 			dataTable modelClass: self cormasModel class.
 			dataPage := SpNotebookPage title: 'Data' provider: [ dataTable ].
 			notebook addPage: dataPage ].
-	chartsPresenter := nil.
-	chartsPage := nil.
-	(self simulation recordsLastStepOnly or: [
-		 self cormasModel class chartSelectors isEmpty ]) ifFalse: [
-		| selectors |
-		selectors := self cormasModel class chartSelectors.
-		chartsPresenter := (self instantiate: CMChartsPresenter)
-			                   host: self
-			                   subject: self cormasModel
-			                   chart: selectors first;
-			                   yourself.
-		chartsPage := SpNotebookPage
-			              title: 'Charts'
-			              provider: [ chartsPresenter ].
-		notebook addPage: chartsPage ].
+	self addChartsPageFor: self cormasModel.
 	notebook addPage: (SpNotebookPage
 			 title: 'Inspector'
 			 provider: [ StInspectorPresenter onObject: self simulation ]).
@@ -361,7 +317,7 @@ CMSimulationRunnerPresenter >> initializePresenters [
 		                               yourself.
 	self beInPauseMode.
 	views := OrderedCollection new.
-	chartsInWindows := OrderedCollection new.
+	self initializeCharts.
 	pages := IdentityDictionary new.
 	notebook := self newNotebook.
 	"A hack to overcome an issue with notebook pages that were added to an empty notebook not signalling the event when they are selected"
@@ -581,9 +537,7 @@ CMSimulationRunnerPresenter >> updateSelectedNotebookPage [
 	"Only update the page that is currently being displayed, and the views and charts in windows of their own. This makes execution much faster because other pages (data table, other views and charts) are not updated when they are not displayed"
 
 	self updateShownViews.
-	(notebook selectedPage isNotNil and: [ notebook selectedPage == chartsPage ])
-		ifTrue: [ chartsPresenter updateDiagram ].
-	chartsInWindows do: [ :each | each updateDiagram ].
+	self updateShownCharts.
 	notebook selectedPage = dataPage ifTrue: [
 		self updateInInterface: [ self updateDataTable ] ]
 ]

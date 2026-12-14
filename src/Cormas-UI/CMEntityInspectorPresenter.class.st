@@ -1,22 +1,22 @@
 "
-I inspect an entity in a simulation: the entity itself, the data recorded on it and each of its charts, in tabs. I am opened by Inspect in the context menu of an entity in a view of the space.
+I inspect an entity in a simulation: the entity itself, the data recorded on it and its charts, in tabs. I am opened by Inspect in the context menu of an entity in a view of the space.
 
 ## Responsibility:
 
-- Show the Pharo inspector of the entity, a Data tab when its class has probes, and a tab for each `<chart>` method of its class.
-- Move each chart to a window of its own and back, as the simulation window does.
+- Show the Pharo inspector of the entity, a Data tab when its class has probes, and a Charts tab when its class has `<chart>` methods.
+- Open copies of the charts in windows of their own, as the simulation window does.
 - Follow the simulation, so that the data and the shown charts include its latest steps, until my window is closed.
 
 ## Collaborators:
 
-- `CMEntityDataPresenter` is my Data tab, and `CMChartPresenter` each chart tab.
-- `TCMViewHost` moves, closes and updates the charts.
+- `CMEntityDataPresenter` is my Data tab, and `CMChartsPresenter` my Charts tab.
+- `TCMChartsHost` adds the Charts tab, and opens, closes and updates the charts.
 - The simulation of my application holds the data, so the entity never needs to know its simulation.
 
 ## Public API and Key Messages
 
 - `entity:` shows an entity and starts following the simulation.
-- `entity`, `dataPresenter`, `charts`, `notebook`
+- `entity`, `dataPresenter`, `chartsPresenter`, `notebook`
 
 ```smalltalk
 | simulation application cow |
@@ -38,35 +38,20 @@ cow := (simulation cormasModel entitiesOfClass: CMMockCow) first.
 ## Internal Representation
 
 - `entity`: the entity I inspect; `dataPresenter`: my Data tab, or nil when its class has no probes.
-- `charts`: the charts, in tabs or in windows; `pages`: the tab of each chart in a tab.
 "
 Class {
 	#name : 'CMEntityInspectorPresenter',
 	#superclass : 'SpPresenter',
-	#traits : 'TCMViewHost',
-	#classTraits : 'TCMViewHost classTrait',
+	#traits : 'TCMChartsHost',
+	#classTraits : 'TCMChartsHost classTrait',
 	#instVars : [
 		'entity',
 		'notebook',
-		'pages',
-		'charts',
 		'dataPresenter'
 	],
 	#category : 'Cormas-UI',
 	#package : 'Cormas-UI'
 }
-
-{ #category : 'private' }
-CMEntityInspectorPresenter >> addTab: aView [
-
-	self addPageFor: aView
-]
-
-{ #category : 'accessing' }
-CMEntityInspectorPresenter >> charts [
-
-	^ charts
-]
 
 { #category : 'accessing' }
 CMEntityInspectorPresenter >> dataPresenter [
@@ -90,7 +75,7 @@ CMEntityInspectorPresenter >> entity [
 
 { #category : 'accessing' }
 CMEntityInspectorPresenter >> entity: anEntity [
-	"Show anEntity, the data recorded on it when its class has probes, and a tab for each of its charts unless only the last step is recorded. Follow the simulation, so that they show its latest steps"
+	"Show anEntity, the data recorded on it when its class has probes, and its charts in one tab. Follow the simulation, so that they show its latest steps"
 
 	entity := anEntity.
 	notebook addPage: (SpNotebookPage
@@ -103,9 +88,7 @@ CMEntityInspectorPresenter >> entity: anEntity [
 				followSimulation.
 			notebook addPage:
 				(SpNotebookPage title: 'Data' provider: [ dataPresenter ]) ].
-	self simulation recordsLastStepOnly ifFalse: [
-		entity class chartSelectors do: [ :each |
-			self addPageFor: (self newChartView: each of: entity) ] ].
+	self addChartsPageFor: entity.
 	self followSimulation
 ]
 
@@ -119,24 +102,11 @@ CMEntityInspectorPresenter >> followSimulation [
 		to: self
 ]
 
-{ #category : 'private' }
-CMEntityInspectorPresenter >> forget: aView [
-
-	charts remove: aView
-]
-
-{ #category : 'accessing' }
-CMEntityInspectorPresenter >> hostedViews [
-
-	^ charts copy
-]
-
 { #category : 'initialization' }
 CMEntityInspectorPresenter >> initializePresenters [
 
 	notebook := self newNotebook.
-	pages := Dictionary new.
-	charts := OrderedCollection new
+	self initializeCharts
 ]
 
 { #category : 'initialization' }
@@ -148,30 +118,13 @@ CMEntityInspectorPresenter >> initializeWindow: aWindowPresenter [
 		initialExtent: 800 @ 600;
 		whenClosedDo: [
 				self stopFollowingSimulation.
-				self closeAllViews ]
-]
-
-{ #category : 'views' }
-CMEntityInspectorPresenter >> newChartView: aSelector of: aModelOrAnEntity [
-	"Answer a chart of the method aSelector of aModelOrAnEntity, that I manage"
-
-	^ (self instantiate: CMChartPresenter)
-		  host: self;
-		  offerToSaveAndMove;
-		  subject: aModelOrAnEntity chart: aSelector;
-		  yourself
+				self closeChartsInWindows ]
 ]
 
 { #category : 'accessing' }
 CMEntityInspectorPresenter >> notebook [
 
 	^ notebook
-]
-
-{ #category : 'accessing' }
-CMEntityInspectorPresenter >> pages [
-
-	^ pages
 ]
 
 { #category : 'accessing' }
@@ -196,5 +149,5 @@ CMEntityInspectorPresenter >> timeStepAnnouncer [
 { #category : 'updating' }
 CMEntityInspectorPresenter >> timeStepEnded: aTimeStepEnded [
 
-	self updateShownViews
+	self updateShownCharts
 ]

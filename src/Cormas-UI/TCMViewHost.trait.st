@@ -1,5 +1,5 @@
 "
-I let a presenter show views, such as views of the space and charts, in closeable tabs of its notebook, move each of them to a window of its own and back, and close them.
+I let a presenter show views of the space in closeable tabs of its notebook, move each of them to a window of its own and back, and close them.
 
 ## Responsibility:
 
@@ -9,18 +9,17 @@ I let a presenter show views, such as views of the space and charts, in closeabl
 
 ## Collaborators:
 
-- The views, `CMSpacePresenter` and `CMChartPresenter`, answer `copyFor:`, `registerIn:`, `openInWindow`, `isInWindow`, `detachedWindow`, `displayedTitle`, `updateDiagram` and `closeDiagram`.
-- My users, `CMSimulationRunnerPresenter` and `CMEntityInspectorPresenter`, give me their `notebook`, their `pages`, their `charts` and their `hostedViews`, forget a closed view (`forget:`), and choose where a view moved back lands (`addTab:`).
+- The views, `CMSpacePresenter`, answer `copyFor:`, `registerIn:`, `openInWindow`, `isInWindow`, `detachedWindow`, `displayedTitle`, `updateDiagram` and `closeDiagram`.
+- My user, `CMSimulationRunnerPresenter`, gives me its `notebook`, its `pages` and its `hostedViews`, forgets a closed view (`forget:`), and chooses where a view moved back lands (`addTab:`).
 
 ## Public API and Key Messages
 
 - `addPageFor:`, `moveToWindow:`, `moveToTabs:`, `closeView:`, `closeAllViews`
-- `newChartView:of:` makes a chart that I manage.
-- `updateShownViews`, `updateInInterface:`
+- `updateShownViews`
 
 ```smalltalk
-moved := inspector moveToWindow: inspector charts first.
-inspector moveToTabs: moved
+moved := runner moveToWindow: runner views first.
+runner moveToTabs: moved
 ```
 "
 Trait {
@@ -32,7 +31,7 @@ Trait {
 
 { #category : 'views' }
 TCMViewHost >> addPageFor: aView [
-	"Show aView, a space view or a chart, in a closeable tab at the end of the notebook"
+	"Show aView, a view of the space, in a closeable tab at the end of the notebook"
 
 	| page |
 	aView registerIn: self.
@@ -51,13 +50,6 @@ TCMViewHost >> addTab: aView [
 	self explicitRequirement
 ]
 
-{ #category : 'requirements' }
-TCMViewHost >> charts [
-	"Answer the collection of my charts, in tabs or in windows of their own"
-
-	^ self explicitRequirement
-]
-
 { #category : 'views' }
 TCMViewHost >> closeAllViews [
 
@@ -66,7 +58,7 @@ TCMViewHost >> closeAllViews [
 
 { #category : 'views' }
 TCMViewHost >> closeView: aView [
-	"Stop showing aView, a space view or a chart, whether it is in a tab or in a window. A tab may already have left the notebook, when its close button was pressed"
+	"Stop showing aView, a view of the space, whether it is in a tab or in a window. A tab may already have left the notebook, when its close button was pressed"
 
 	(self hostedViews includes: aView) ifFalse: [ ^ self ].
 	self forget: aView.
@@ -94,7 +86,7 @@ TCMViewHost >> hostedViews [
 
 { #category : 'views' }
 TCMViewHost >> moveToTabs: aView [
-	"Show aView, a space view or a chart, in a new tab, with its choices and its title, and close its window. Answer the view in the tab"
+	"Show aView, a view of the space, in a new tab, with its choices and its title, and close its window. Answer the view in the tab"
 
 	| back |
 	back := aView copyFor: self.
@@ -105,7 +97,7 @@ TCMViewHost >> moveToTabs: aView [
 
 { #category : 'views' }
 TCMViewHost >> moveToWindow: aView [
-	"Show aView, a space view or a chart, in a window of its own, with its choices and its title. Answer the view in the window"
+	"Show aView, a view of the space, in a window of its own, with its choices and its title. Answer the view in the window"
 
 	| moved |
 	moved := aView copyFor: self.
@@ -126,19 +118,6 @@ TCMViewHost >> pages [
 	"Answer a dictionary from each view in a tab to the page of that tab"
 
 	^ self explicitRequirement
-]
-
-{ #category : 'views' }
-TCMViewHost >> updateInInterface: aBlock [
-	"Run aBlock in the UI process, since Spec and Morphic widgets may only change there. From the simulation's process, wait until it is done, or until I am no longer displayed"
-
-	| done |
-	Processor activeProcess == UIManager default uiProcess ifTrue: [
-		^ aBlock value ].
-	done := Semaphore new.
-	self application defer: [ [ aBlock value ] ensure: [ done signal ] ].
-	[ done waitTimeoutMilliseconds: 200 ] whileTrue: [
-		self isDisplayed ifFalse: [ ^ self ] ]
 ]
 
 { #category : 'views' }

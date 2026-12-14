@@ -1,20 +1,20 @@
 "
-I show one chart of a model at a time, chosen in a drop-down list of all its charts. The Charts tab of a simulation is one of me, and each copy of it in a window is another one, so that each shows its own chart.
+I show one chart of a model or of an entity at a time, chosen in a drop-down list of all its charts. The Charts tab of a simulation or of an entity inspector is one of me, and each copy of it in a window is another one, so that each shows its own chart.
 
 ## Responsibility:
 
-- Offer every chart of the model, and show the chosen one drawn from the latest data.
+- Offer every chart of the model or of the entity, and show the chosen one drawn from the latest data.
 - Remember the hidden lines and the step of each chart shown before.
 - Ask my host to open a copy of me in a window of its own.
 
 ## Collaborators:
 
 - `CMChartPresenter`: shows the chosen chart; I am its host.
-- `CMSimulationRunnerPresenter`: shows me in its Charts tab, opens and closes my copies, and tells me when to draw.
+- My host, a `TCMChartsHost` such as `CMSimulationRunnerPresenter` or `CMEntityInspectorPresenter`: shows me in its Charts tab, opens and closes my copies, and tells me when to draw.
 
 ## Public API and Key Messages
 
-- `host:subject:chart:` to set my host, the model whose charts I offer, and the chart I show first
+- `host:subject:chart:` to set my host, the model or the entity whose charts I offer, and the chart I show first
 - `show:` to choose the chart of a method
 - `copyFor:` and `openInWindow` to show a copy of me in a window
 - `updateDiagram` after a displayed step
